@@ -35,8 +35,10 @@ export class TabsRepository {
     });
   }
 
-  countTabsOn(tx: Db, outletId: string, businessDate: Date): Promise<number> {
-    return tx.barTab.count({ where: { outletId, businessDate } });
+  /** Highest "T-NN" sequence used on this outlet and business day (0 when none), so gaps never cause a clash. */
+  async maxTabSequence(tx: Db, outletId: string, businessDate: Date): Promise<number> {
+    const rows = await tx.barTab.findMany({ where: { outletId, businessDate }, select: { number: true } });
+    return rows.reduce((max, r) => Math.max(max, Number(/(\d+)$/.exec(r.number)?.[1] ?? 0)), 0);
   }
 
   createTab(tx: Db, data: Prisma.BarTabUncheckedCreateInput): Promise<BarTab> {

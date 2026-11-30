@@ -1933,6 +1933,7 @@ model BarTab {
   closedById     String?
   closedBy       User?       @relation("TabClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
 
+  @@unique([outletId, businessDate, number])
   @@index([outletId, status])
   @@map("bar_tabs")
 }

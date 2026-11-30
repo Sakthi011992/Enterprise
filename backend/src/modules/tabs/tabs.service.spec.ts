@@ -30,7 +30,7 @@ function build(opts: { tab?: ReturnType<typeof tabRow> | null; total?: string; i
     transaction: (fn: (tx: unknown) => unknown) => fn({}),
     findTab: jest.fn(async () => state.tab),
     listTabs: jest.fn(async () => []),
-    countTabsOn: jest.fn(async () => 6),
+    maxTabSequence: jest.fn(async () => 6),
     createTab: jest.fn(async (_tx: unknown, data: any) => ({ id: 'tab-new', ...data })),
     updateTab: jest.fn(async (_tx: unknown, _id: string, data: any) => Object.assign(state.tab!, data)),
     rowsFor: jest.fn(async (tabs: any[]) =>
@@ -142,6 +142,46 @@ describe('TabsService.open', () => {
       expect.objectContaining({ number: 'T-07', security: 'CARD_PREAUTH', cardLast4: '4821', tabLimit: D(5000) }),
     );
     expect(view.number).toBe('T-07');
+  });
+
+  it('numbers from the highest existing sequence plus one', async () => {
+    const { svc, repo } = build();
+    repo.maxTabSequence.mockResolvedValue(11);
+    const view = await svc.open(base, auth(LIMITED));
+    expect(view.number).toBe('T-12');
+    expect(repo.createTab).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ number: 'T-12' }));
+  });
+
+  it('retries the whole transaction when another tab took the number, then succeeds', async () => {
+    const { svc, repo, approvals } = build();
+    const clash = Object.assign(new Error('Unique constraint failed'), { code: 'P2002', meta: { target: ['outletId', 'businessDate', 'number'] } });
+    repo.maxTabSequence.mockResolvedValueOnce(6).mockResolvedValueOnce(7);
+    repo.createTab.mockRejectedValueOnce(clash);
+    const none = { ...base, security: 'NONE' as const, cardLast4: undefined, amountHeld: undefined, approvalId: 'a1' };
+
+    const view = await svc.open(none, auth(LIMITED));
+
+    expect(view.number).toBe('T-08');
+    expect(repo.createTab).toHaveBeenCalledTimes(2);
+    // each attempt consumes inside its own transaction, and the first one rolled back
+    expect(approvals.assertApproved).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives a 409 after three clashes in a row', async () => {
+    const { svc, repo } = build();
+    const clash = Object.assign(new Error('Unique constraint failed'), { code: 'P2002', meta: { target: ['outletId', 'businessDate', 'number'] } });
+    repo.createTab.mockRejectedValue(clash);
+    const err = await svc.open(base, auth(LIMITED)).catch((e) => e);
+    expect((err as HttpException).getStatus()).toBe(409);
+    expect(codeOf(err).code).toBe('TAB_NUMBER_CONFLICT');
+    expect(repo.createTab).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not retry a P2002 on some other index', async () => {
+    const { svc, repo } = build();
+    repo.createTab.mockRejectedValue(Object.assign(new Error('dup'), { code: 'P2002', meta: { target: ['orderId'] } }));
+    await expect(svc.open(base, auth(LIMITED))).rejects.toThrow('dup');
+    expect(repo.createTab).toHaveBeenCalledTimes(1);
   });
 
   it('a table link claims the table and creates a DINE_IN order', async () => {

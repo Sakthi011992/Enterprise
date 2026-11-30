@@ -22,6 +22,16 @@ const SECURITY_MESSAGES: Record<string, string> = {
   HOUSE_ACCOUNT_REQUIRED: 'Name the house account',
 };
 
+const OPEN_ATTEMPTS = 3;
+
+/** True for a unique violation on (outletId, businessDate, number): another tab took the same number. */
+function isTabNumberClash(e: unknown): boolean {
+  const err = e as { code?: string; meta?: { target?: unknown } };
+  if (err?.code !== 'P2002') return false;
+  const target = err.meta?.target;
+  return Array.isArray(target) ? target.includes('number') : String(target ?? '').includes('number');
+}
+
 /**
  * Bar tabs: open, list, change the limit, move to a table, close (bill and apply a cash deposit) and void.
  * Paying the order and the 80/90 % warning both live in the orders and payments paths (TabsLimitService).
@@ -106,7 +116,7 @@ export class TabsService {
     const onTable = dto.linkType === 'TABLE';
     const held = heldFor(dto.security, dto.amountHeld);
 
-    return this.repo.transaction(async (tx) => {
+    const run = async (tx: Prisma.TransactionClient): Promise<TabView> => {
       // Inside the transaction, so a failure below (table in use, ...) leaves the approval unused.
       if (needsApproval) {
         await this.approvals.assertApproved(
@@ -118,7 +128,7 @@ export class TabsService {
           tx,
         );
       }
-      const seq = (await this.repo.countTabsOn(tx, auth.outletId, businessDate)) + 1;
+      const seq = (await this.repo.maxTabSequence(tx, auth.outletId, businessDate)) + 1;
       const number = tabNumber(seq);
 
       if (onTable) {
@@ -170,7 +180,20 @@ export class TabsService {
       const rows = await this.repo.loadRows(tx, [tab]);
       if (!rows[0]) throw apiError(404, 'TAB_NOT_FOUND', 'Tab not found');
       return toTabView(rows[0]);
-    });
+    };
+
+    // A concurrent open can take the same number: the unique index rejects it and the whole transaction
+    // (table claim, approval consume, order) rolls back, so a retry starts clean.
+    for (let n = 1; ; n++) {
+      try {
+        return await this.repo.transaction(run);
+      } catch (e) {
+        if (!isTabNumberClash(e)) throw e;
+        if (n >= OPEN_ATTEMPTS) {
+          throw apiError(409, 'TAB_NUMBER_CONFLICT', 'Another tab was opened at the same moment, please try again');
+        }
+      }
+    }
   }
 
   /**
