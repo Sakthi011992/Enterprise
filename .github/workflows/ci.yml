@@ -60,7 +60,15 @@ jobs:
       - name: Seed
         run: set -o pipefail; { echo "## seed"; npm run seed; } 2>&1 | tee -a "$LOG"
       - name: Unit tests
-        run: set -o pipefail; { echo "## jest"; npx jest --ci --silent 2>&1 | grep -v "^\s*$"; } 2>&1 | tee -a "$LOG"
+        run: set -o pipefail; { echo "## jest"; npx jest --ci --silent; } 2>&1 | tee -a "$LOG"
+      - name: Report test summary on PR
+        if: success() && github.event_name == 'pull_request'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          s=$(grep -E "^(Test Suites|Tests):" "$LOG" | tail -2)
+          gh pr comment ${{ github.event.pull_request.number }} --repo "$GITHUB_REPOSITORY" --body "✅ backend \`${GITHUB_SHA:0:7}\`: $s"
       - name: Report failure on PR
         if: failure() && github.event_name == 'pull_request'
         working-directory: .
@@ -116,6 +124,15 @@ jobs:
         run: set -o pipefail; { echo "## flutter test"; flutter test --reporter expanded; } 2>&1 | tee -a "$LOG"
       - name: Web build
         run: set -o pipefail; { echo "## build web"; flutter build web --release; } 2>&1 | tee -a "$LOG"
+      - name: Report test summary on PR
+        if: success() && github.event_name == 'pull_request'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          s=$(grep -E "All tests passed|^[0-9:]+ \+[0-9]+" "$LOG" | tail -1)
+          a=$(grep -cE "^\s*(warning|info) •" "$LOG" || true)
+          gh pr comment ${{ github.event.pull_request.number }} --repo "$GITHUB_REPOSITORY" --body "✅ frontend \`${GITHUB_SHA:0:7}\`: tests: $s · analyzer warnings/infos: $a · web build OK"
       - name: Report failure on PR
         if: failure() && github.event_name == 'pull_request'
         working-directory: .
