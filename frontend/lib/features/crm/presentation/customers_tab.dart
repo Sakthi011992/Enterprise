@@ -118,6 +118,8 @@ class _CustomersTabState extends ConsumerState<CustomersTab> {
     if (erased == null || !mounted) return;
     _refresh();
     if (pop != null && pop.mounted) Navigator.of(pop).pop();
+    // The drawer still holds the old name and phone, so close it.
+    if (pop == null) setState(() => _drawer = null);
   }
 
   Future<void> _import() async {

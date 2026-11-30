@@ -755,5 +755,365 @@
   "queue_set_promo_2": "Promo line 2",
   "queue_lang_en": "English",
   "queue_lang_ta": "Tamil",
-  "queue_lang_hi": "Hindi"
+  "queue_lang_hi": "Hindi",
+  "crm_title": "Customers & bookings",
+  "crm_breadcrumb": "Guests",
+  "crm_tab_customers": "Customers",
+  "crm_tab_reservations": "Reservations",
+  "crm_tab_tiers": "Loyalty tiers",
+  "crm_no_access": "You can’t see customers on this device.",
+  "crm_reservations_placeholder_title": "Reservations",
+  "crm_reservations_placeholder_message": "The reservations list appears here.",
+  "crm_nav_badge_label": "{count} unconfirmed bookings today",
+  "@crm_nav_badge_label": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "crm_close": "Close",
+  "crm_cancel": "Cancel",
+  "crm_save": "Save",
+  "crm_create": "Create customer",
+  "crm_edit": "Edit",
+  "crm_view": "View",
+  "crm_details": "Details",
+  "crm_back": "Back",
+  "crm_erased_badge": "Erased",
+  "crm_no_phone": "No phone",
+  "crm_last_visit_today": "Today",
+  "crm_last_visit_never": "Never",
+  "crm_search_label": "Search customers",
+  "crm_search_hint": "Search name or phone",
+  "crm_filter_tier": "Tier",
+  "crm_filter_segment": "Segment",
+  "crm_tier_all": "All tiers",
+  "crm_segment_all": "All segments",
+  "crm_segment_birthday": "Birthday this week",
+  "crm_segment_lapsed": "Not visited {days} days",
+  "@crm_segment_lapsed": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "crm_import_button": "Import",
+  "crm_new_customer": "New customer",
+  "crm_col_customer": "Customer",
+  "crm_col_tier": "Tier",
+  "crm_col_points": "Points",
+  "crm_col_visits": "Visits",
+  "crm_col_spend": "Lifetime spend",
+  "crm_col_last_visit": "Last visit",
+  "crm_col_actions": "Actions",
+  "crm_empty_title": "No customers yet",
+  "crm_empty_message": "Customers appear here when they book, join the queue or are added at the till.",
+  "crm_empty_filtered_title": "No customers found",
+  "crm_empty_filtered_message": "Try a different search or filter.",
+  "crm_pager_range": "{first}–{last} of {total}",
+  "@crm_pager_range": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "last": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "crm_pager_prev": "Previous",
+  "crm_pager_next": "Next",
+  "crm_form_new_title": "New customer",
+  "crm_form_edit_title": "Edit customer",
+  "crm_form_erased_notice": "This customer was erased. The profile can’t be edited.",
+  "crm_form_name": "Name",
+  "crm_form_phone": "Mobile",
+  "crm_form_phone_hint": "Mobile number",
+  "crm_form_phone_keep": "Leave empty to keep {masked}",
+  "@crm_form_phone_keep": {
+    "placeholders": {
+      "masked": {
+        "type": "String"
+      }
+    }
+  },
+  "crm_form_email": "Email",
+  "crm_form_birthday": "Birthday",
+  "crm_form_birthday_hint": "DD-MM, for example 22-11",
+  "crm_form_tier": "Tier",
+  "crm_form_points": "Points balance",
+  "crm_form_notes": "Preferences",
+  "crm_form_consent": "Consent",
+  "crm_consent_whatsapp": "WhatsApp offers",
+  "crm_consent_sms": "SMS",
+  "crm_consent_email": "Email",
+  "crm_consent_none": "None",
+  "crm_visit_history": "Visit history",
+  "crm_adjust_points": "Adjust points",
+  "crm_erase_button": "Erase data",
+  "crm_saved_toast": "Saved {name}.",
+  "@crm_saved_toast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "crm_created_toast": "Added {name}.",
+  "@crm_created_toast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "crm_err_field_required": "This field is required",
+  "crm_err_field_invalid": "Check this value",
+  "crm_err_field_too_long": "This is too long",
+  "crm_adjust_title": "Adjust points",
+  "crm_adjust_subtitle": "{name} has {balance} points.",
+  "@crm_adjust_subtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "crm_adjust_points_label": "Points (use − to take away)",
+  "crm_adjust_points_hint": "For example 100 or -50",
+  "crm_adjust_reason_label": "Reason",
+  "crm_adjust_reason_hint": "For example Complaint goodwill",
+  "crm_adjust_save": "Adjust points",
+  "crm_adjust_toast": "{name} now has {balance} points.",
+  "@crm_adjust_toast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "crm_adjust_err_zero": "Enter a number of points that isn’t 0",
+  "crm_adjust_err_number": "Enter a whole number",
+  "crm_adjust_err_large": "Use 100,000 points or fewer",
+  "crm_adjust_err_reason_short": "Give a reason of at least 3 characters",
+  "crm_adjust_err_reason_long": "Keep the reason to 120 characters",
+  "crm_adjust_err_negative": "That would take the balance below zero",
+  "crm_erase_title": "Erase {name}?",
+  "@crm_erase_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "crm_erase_message": "This removes the phone number, email, birthday and notes. Visits and spend stay in the reports. This can’t be undone.",
+  "crm_erase_type_label": "Type {word} to confirm",
+  "@crm_erase_type_label": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "crm_erase_confirm": "Erase",
+  "crm_erase_toast": "Customer data erased.",
+  "crm_import_title": "Import customers",
+  "crm_import_hint": "CSV columns: name, mobile, email, birthday, whatsapp_consent, sms_consent, email_consent. Existing numbers only fill empty fields.",
+  "crm_import_choose": "Choose CSV file",
+  "crm_import_paste_hint": "Or paste the CSV here",
+  "crm_import_upload": "Import",
+  "crm_import_done_title": "Import finished",
+  "crm_import_summary": "{created} created, {updated} updated.",
+  "@crm_import_summary": {
+    "placeholders": {
+      "created": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      }
+    }
+  },
+  "crm_import_errors_title": "{count} rows skipped",
+  "@crm_import_errors_title": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "crm_import_error_row": "Row {row}: {message}",
+  "@crm_import_error_row": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "crm_contact_title": "Contact",
+  "crm_visits_title": "Recent visits",
+  "crm_visits_empty": "No visits yet.",
+  "crm_visit_no_invoice": "Bill",
+  "crm_visit_points": "+{earned} / -{redeemed} pts",
+  "@crm_visit_points": {
+    "placeholders": {
+      "earned": {
+        "type": "int"
+      },
+      "redeemed": {
+        "type": "int"
+      }
+    }
+  },
+  "crm_upcoming_title": "Upcoming bookings",
+  "crm_upcoming_empty": "No upcoming bookings.",
+  "crm_party_of": "{count} guests",
+  "@crm_party_of": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "crm_ledger_title": "Points ledger",
+  "crm_ledger_empty": "No points activity yet.",
+  "crm_ledger_earn": "Earned",
+  "crm_ledger_redeem": "Redeemed",
+  "crm_ledger_adjust": "Adjusted",
+  "crm_ledger_reverse": "Reversed",
+  "crm_tiers_view_only": "You can see the loyalty rules but not change them.",
+  "crm_rules_title": "Earn and redeem rules",
+  "crm_rule_enabled": "Loyalty is on",
+  "crm_rule_earn": "Points per ₹100",
+  "crm_rule_earn_hint": "Before the tier multiplier. 0 to 100.",
+  "crm_rule_point_value": "Value of 1 point (₹)",
+  "crm_rule_point_value_hint": "0.01 to 10.",
+  "crm_rule_min_redeem": "Minimum points to redeem",
+  "crm_rule_max_percent": "Most of a bill paid by points (%)",
+  "crm_rule_max_percent_hint": "1 to 100.",
+  "crm_rule_lapsed_days": "Lapsed after (days)",
+  "crm_rule_lapsed_hint": "Used by the “Not visited” filter.",
+  "crm_rule_liquor": "Earn points on liquor",
+  "crm_rule_liquor_hint": "Off by default. Check the excise rules for liquor promotions first.",
+  "crm_tiers_title": "Tiers",
+  "crm_tiers_hint": "Tiers follow lifetime spend. The first tier starts at ₹0.",
+  "crm_tier_name": "Name",
+  "crm_tier_from_spend": "From lifetime spend (₹)",
+  "crm_tier_multiplier": "Points multiplier (×)",
+  "crm_tier_add": "Add tier",
+  "crm_tier_remove": "Remove tier",
+  "crm_tier_new_name": "New tier",
+  "crm_tiers_err_empty": "Add at least one tier.",
+  "crm_tiers_err_name": "Every tier needs a name.",
+  "crm_tiers_err_first": "The first tier must start at ₹0.",
+  "crm_tiers_err_ascending": "Each tier must start above the one before it.",
+  "crm_tiers_err_duplicate": "Two tiers share the same key.",
+  "crm_tiers_err_multiplier": "The multiplier must be between 1 and 10.",
+  "crm_tiers_saved_toast": "Loyalty rules saved.",
+  "crm_pos_add_customer": "Customer",
+  "crm_pos_remove_customer": "Remove customer",
+  "crm_pos_points": "{points} pts",
+  "@crm_pos_points": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "crm_pick_title": "Add a customer",
+  "crm_pick_subtitle": "Find a guest by mobile number or name, or add a new one.",
+  "crm_pick_search_label": "Mobile or name",
+  "crm_pick_search_hint": "98765 43210 or a name",
+  "crm_pick_no_match": "No customer matches. Type the full mobile number to add a new one.",
+  "crm_pick_no_permission": "No customer has this number, and you can’t add customers.",
+  "crm_pick_not_found": "No customer has this number yet. Add them now.",
+  "crm_pick_create": "Add and attach",
+  "crm_pay_title": "Loyalty and deposits",
+  "crm_pay_redeem_chip": "Redeem points · up to {points} pts ({amount})",
+  "@crm_pay_redeem_chip": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "crm_pay_deposit_chip": "Reservation deposit {amount} available",
+  "@crm_pay_deposit_chip": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "crm_pay_points_label": "Points to redeem (up to {max})",
+  "@crm_pay_points_label": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "crm_pay_points_hint": "Balance {balance} pts. Redeeming {value}.",
+  "@crm_pay_points_hint": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "crm_pay_applied_points": "{points} points redeemed: {amount}",
+  "@crm_pay_applied_points": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "crm_pay_applied_deposit": "Reservation deposit applied: {amount}",
+  "@crm_pay_applied_deposit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "crm_pay_deposit_note": "The deposit was taken at booking, so the cash drawer doesn’t open for it.",
+  "crm_err_generic": "Something went wrong. Try again.",
+  "crm_err_network": "Can’t reach the server. Check the connection.",
+  "crm_err_customer_exists": "A customer with this mobile number already exists.",
+  "crm_err_phone_invalid": "Enter a valid mobile number.",
+  "crm_err_name_required": "Enter a name.",
+  "crm_err_customer_erased": "This customer was erased and can’t be changed.",
+  "crm_err_customer_not_found": "Customer not found.",
+  "crm_err_negative_balance": "That would take the points balance below zero.",
+  "crm_err_confirm_required": "Type ERASE to confirm.",
+  "crm_err_csv_invalid": "The CSV file couldn’t be read. Check the header row.",
+  "crm_err_order_closed": "This order is closed, so its customer can’t change.",
+  "crm_err_loyalty_no_customer": "Add a customer to the order before redeeming points.",
+  "crm_err_loyalty_insufficient": "The customer doesn’t have enough points.",
+  "crm_err_loyalty_over_limit": "That is more than can be redeemed on this bill.",
+  "crm_err_config_invalid": "The loyalty rules aren’t valid. Check the tiers and numbers."
 }

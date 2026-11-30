@@ -50,6 +50,9 @@ class PayCrmExtras extends StatelessWidget {
     final showLoyalty = loyal != null && loyal.hasCustomer && loyal.redeemablePoints > 0 && cap > 0;
     final showDeposit = dep != null && dep.available;
     if (!showLoyalty && !showDeposit) return const SizedBox.shrink();
+    final pointValue = loyal?.pointValue ?? 0.25;
+    final balance = loyal?.balance ?? 0;
+    final depositAmount = dep?.amount ?? '0.00';
 
     return Column(
       key: const ValueKey('pay-crm-extras'),
@@ -66,7 +69,7 @@ class PayCrmExtras extends StatelessWidget {
                 key: const ValueKey('pay-redeem-chip'),
                 label: l.crm_pay_redeem_chip(
                   formatCount(cap),
-                  formatRupees(pointsValue(cap, loyal.pointValue), alwaysPaise: true),
+                  formatRupees(pointsValue(cap, pointValue), alwaysPaise: true),
                 ),
                 selected: loyaltyOn,
                 minHeight: 48,
@@ -75,7 +78,7 @@ class PayCrmExtras extends StatelessWidget {
             if (showDeposit)
               PosChoiceChip(
                 key: const ValueKey('pay-deposit-chip'),
-                label: l.crm_pay_deposit_chip(formatWire(dep.amount, alwaysPaise: true)),
+                label: l.crm_pay_deposit_chip(formatWire(depositAmount, alwaysPaise: true)),
                 selected: depositOn,
                 minHeight: 48,
                 onTap: onDeposit,
@@ -90,8 +93,8 @@ class PayCrmExtras extends StatelessWidget {
             controller: pointsController,
             keyboardType: TextInputType.number,
             helperText: l.crm_pay_points_hint(
-              formatCount(loyal.balance),
-              formatRupees(pointsValue(extras.points, loyal.pointValue), alwaysPaise: true),
+              formatCount(balance),
+              formatRupees(pointsValue(extras.points, pointValue), alwaysPaise: true),
             ),
             onChanged: (_) => onPointsChanged(),
           ),

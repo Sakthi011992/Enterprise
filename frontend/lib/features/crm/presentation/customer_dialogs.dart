@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -234,7 +236,7 @@ Future<String?> _pickCsvText() async {
   );
   final bytes = result?.files.single.bytes;
   if (bytes == null) return null;
-  return String.fromCharCodes(bytes);
+  return utf8.decode(bytes, allowMalformed: true);
 }
 
 /// CSV import (board `Import`). Shows the result summary and returns the
