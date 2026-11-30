@@ -8,6 +8,7 @@ checks:
 - type-check, build, seed and Jest;
 - Flutter analyze, tests and web build.
 
+Final CI on PR #10: backend 60 suites / 667 tests, Flutter 306 tests, web build OK.
 The app has **not** been run end to end against a device or a real WhatsApp number yet. The pilot script below
 is that run.
 
@@ -39,6 +40,9 @@ is that run.
   - the controller spec's literal type.
 - The entry view returns exact `table` / `tab` shapes (`{id, name}` / `{id, number}`). It used to leak the whole
   tab row after link-tab.
+- Host-desk test fixes (Q-D): the confirm-vs-cancel button finder, a const mock list mutated on seat, 0.4 px
+  button overflow in the form (card padding), the error-summary count, and a test that tapped Create before it
+  was enabled.
 - `StatusBadge` (UI kit) wraps long labels instead of overflowing narrow parents. The guest "on hold" sentence
   was overflowing on phones.
 - Merged the three ARB files as JSON (Q-D's `queue_*` and Q-E's `queuePublic*` / `queueMonitor*` keys, no
