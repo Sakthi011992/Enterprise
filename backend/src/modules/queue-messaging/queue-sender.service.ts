@@ -1,8 +1,9 @@
 import { forwardRef, Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { QueueEntry, QueueMessage } from '@prisma/client';
+import { QueueEntry, QueueMessage, Reservation } from '@prisma/client';
 import { TenantContext } from '../../common/tenancy/tenant-context';
 import { QueueConfigService } from '../queue-config/queue-config.service';
 import { QueueService } from '../queue/queue.service';
+import { reservationVars } from '../reservations/reservation-vars';
 import { QueueMessagingRepository } from './queue-messaging.repository';
 import { statusUrlFor } from './queue-messaging.service';
 import { MessageProvider, QUEUE_SMS_PROVIDER, QUEUE_WHATSAPP_PROVIDER } from './providers/message-provider';
@@ -68,7 +69,8 @@ export class QueueSenderService implements OnModuleInit, OnModuleDestroy {
     try {
       if (!row.toE164 || !row.kind) throw new NonRetryable('No recipient (phone cleared or missing)');
       const entry = row.entryId ? await this.repo.findEntry(row.entryId) : null;
-      const vars = entry ? await this.varsFor(row, entry) : {};
+      const reservation = !entry && row.reservationId ? await this.repo.findReservation(row.reservationId) : null;
+      const vars = entry ? await this.varsFor(row, entry) : reservation ? await this.reservationVarsFor(reservation) : {};
       const provider = row.channel === 'SMS' ? this.sms : this.whatsapp;
       const { providerId } = await provider.send(row.toE164, row.body, { kind: row.kind, locale: row.locale, vars });
       await this.repo.markSent(row.id, providerId);
@@ -113,16 +115,25 @@ export class QueueSenderService implements OnModuleInit, OnModuleDestroy {
     return vars;
   }
 
+  /** Phase 6: booking variables are rebuilt from the booking row at send time (time or party may have changed). */
+  private async reservationVarsFor(r: Reservation): Promise<Record<string, string>> {
+    const [name, tz] = await Promise.all([this.repo.outletName(undefined, r.outletId), this.repo.outletTimezone(r.outletId)]);
+    return reservationVars(r, name, tz);
+  }
+
   private async smsFallback(row: QueueMessage): Promise<void> {
-    if (row.channel !== 'WHATSAPP' || !row.toE164 || !row.kind || !row.entryId) return;
+    if (row.channel !== 'WHATSAPP' || !row.toE164 || !row.kind || (!row.entryId && !row.reservationId)) return;
     try {
-      const entry = await this.repo.findEntry(row.entryId);
-      if (!entry) return;
-      const cfg = await this.config.get(entry.outletId);
+      let outletId: string | null = null;
+      if (row.entryId) outletId = (await this.repo.findEntry(row.entryId))?.outletId ?? null;
+      else if (row.reservationId) outletId = (await this.repo.findReservation(row.reservationId))?.outletId ?? null;
+      if (!outletId) return;
+      const cfg = await this.config.get(outletId);
       if (!cfg.smsFallback.enabled) return;
       await this.repo.createMessage(undefined, {
         tenantId: row.tenantId,
         entryId: row.entryId,
+        reservationId: row.reservationId,
         channel: 'SMS',
         kind: row.kind,
         toE164: row.toE164,

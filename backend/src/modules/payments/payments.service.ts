@@ -15,7 +15,8 @@ import { OrderBundle, OrderView, paidAmount, toOrderView } from '../orders/order
 import { OrdersRepository } from '../orders/orders.repository';
 import { OrderPricingService } from '../orders/order-pricing.service';
 import { D, money, PAYABLE_STATUSES, ZERO } from '../orders/order-pricing';
-import { TAB_DEPOSIT_REFERENCE } from './payment-references';
+import { ReservationHooks } from '../reservations/reservation-hooks';
+import { RESERVATION_DEPOSIT_REFERENCE, TAB_DEPOSIT_REFERENCE } from './payment-references';
 import { buildShares, SplitShare } from './split';
 import { CreatePaymentDto, PayOrderDto, PaymentLineDto, RefundDto, SplitQueryDto } from './dto/payment.dto';
 import { PaymentsRepository } from './payments.repository';
@@ -49,6 +50,8 @@ export class PaymentsService {
     private tabs: TabsLimitService,
     private realtime: RealtimeService,
     @Optional() private guestHooks?: GuestHooks,
+    // Phase 6 R-C: reservation deposit validation and auto-complete. Absent: deposit lines are refused.
+    @Optional() private reservationHooks?: ReservationHooks,
   ) {}
 
   // ===========================================================================
@@ -147,6 +150,16 @@ export class PaymentsService {
       }
     }
 
+    // Phase 6 R-C: a line with RESERVATION_DEPOSIT_REFERENCE must match a PAID deposit of the booking seated on
+    // this order's table; it is marked APPLIED here, in the same transaction as the payment.
+    for (const r of rows) {
+      if (r.line.reference !== RESERVATION_DEPOSIT_REFERENCE) continue;
+      if (!this.reservationHooks) {
+        throw apiError(409, 'RESERVATION_DEPOSIT_UNAVAILABLE', 'Reservation deposits are not available');
+      }
+      await this.reservationHooks.applyDeposit(tx, { orderId, outletId: b.order.outletId ?? auth.outletId, method: r.line.method, amount: r.amount });
+    }
+
     const created: Payment[] = [];
     for (const r of rows) {
       created.push(
@@ -196,6 +209,8 @@ export class PaymentsService {
       if (dineIn && b.order.tableId) await this.orders.setTableStatus(tx, b.order.tableId, 'CLEANING');
       // A bar tab on this order closes once the order is fully paid (PLAN 1.7 Orders integration).
       await this.tabs.onOrderPaid(tx, b.order.id, now);
+      // Phase 6 R-C (D-9): a SEATED booking completes when every order on its tables is settled.
+      await this.reservationHooks?.onOrderPaid(tx, b.order.id);
     } else {
       await this.orders.updateOrder(tx, b.order.id, { tipTotal });
     }
@@ -207,7 +222,13 @@ export class PaymentsService {
       change,
       created,
       // A tab deposit was handed over when the tab opened, so applying it must not pop the drawer again.
-      hasCash: rows.some((r) => r.line.method === PaymentMethod.CASH && r.line.reference !== TAB_DEPOSIT_REFERENCE),
+      // Phase 6 R-C: the same holds for a reservation deposit taken at booking.
+      hasCash: rows.some(
+        (r) =>
+          r.line.method === PaymentMethod.CASH &&
+          r.line.reference !== TAB_DEPOSIT_REFERENCE &&
+          r.line.reference !== RESERVATION_DEPOSIT_REFERENCE,
+      ),
       grand,
       paid: paidNow,
     };
