@@ -20,8 +20,9 @@ const double reservationsPhoneBreakpoint = 720;
 /// From this width the form sits beside the list.
 const double reservationsSplitBreakpoint = 1000;
 
-/// Below this width of the list the rows turn into cards.
-const double _compactListWidth = 760;
+// Below this the list uses cards: the wide row needs ~1000 px (fixed columns 448 px + spacing), or the
+// actions column gets too narrow for labels like "Send reminder" (e.g. with the booking panel open).
+const double _compactListWidth = 1000;
 
 /// The Reservations tab of Customers & bookings: a day picker, the day's
 /// bookings with their actions and the new/edit panel. Self-contained, so the
