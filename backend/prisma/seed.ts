@@ -738,7 +738,7 @@ async function seedCrmDemo(tenantId: string, outletId: string): Promise<void> {
   type SeedLine = { type: 'EARN' | 'REDEEM' | 'ADJUST'; points: number; reason?: string };
   const customers: Array<{
     name: string; phone: string; email: string | null; birthday: string; tierKey: string; balance: number;
-    visits: number; spend: string; lastVisitDaysAgo: number; notes: string; consent: boolean; lines: SeedLine[];
+    visits: number; spend: string; lastVisitDaysAgo: number; notes: string | null; consent: boolean; lines: SeedLine[];
   }> = [
     {
       name: 'Vikram S', phone: '+919876500101', email: 'vikram.s@example.com', birthday: '1988-03-14', tierKey: 'GOLD',
