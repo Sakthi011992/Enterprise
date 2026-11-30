@@ -9,6 +9,8 @@ import { MessageProvider, QUEUE_SMS_PROVIDER, QUEUE_WHATSAPP_PROVIDER } from './
 
 export const SENDER_INTERVAL_MS = 5_000;
 export const SENDER_BATCH = 20;
+/** A claimed row with no providerId after this long is treated as lost and queued again. */
+export const STUCK_AFTER_MS = 2 * 60_000;
 export const MAX_ATTEMPTS = 3;
 /** Wait before the next try, indexed by failures so far minus one. Three failures end in FAILED. */
 export const BACKOFF_MS = [30_000, 2 * 60_000, 10 * 60_000];
@@ -46,6 +48,8 @@ export class QueueSenderService implements OnModuleInit, OnModuleDestroy {
     this.running = true;
     try {
       return await TenantContext.runAsSystem(async () => {
+        const stuck = await this.repo.releaseStuck(new Date(now.getTime() - STUCK_AFTER_MS));
+        if (stuck > 0) this.logger.warn(`${stuck} queue message(s) were claimed but never sent; queued again`);
         const rows = await this.repo.dueQueued(now, SENDER_BATCH);
         let claimed = 0;
         for (const row of rows) {

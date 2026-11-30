@@ -1,4 +1,5 @@
 import { forwardRef, Module } from '@nestjs/common';
+import { QUEUE_INBOUND } from '../queue/queue.types';
 import { QueueConfigModule } from '../queue-config/queue-config.module';
 import { QueueModule } from '../queue/queue.module';
 import { LogMessageProvider } from './providers/log.provider';
@@ -22,6 +23,8 @@ import { WhatsAppWebhookController } from './whatsapp-webhook.controller';
     QueueMessagingService,
     QueueSenderService,
     QueueInboundService,
+    // Q-B's dev endpoint (POST /queue/dev/inbound) injects the inbound handler by this token.
+    { provide: QUEUE_INBOUND, useExisting: QueueInboundService },
     {
       provide: QUEUE_WHATSAPP_PROVIDER,
       inject: [QueueMessagingRepository],
@@ -37,6 +40,6 @@ import { WhatsAppWebhookController } from './whatsapp-webhook.controller';
       useFactory: (repo: QueueMessagingRepository): MessageProvider => new LogMessageProvider('SMS', repo),
     },
   ],
-  exports: [QueueMessagingService, QueueInboundService],
+  exports: [QueueMessagingService, QueueInboundService, QUEUE_INBOUND],
 })
 export class QueueMessagingModule {}

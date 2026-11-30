@@ -57,6 +57,18 @@ export class QueueMessagingRepository {
     });
   }
 
+  /**
+   * Rows claimed (status SENT) but never confirmed with a providerId, e.g. the process stopped between claim
+   * and send. They go back to QUEUED so the next pass retries them (at-least-once delivery).
+   */
+  async releaseStuck(claimedBefore: Date): Promise<number> {
+    const r = await this.prisma.queueMessage.updateMany({
+      where: { direction: 'OUT', status: 'SENT', providerId: null, updatedAt: { lt: claimedBefore } },
+      data: { status: 'QUEUED' },
+    });
+    return r.count;
+  }
+
   /** Only one caller wins: the row must still be QUEUED. */
   async claim(id: string): Promise<boolean> {
     const r = await this.prisma.queueMessage.updateMany({

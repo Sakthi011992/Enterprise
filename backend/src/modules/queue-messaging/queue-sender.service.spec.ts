@@ -1,5 +1,5 @@
 jest.mock('../queue/queue.service', () => ({ QueueService: class {} }), { virtual: true });
-import { BACKOFF_MS, QueueSenderService } from './queue-sender.service';
+import { BACKOFF_MS, QueueSenderService, STUCK_AFTER_MS } from './queue-sender.service';
 import { DEFAULT_QUEUE_CONFIG } from '../queue-config/queue-config.types';
 
 const now = new Date('2026-11-30T15:00:00Z');
@@ -21,6 +21,7 @@ const entry: any = { id: 'e1', tenantId: 't1', outletId: 'o1', token: 'W-001', g
 
 function setup(rows: any[], opts: { claim?: boolean; smsFallback?: boolean } = {}) {
   const repo: any = {
+    releaseStuck: jest.fn(async () => 0),
     dueQueued: jest.fn(async () => rows),
     claim: jest.fn(async () => opts.claim ?? true),
     markSent: jest.fn(async () => undefined),
@@ -118,5 +119,13 @@ describe('QueueSenderService', () => {
     const s = setup([]);
     s.svc.onModuleInit();
     expect((s.svc as any).timer).toBeUndefined();
+  });
+
+  it('re-queues rows that were claimed but never sent before taking new work', async () => {
+    const s = setup([]);
+    s.repo.releaseStuck.mockResolvedValueOnce(2);
+    const now = new Date('2026-11-30T15:00:00Z');
+    await s.svc.runOnce(now);
+    expect(s.repo.releaseStuck).toHaveBeenCalledWith(new Date(now.getTime() - STUCK_AFTER_MS));
   });
 });
