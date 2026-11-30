@@ -41,7 +41,7 @@ jobs:
       JWT_REFRESH_SECRET: ci-refresh-secret
       GUEST_JWT_SECRET: ci-guest-secret
       PUPPETEER_SKIP_DOWNLOAD: "true"
-      LOG: ${{ runner.temp }}/backend.log
+      LOG: /tmp/backend.log
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -77,7 +77,7 @@ jobs:
         working-directory: print-agent
         shell: bash
     env:
-      LOG: ${{ runner.temp }}/print-agent.log
+      LOG: /tmp/print-agent.log
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -101,7 +101,7 @@ jobs:
         working-directory: frontend
         shell: bash
     env:
-      LOG: ${{ runner.temp }}/frontend.log
+      LOG: /tmp/frontend.log
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
