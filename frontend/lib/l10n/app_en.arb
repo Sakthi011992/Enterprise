@@ -755,5 +755,504 @@
   "queue_set_promo_2": "Promo line 2",
   "queue_lang_en": "English",
   "queue_lang_ta": "Tamil",
-  "queue_lang_hi": "Hindi"
+  "queue_lang_hi": "Hindi",
+  "res_no_access": "You can’t see reservations.",
+  "res_page_title": "Reservations",
+  "res_page_breadcrumb": "Guests & displays",
+  "res_title_today": "Today’s reservations",
+  "res_title_day": "Reservations · {date}",
+  "@res_title_day": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "res_summary_bookings": "{count, plural, =1{1 booking} other{{count} bookings}}",
+  "@res_summary_bookings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "res_summary_guests": "{count, plural, =1{1 guest} other{{count} guests}}",
+  "@res_summary_guests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "res_empty_title": "No reservations this day",
+  "res_empty_message": "Bookings from the host desk and the online page show here.",
+  "res_new": "New reservation",
+  "res_today": "Today",
+  "res_refresh": "Refresh",
+  "res_day_prev": "Previous day",
+  "res_day_next": "Next day",
+  "res_close": "Close",
+  "res_retry": "Try again",
+  "res_col_time": "Time",
+  "res_col_guest": "Guest",
+  "res_col_party": "Party",
+  "res_col_table": "Table",
+  "res_col_deposit": "Deposit",
+  "res_col_status": "Status",
+  "res_col_actions": "Actions",
+  "res_party_short": "{count, plural, =1{1 guest} other{{count} guests}}",
+  "@res_party_short": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "res_needs_tables": "Needs tables",
+  "res_hold_over": "Hold over",
+  "res_area_any": "Any area",
+  "res_status_unconfirmed": "Unconfirmed",
+  "res_status_confirmed": "Confirmed",
+  "res_status_seated": "Seated",
+  "res_status_completed": "Completed",
+  "res_status_cancelled": "Cancelled",
+  "res_status_no_show": "No-show",
+  "res_action_confirm": "Confirm",
+  "res_action_seat": "Seat",
+  "res_action_complete": "Complete",
+  "res_action_remind": "Send reminder",
+  "res_action_edit": "Edit",
+  "res_action_cancel": "Cancel booking",
+  "res_action_no_show": "No-show",
+  "res_deposit_none": "None",
+  "res_deposit_paid": "{amount} paid",
+  "@res_deposit_paid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "res_deposit_applied": "{amount} applied",
+  "@res_deposit_applied": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "res_deposit_refunded": "{amount} refunded",
+  "@res_deposit_refunded": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "res_deposit_forfeited": "{amount} kept",
+  "@res_deposit_forfeited": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "res_deposit_due": "{amount} due",
+  "@res_deposit_due": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "res_method_cash": "Cash",
+  "res_method_upi": "UPI",
+  "res_method_card": "Card",
+  "res_wa_replied": "Replied “{text}”",
+  "@res_wa_replied": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "res_wa_message": "{kind} · {status}",
+  "@res_wa_message": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "res_wa_not_sent": "Not sent",
+  "res_wa_no_consent": "No WhatsApp consent",
+  "res_msg_confirmation": "Confirmation",
+  "res_msg_reminder": "Reminder",
+  "res_msg_cancellation": "Cancellation",
+  "res_msg_no_show": "No-show notice",
+  "res_msg_ack": "Reply acknowledged",
+  "res_msg_queued": "Queued",
+  "res_msg_sent": "Sent",
+  "res_msg_delivered": "Delivered",
+  "res_msg_read": "Read",
+  "res_msg_failed": "Failed",
+  "res_confirmed_toast": "{name} confirmed.",
+  "@res_confirmed_toast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "res_seated_toast": "{name} seated at {tables}.",
+  "@res_seated_toast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "tables": {
+        "type": "String"
+      }
+    }
+  },
+  "res_completed_toast": "{name} marked complete.",
+  "@res_completed_toast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "res_reminded_toast": "Reminder sent to {name}.",
+  "@res_reminded_toast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "res_cancelled_toast": "Booking for {name} cancelled.",
+  "@res_cancelled_toast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "res_no_show_toast": "{name} marked as no-show.",
+  "@res_no_show_toast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "res_saved_toast": "Booking for {name} saved.",
+  "@res_saved_toast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "res_cancel_title": "Cancel booking for {name}?",
+  "@res_cancel_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "res_cancel_message": "The table is released and the guest is told on WhatsApp.",
+  "res_no_show_title": "Mark {name} as no-show?",
+  "@res_no_show_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "res_no_show_message": "The table is released and the booking is closed.",
+  "res_close_deposit_label": "Deposit ({amount})",
+  "@res_close_deposit_label": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "res_close_deposit_refund": "Refund the deposit",
+  "res_close_deposit_keep": "Keep the deposit",
+  "res_close_reason": "Reason (optional)",
+  "res_close_back": "Keep booking",
+  "res_form_title_new": "New reservation",
+  "res_form_title_edit": "Edit reservation",
+  "res_form_name": "Guest name",
+  "res_form_phone": "Mobile",
+  "res_form_phone_keep": "Leave empty to keep {masked}",
+  "@res_form_phone_keep": {
+    "placeholders": {
+      "masked": {
+        "type": "String"
+      }
+    }
+  },
+  "res_form_party": "Guests",
+  "res_form_area": "Area",
+  "res_form_time": "Time",
+  "res_form_tables": "Tables",
+  "res_form_tables_hint": "Pick more than one to join tables.",
+  "res_form_tables_none": "No table fits this time. Pick tables yourself, or save and assign later.",
+  "res_form_slots_hint": "Struck-out times are full.",
+  "res_form_slots_need_party": "Enter the number of guests to see times.",
+  "res_form_slots_none": "No times on this day.",
+  "res_form_occasion": "Occasion (optional)",
+  "res_form_notes": "Notes (optional)",
+  "res_form_consent": "Guest agrees to WhatsApp confirmation and reminders",
+  "res_form_status": "Status",
+  "res_form_create": "Create booking",
+  "res_form_save": "Save changes",
+  "res_form_cancel": "Cancel",
+  "res_form_err_name": "Enter the guest’s name",
+  "res_form_err_phone": "Enter a 10-digit mobile number",
+  "res_form_err_consent_phone": "WhatsApp needs a mobile number",
+  "res_form_err_party": "Enter 1 to 50 guests",
+  "res_form_err_deposit": "Enter the deposit amount",
+  "res_table_chip": "{name} · {seats}",
+  "@res_table_chip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "seats": {
+        "type": "int"
+      }
+    }
+  },
+  "res_table_chip_busy": "{name} · {seats} (booked)",
+  "@res_table_chip_busy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "seats": {
+        "type": "int"
+      }
+    }
+  },
+  "res_deposit_title": "Deposit",
+  "res_deposit_required": "This party size asks for {amount}.",
+  "@res_deposit_required": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "res_deposit_received": "Deposit received now",
+  "res_deposit_amount": "Amount (₹)",
+  "res_deposit_reference": "Reference (optional)",
+  "res_err_generic": "Something went wrong. Try again.",
+  "res_err_network": "Can’t reach the server. Check the connection.",
+  "res_err_slot_closed": "The venue is closed at that time.",
+  "res_err_table_conflict": "{tables} is already booked at that time.",
+  "@res_err_table_conflict": {
+    "placeholders": {
+      "tables": {
+        "type": "String"
+      }
+    }
+  },
+  "res_err_table_conflict_generic": "A chosen table is already booked at that time.",
+  "res_err_table_occupied": "{tables} is occupied right now.",
+  "@res_err_table_occupied": {
+    "placeholders": {
+      "tables": {
+        "type": "String"
+      }
+    }
+  },
+  "res_err_table_occupied_generic": "A table of this booking is occupied right now.",
+  "res_err_phone_invalid": "Enter a valid 10-digit mobile number.",
+  "res_err_consent_required": "WhatsApp needs a mobile number and the guest’s consent.",
+  "res_err_party_invalid": "The number of guests is not allowed.",
+  "res_err_closed": "This booking is already closed.",
+  "res_err_not_found": "We couldn’t find that booking.",
+  "res_err_deposit_paid": "The deposit is already recorded.",
+  "res_err_online_off": "Online booking is switched off.",
+  "res_err_slot_unavailable": "That time was just taken. Please pick another time.",
+  "res_err_party_too_large": "That is too many guests to book online. Please call us.",
+  "res_err_too_far_ahead": "That date is too far ahead to book online.",
+  "res_err_booking_limit": "You already have the most bookings we allow online.",
+  "res_floor_seat_reservation": "Seat reservation",
+  "res_settings_title": "Reservations",
+  "res_settings_breadcrumb": "Settings",
+  "res_settings_no_access": "You can’t see reservation settings.",
+  "res_settings_save": "Save changes",
+  "res_settings_saved": "Reservation settings saved.",
+  "res_set_section_booking": "Booking",
+  "res_set_enabled": "Reservations",
+  "res_set_enabled_hint": "Turn bookings on or off for this outlet.",
+  "res_set_online": "Online booking",
+  "res_set_online_hint": "Guests can request a table on the public booking page.",
+  "res_set_section_slots": "Times and tables",
+  "res_set_section_slots_hint": "Applies to new bookings as soon as you save.",
+  "res_set_slot": "Time slot every",
+  "res_set_minutes": "{minutes} minutes",
+  "@res_set_minutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "res_set_duration": "Booking length (minutes)",
+  "res_set_duration_hint": "How long a table is held for one booking. 30 to 360.",
+  "res_set_hold": "Hold time (minutes)",
+  "res_set_hold_hint": "After this long past the booking time the host is alerted.",
+  "res_set_auto": "Auto no-show after (minutes)",
+  "res_set_auto_hint": "Counted from the booking time. 0 turns it off, otherwise at least the hold time.",
+  "res_set_reserve_before": "Show Reserved before (minutes)",
+  "res_set_reserve_before_hint": "A free table turns Reserved this long before the booking.",
+  "res_set_protect": "Protect from walk-ins (minutes)",
+  "res_set_protect_hint": "The walk-in queue does not offer a table booked within this time.",
+  "res_set_section_hours": "Opening hours",
+  "res_set_section_hours_hint": "A closing time before the opening time means after midnight.",
+  "res_set_hours_closed": "Closed",
+  "res_set_hours_open": "Opens {time}",
+  "@res_set_hours_open": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "res_set_hours_close": "Closes {time}",
+  "@res_set_hours_close": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "res_set_hours_next_day": "next day",
+  "res_day_mon": "Mon",
+  "res_day_tue": "Tue",
+  "res_day_wed": "Wed",
+  "res_day_thu": "Thu",
+  "res_day_fri": "Fri",
+  "res_day_sat": "Sat",
+  "res_day_sun": "Sun",
+  "res_set_section_online": "Online booking limits",
+  "res_set_last_booking": "Last booking before closing (minutes)",
+  "res_set_last_booking_hint": "The last time offered is this long before closing.",
+  "res_set_max_party": "Largest online party",
+  "res_set_max_party_hint": "Bigger groups are asked to call. 1 to 50.",
+  "res_set_max_days": "Book up to (days ahead)",
+  "res_set_max_days_hint": "How far ahead guests can book online. 1 to 365.",
+  "res_set_free_cancel": "Free cancellation (hours before)",
+  "res_set_free_cancel_hint": "Shown to guests. For information only.",
+  "res_set_section_deposit": "Deposits and reminders",
+  "res_set_deposit_from": "Deposit from party of",
+  "res_set_deposit_from_hint": "0 means never ask for a deposit.",
+  "res_set_deposit_per": "Deposit per person (₹)",
+  "res_set_deposit_per_hint": "Multiplied by the party size.",
+  "res_set_reminder": "Reminder (hours before)",
+  "res_set_reminder_hint": "WhatsApp reminder to guests who agreed. 0 turns it off.",
+  "res_set_err_range": "Enter a number from {min} to {max}",
+  "@res_set_err_range": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "res_set_err_auto": "Enter 0 to turn it off, or at least the hold time",
+  "res_set_err_hours": "Opening and closing time can’t be the same",
+  "res_pub_title": "Book a table",
+  "res_pub_off_title": "Online booking is not available",
+  "res_pub_off_body": "Please call us to book a table. Walk-ins are welcome too.",
+  "res_pub_date": "Date",
+  "res_pub_guests": "Guests",
+  "res_pub_party_option": "{count, plural, =1{1 person} other{{count} people}}",
+  "@res_pub_party_option": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "res_pub_no_slots": "No times are available on this day. Try another date.",
+  "res_pub_slots_hint": "Struck-out times are full. We keep your table for a short while after your time.",
+  "res_pub_name": "Name",
+  "res_pub_phone": "Mobile (WhatsApp)",
+  "res_pub_occasion": "Occasion (optional)",
+  "res_pub_occ_none": "None",
+  "res_pub_occ_birthday": "Birthday",
+  "res_pub_occ_anniversary": "Anniversary",
+  "res_pub_occ_celebration": "Celebration",
+  "res_pub_consent": "Send my booking and reminders on WhatsApp",
+  "res_pub_book": "Request booking",
+  "res_pub_deposit_note": "A deposit of {amount} is payable at the venue. It is taken off your bill.",
+  "@res_pub_deposit_note": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "res_pub_free_cancel": "Free cancellation up to {hours, plural, =1{1 hour} other{{hours} hours}} before.",
+  "@res_pub_free_cancel": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "res_pub_good_to_know": "Good to know",
+  "res_pub_group_note": "Groups of more than {max}: please call us for packages.",
+  "@res_pub_group_note": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "res_pub_fix_things": "{count, plural, =1{Fix 1 thing to request your booking} other{Fix {count} things to request your booking}}",
+  "@res_pub_fix_things": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "res_pub_err_name": "Enter your name (first name is enough)",
+  "res_pub_err_phone": "Enter a 10-digit mobile number",
+  "res_pub_err_slot": "Pick a time",
+  "res_pub_err_consent": "Please agree to get your booking on WhatsApp",
+  "res_pub_not_found_title": "We can’t find this booking",
+  "res_pub_not_found_body": "Check the link in your WhatsApp message.",
+  "res_pub_cancel_button": "Cancel booking",
+  "res_pub_cancel_title": "Cancel this booking?",
+  "res_pub_cancel_body": "Your table will be released.",
+  "res_pub_cancel_keep": "Keep booking",
+  "res_pub_cancel_confirm": "Cancel booking",
+  "res_pub_status_unconfirmed_title": "Request received",
+  "res_pub_status_unconfirmed_body": "The venue will confirm your table. You can also reply CONFIRM on WhatsApp.",
+  "res_pub_status_confirmed_title": "Your table is confirmed",
+  "res_pub_status_confirmed_body": "We look forward to seeing you.",
+  "res_pub_status_seated_title": "Enjoy your visit",
+  "res_pub_status_seated_body": "You are seated.",
+  "res_pub_status_completed_title": "Thank you for visiting",
+  "res_pub_status_completed_body": "We hope to see you again.",
+  "res_pub_status_cancelled_title": "Booking cancelled",
+  "res_pub_status_cancelled_body": "Your table has been released. You can book again any time.",
+  "res_pub_status_no_show_title": "Marked as no-show",
+  "res_pub_status_no_show_body": "The table was released because we did not see you. Please call us if this is a mistake."
 }

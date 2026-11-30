@@ -275,6 +275,15 @@ const navItems = <NavItem>[
     group: 'Settings',
     permission: Perm.adminSettings,
   ),
+  // Phase 6 (R-E): reservation rules and opening hours.
+  NavItem(
+    id: 'reservation-settings',
+    label: 'Reservation settings',
+    icon: Icons.event_seat_outlined,
+    route: '/settings/reservations',
+    group: 'Settings',
+    permission: Perm.adminSettings,
+  ),
 ];
 
 /// Nav items the session may see, in registry order.

@@ -10,7 +10,13 @@ import '../../../core/auth/permission_keys.dart';
 import '../../../core/auth/permissions.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/ui/ui.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../guest_requests/presentation/floor_guest_widgets.dart';
+import '../../reservations/data/reservation_models.dart';
+import '../../reservations/data/reservation_providers.dart';
+import '../../reservations/data/reservations_repository.dart';
+import '../../reservations/domain/reservation_rules.dart';
+import '../../reservations/presentation/reservation_l10n.dart';
 import '../data/floor_repository.dart';
 import '../domain/table_status.dart';
 
@@ -56,6 +62,22 @@ class _FloorPlanScreenState extends ConsumerState<FloorPlanScreen> {
     super.dispose();
   }
 
+  /// Phase 6: seat the booking assigned to this table (POST /reservations/:id/seat).
+  Future<void> _seatReservation(Reservation r) async {
+    setState(() => _error = null);
+    try {
+      await ref.read(reservationsRepositoryProvider).seat(r.id);
+      ref.invalidate(floorTablesProvider);
+      ref.invalidate(reservationsProvider);
+    } catch (e) {
+      if (!mounted) return;
+      final names = {
+        for (final t in ref.read(floorTablesProvider).valueOrNull ?? const <FloorTable>[]) t.id: t.name,
+      };
+      setState(() => _error = reservationErrorMessage(AppLocalizations.of(context), e, tableNames: names));
+    }
+  }
+
   Future<void> _setStatus(FloorTable table, String status) async {
     setState(() => _error = null);
     try {
@@ -73,6 +95,12 @@ class _FloorPlanScreenState extends ConsumerState<FloorPlanScreen> {
     final tables = ref.watch(floorTablesProvider);
     final canChangeStatus = can(ref, Perm.salesOrdersTake, AccessLevel.edit);
     final canEditLayout = can(ref, Perm.adminSettings, AccessLevel.view);
+    // Phase 6: today's bookings label RESERVED tables and offer "Seat reservation".
+    final canSeatBookings = can(ref, Perm.reservations, AccessLevel.edit);
+    final bookings = can(ref, Perm.reservations, AccessLevel.view)
+        ? (ref.watch(todayReservationsProvider).valueOrNull ?? const <Reservation>[])
+        : const <Reservation>[];
+    if (can(ref, Perm.reservations, AccessLevel.view)) ref.watch(reservationsLiveProvider);
 
     return Scaffold(
       body: Padding(
@@ -118,7 +146,7 @@ class _FloorPlanScreenState extends ConsumerState<FloorPlanScreen> {
                     message: ApiError.from(e).message,
                     onRetry: () => ref.invalidate(floorAreasProvider),
                   ),
-                  data: (areaList) => _body(areaList, list, canChangeStatus),
+                  data: (areaList) => _body(areaList, list, canChangeStatus, bookings, canSeatBookings),
                 ),
               ),
             ),
@@ -128,7 +156,13 @@ class _FloorPlanScreenState extends ConsumerState<FloorPlanScreen> {
     );
   }
 
-  Widget _body(List<FloorArea> areas, List<FloorTable> tables, bool canChangeStatus) {
+  Widget _body(
+    List<FloorArea> areas,
+    List<FloorTable> tables,
+    bool canChangeStatus,
+    List<Reservation> bookings,
+    bool canSeatBookings,
+  ) {
     final t = context.tokens;
     if (areas.isEmpty) {
       return EmptyState(
@@ -197,6 +231,9 @@ class _FloorPlanScreenState extends ConsumerState<FloorPlanScreen> {
                               _TableTile(
                                 table: table,
                                 selected: table.id == _selectedId,
+                                reservationLabel: table.status == TableStatus.reserved
+                                    ? _labelFor(bookings, table.id)
+                                    : null,
                                 onTap: () => setState(() => _selectedId = table.id),
                               ),
                           ],
@@ -213,6 +250,8 @@ class _FloorPlanScreenState extends ConsumerState<FloorPlanScreen> {
             child: _TablePanel(
               table: selected,
               canChangeStatus: canChangeStatus,
+              seatable: canSeatBookings ? seatableReservationForTable(bookings, selected.id) : null,
+              onSeat: _seatReservation,
               onStatus: (status) => _setStatus(selected, status),
               onClose: () => setState(() => _selectedId = null),
             ),
@@ -221,6 +260,12 @@ class _FloorPlanScreenState extends ConsumerState<FloorPlanScreen> {
       ],
     );
   }
+}
+
+/// "21:30 · Arjun · 6" for the booking a RESERVED table is waiting for.
+String? _labelFor(List<Reservation> bookings, String tableId) {
+  final r = upcomingReservationForTable(bookings, tableId);
+  return r == null ? null : reservationTableLabel(r);
 }
 
 FloorArea? _areaById(List<FloorArea> areas, String? id) {
@@ -240,11 +285,19 @@ FloorTable? _tableById(List<FloorTable> tables, String? id) {
 }
 
 class _TableTile extends StatelessWidget {
-  const _TableTile({required this.table, required this.selected, required this.onTap});
+  const _TableTile({
+    required this.table,
+    required this.selected,
+    required this.onTap,
+    this.reservationLabel,
+  });
 
   final FloorTable table;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Booking time, guest and party for a RESERVED table (Phase 6).
+  final String? reservationLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -253,7 +306,7 @@ class _TableTile extends StatelessWidget {
     final colors = toneColorsOf(context, style.tone);
     final order = table.order;
     final text = Theme.of(context).textTheme;
-    final detail = order == null ? null : '${order.covers} covers · ₹${order.grandTotal}';
+    final detail = order == null ? reservationLabel : '${order.covers} covers · ₹${order.grandTotal}';
 
     return Semantics(
       button: true,
@@ -284,7 +337,12 @@ class _TableTile extends StatelessWidget {
               ),
               Text(style.label, style: text.bodySmall?.copyWith(color: colors.foreground)),
               if (detail != null)
-                Text(detail, style: text.bodySmall?.copyWith(color: colors.foreground)),
+                Text(
+                  detail,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodySmall?.copyWith(color: colors.foreground),
+                ),
               TableGuestBadges(tableId: table.id, status: table.status),
             ],
           ),
@@ -300,10 +358,16 @@ class _TablePanel extends StatelessWidget {
     required this.canChangeStatus,
     required this.onStatus,
     required this.onClose,
+    this.seatable,
+    this.onSeat,
   });
 
   final FloorTable table;
   final bool canChangeStatus;
+
+  /// Booking assigned to this table within the next hour (Phase 6).
+  final Reservation? seatable;
+  final ValueChanged<Reservation>? onSeat;
   final ValueChanged<String> onStatus;
   final VoidCallback onClose;
 
@@ -345,6 +409,22 @@ class _TablePanel extends StatelessWidget {
               onPressed: () => context.go('/pos/${order.id}'),
             ),
           ] else ...[
+            if (seatable != null) ...[
+              Text(
+                reservationTableLabel(seatable!),
+                key: const ValueKey('floor-booking-label'),
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              SizedBox(height: t.spacing.xs),
+              AppButton(
+                key: const ValueKey('floor-seat-reservation'),
+                label: AppLocalizations.of(context).res_floor_seat_reservation,
+                icon: Icons.event_seat_outlined,
+                variant: AppButtonVariant.primary,
+                onPressed: () => onSeat?.call(seatable!),
+              ),
+              SizedBox(height: t.spacing.sm),
+            ],
             AppButton(
               label: 'Start order',
               icon: Icons.add,
