@@ -12,7 +12,7 @@ sed 's/\x1b\[[0-9;]*m//g' "$log" > "$log.clean"
 errors=$( {
   grep -E "error: schema|error TS[0-9]+|^\s*error •| error - |P[0-9]{4}:" "$log.clean" | head -n 150
   grep -A 25 -E "^\s+● " "$log.clean" | grep -vE "^\s*\[Nest\]" | head -n 250
-  grep -B 30 -E "\[E\]$" "$log.clean" | grep -E "Expected:|Actual:|Which:|overflowed|_test\.dart[: ]line|_test\.dart:[0-9]+|\[E\]$|Exception|Error" | head -n 250
+  grep -B 60 -E "\[E\]$" "$log.clean" | grep -E "Expected:|Actual:|Which:|overflowed|relevant error-causing widget|^\s*(Row|Column|Flex)[ (].*file:|file:///.*/lib/.*\.dart:[0-9]+|package:pos_billing/.*\.dart [0-9]+:[0-9]+|Bad state|StateError:|_test\.dart[: ]line|_test\.dart:[0-9]+|\[E\]$|Exception" | awk '!seen[$0]++' | head -n 300
 } )
 tail_part=$(tail -n 80 "$log.clean")
 
