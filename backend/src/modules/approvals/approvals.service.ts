@@ -188,7 +188,8 @@ export class ApprovalsService {
 
   /**
    * Confirms that an approval cited by an order, payment or cash-drawer request is APPROVED, recent,
-   * for this outlet and order, and for exactly the same parameters. Returns the approver's id.
+   * for this outlet and order, and for exactly the same parameters. Returns the approver's id. With `tx`
+   * the single-use consume joins that transaction, so a rollback leaves the approval unused.
    */
   async assertApproved(
     approvalId: string,
@@ -196,6 +197,7 @@ export class ApprovalsService {
     type: ApprovalKind,
     requestPayload: Record<string, unknown>,
     orderId: string | null,
+    tx?: Prisma.TransactionClient,
   ): Promise<{ approverId: string | null }> {
     const approval = await this.repo.findApproval(approvalId, auth.outletId);
     const required = () => apiError(403, 'APPROVAL_REQUIRED', 'A manager must approve this', { approvalId });
@@ -208,7 +210,7 @@ export class ApprovalsService {
       throw apiError(403, 'APPROVAL_MISMATCH', 'The approval does not match this request', { approvalId });
     }
     // Single use: a second request citing the same approval is refused.
-    if ((await this.repo.consume(approvalId, new Date())) === 0) {
+    if ((await (tx ? this.repo.consume(approvalId, new Date(), tx) : this.repo.consume(approvalId, new Date()))) === 0) {
       throw apiError(403, 'APPROVAL_USED', 'This approval was already used, ask again', { approvalId });
     }
     return { approverId: approval.approverId };

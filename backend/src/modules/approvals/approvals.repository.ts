@@ -24,8 +24,8 @@ export class ApprovalsRepository {
   }
 
   /** Marks an approval used. Returns 0 if it was already used (single-use guard, race-safe). */
-  consume(id: string, now: Date) {
-    return this.prisma.approval.updateMany({ where: { id, consumedAt: null }, data: { consumedAt: now } }).then((r) => r.count);
+  consume(id: string, now: Date, db: Prisma.TransactionClient | PrismaService = this.prisma) {
+    return db.approval.updateMany({ where: { id, consumedAt: null }, data: { consumedAt: now } }).then((r) => r.count);
   }
 
   listApprovals(outletId: string, status: ApprovalStatus | undefined, take: number) {

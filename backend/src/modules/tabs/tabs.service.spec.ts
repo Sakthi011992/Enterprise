@@ -100,12 +100,32 @@ describe('TabsService.open', () => {
       'TAB_NO_SECURITY',
       { guestName: 'Karthik R', tabLimit: 5000 },
       null,
+      expect.anything(),
     );
     expect(repo.createTab).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ security: 'NONE', approvalId: 'a1' }));
 
     const { svc: manager, approvals: noApproval } = build();
     await manager.open({ ...none }, auth(APPROVE));
     expect(noApproval.assertApproved).not.toHaveBeenCalled();
+  });
+
+  it('consumes the approval with the transaction client, inside the transaction', async () => {
+    const { svc, approvals, repo } = build();
+    const tx = { marker: 'tx' };
+    repo.transaction = (fn: (t: unknown) => unknown) => fn(tx);
+    const none = { ...base, security: 'NONE' as const, cardLast4: undefined, amountHeld: undefined, approvalId: 'a1' };
+    await svc.open(none, auth(LIMITED));
+    expect(approvals.assertApproved).toHaveBeenCalledWith('a1', expect.anything(), 'TAB_NO_SECURITY', expect.anything(), null, tx);
+  });
+
+  it('surfaces a failure after the approval step so the transaction rolls the consume back', async () => {
+    const { svc, approvals, ordersRepo, repo } = build();
+    ordersRepo.claimTable.mockResolvedValue(0);
+    const none = { ...base, security: 'NONE' as const, cardLast4: undefined, amountHeld: undefined, approvalId: 'a1', linkType: 'TABLE' as const, tableId: 'tb4' };
+    const err = await svc.open(none, auth(LIMITED)).catch((e) => e);
+    expect(codeOf(err).code).toBe('TABLE_OCCUPIED');
+    expect(approvals.assertApproved).toHaveBeenCalledTimes(1);
+    expect(repo.createTab).not.toHaveBeenCalled();
   });
 
   it('creates a BAR_COUNTER order and the next tab number for the business date', async () => {

@@ -95,17 +95,9 @@ export class TabsService {
     if (dto.linkType === 'TABLE' && !dto.tableId) throw apiError(400, 'TABLE_REQUIRED', 'A table link needs a table');
 
     this.permissions.assertWithinLimit(auth, 'sales.tab.open', dto.tabLimit);
-    if (dto.security === 'NONE' && !this.permissions.check(auth, 'sales.tab.open', 'APPROVE')) {
-      if (!dto.approvalId) {
-        throw apiError(403, 'APPROVAL_REQUIRED', 'A manager must approve a tab with no security', { required: 'APPROVE' });
-      }
-      await this.approvals.assertApproved(
-        dto.approvalId,
-        auth,
-        'TAB_NO_SECURITY',
-        { guestName: dto.guestName, tabLimit: dto.tabLimit },
-        null,
-      );
+    const needsApproval = dto.security === 'NONE' && !this.permissions.check(auth, 'sales.tab.open', 'APPROVE');
+    if (needsApproval && !dto.approvalId) {
+      throw apiError(403, 'APPROVAL_REQUIRED', 'A manager must approve a tab with no security', { required: 'APPROVE' });
     }
 
     const now = new Date();
@@ -115,6 +107,17 @@ export class TabsService {
     const held = heldFor(dto.security, dto.amountHeld);
 
     return this.repo.transaction(async (tx) => {
+      // Inside the transaction, so a failure below (table in use, ...) leaves the approval unused.
+      if (needsApproval) {
+        await this.approvals.assertApproved(
+          dto.approvalId!,
+          auth,
+          'TAB_NO_SECURITY',
+          { guestName: dto.guestName, tabLimit: dto.tabLimit },
+          null,
+          tx,
+        );
+      }
       const seq = (await this.repo.countTabsOn(tx, auth.outletId, businessDate)) + 1;
       const number = tabNumber(seq);
 
