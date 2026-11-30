@@ -317,6 +317,39 @@ export function renderTestPage(outletName: string, printerName: string, paperWid
   ]);
 }
 
+export interface QueueTokenPrintData {
+  outletName: string;
+  token: string;
+  guestName: string;
+  partySize: number;
+  areaName: string | null;
+  position: number | null;
+  etaMinutes: number | null;
+  printedAt: string;
+}
+
+/** Paper token for a walk-in guest with no phone or no WhatsApp consent (Phase 5 queue). */
+export function renderQueueToken(data: QueueTokenPrintData, paperWidth: number): PrintPayload {
+  const width = columnsFor(paperWidth);
+  const lines: PrintLine[] = [
+    ...wrapped(data.outletName, width, '', { bold: true, align: 'center' }),
+    { text: 'WALK-IN TOKEN', align: 'center' },
+    { text: data.token, bold: true, align: 'center', size: 2 },
+    divider(width),
+    ...wrapped(`Name: ${data.guestName}`, width),
+    { text: `Party of ${data.partySize}` },
+    { text: `Seating: ${data.areaName ?? 'Any'}` },
+  ];
+  if (data.position !== null) lines.push({ text: `Position: ${data.position}` });
+  if (data.etaMinutes !== null) lines.push({ text: `Wait: about ${data.etaMinutes} min` });
+  lines.push(
+    { text: data.printedAt },
+    divider(width),
+    ...wrapped('Please keep this token. We will call you when your table is ready.', width, '', { align: 'center' }),
+  );
+  return receiptPayload(lines);
+}
+
 /** Cash drawer kick: no text, just the drawer pulse. */
 export function renderDrawerKick(reason?: string): PrintPayload {
   return { lines: [], cut: false, openDrawer: true, ...(reason ? { reason } : {}) };
