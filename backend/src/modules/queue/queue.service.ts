@@ -517,9 +517,9 @@ export class QueueService implements OnModuleInit {
       this.repo.tabsByIds([...new Set(entries.map((e) => e.tabId).filter((x): x is string => !!x))]),
       this.repo.lastMessages(entries.map((e) => e.id)),
     ]);
-    const areaBy = new Map(areas.map((a) => [a.id, a]));
-    const tableBy = new Map(tables.map((t) => [t.id, t]));
-    const tabBy = new Map(tabs.map((t) => [t.id, t]));
+    const areaBy = new Map(areas.map((a) => [a.id, a] as const));
+    const tableBy = new Map(tables.map((t) => [t.id, t] as const));
+    const tabBy = new Map(tabs.map((t) => [t.id, t] as const));
     return entries.map((e) =>
       toEntryView(e, snap.now, {
         area: e.areaId ? areaBy.get(e.areaId) ?? null : null,

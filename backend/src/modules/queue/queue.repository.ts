@@ -50,13 +50,13 @@ export class QueueRepository {
   areasByIds(ids: string[]) {
     return ids.length
       ? this.prisma.area.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })
-      : Promise.resolve([]);
+      : Promise.resolve([] as { id: string; name: string }[]);
   }
 
   tablesByIds(ids: string[]) {
     return ids.length
       ? this.prisma.diningTable.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })
-      : Promise.resolve([]);
+      : Promise.resolve([] as { id: string; name: string }[]);
   }
 
   /** One table with its area, for the match suggestion. Not tenant-filtered by outlet: the id is enough. */
@@ -85,7 +85,7 @@ export class QueueRepository {
   tabsByIds(ids: string[]) {
     return ids.length
       ? this.prisma.barTab.findMany({ where: { id: { in: ids } }, select: { id: true, number: true } })
-      : Promise.resolve([]);
+      : Promise.resolve([] as { id: string; number: string }[]);
   }
 
   // ---- entries ---------------------------------------------------------------------------

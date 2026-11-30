@@ -104,8 +104,8 @@ export class QueueSenderService implements OnModuleInit, OnModuleDestroy {
         const s = await TenantContext.run({ tenantId: entry.tenantId, outletId: entry.outletId }, () =>
           this.queue.statusOf(entry.id),
         );
-        if (s.position != null) vars.position = String(s.position);
-        if (s.etaMinutes != null) vars.eta = String(s.etaMinutes);
+        if (s?.position != null) vars.position = String(s.position);
+        if (s?.etaMinutes != null) vars.eta = String(s.etaMinutes);
       } catch (e) {
         this.logger.debug(`statusOf failed for ${entry.id}, using quoted values: ${(e as Error).message}`);
       }

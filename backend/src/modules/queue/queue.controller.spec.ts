@@ -6,7 +6,7 @@ import { auth, codeOf } from './queue-test-kit';
 function controller(withInbound = true) {
   const queue: any = {};
   const monitor: any = { view: jest.fn(async () => ({ outletName: 'x' })) };
-  const inbound = { handle: jest.fn(async () => ({ handled: 'LATE', entryId: 'e1' })) };
+  const inbound = { handle: jest.fn(async () => ({ handled: 'LATE' as const, entryId: 'e1' })) };
   return { c: new QueueController(queue, monitor, withInbound ? inbound : undefined), inbound, monitor };
 }
 
@@ -20,7 +20,7 @@ describe('POST /queue/dev/inbound', () => {
     delete process.env.WHATSAPP_DRIVER;
     process.env.NODE_ENV = 'test';
     const { c, inbound } = controller();
-    expect(await c.devInbound({ phone: '98765 43210', text: '5 MIN' })).toEqual({ handled: 'LATE', entryId: 'e1' });
+    expect(await c.devInbound({ phone: '98765 43210', text: '5 MIN' })).toEqual({ handled: 'LATE' as const, entryId: 'e1' });
     expect(inbound.handle).toHaveBeenCalledWith('+919876543210', '5 MIN');
   });
 

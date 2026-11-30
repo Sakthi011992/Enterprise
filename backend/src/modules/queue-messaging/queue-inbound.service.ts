@@ -76,9 +76,11 @@ export class QueueInboundService {
     switch (keyword) {
       case 'STATUS': {
         const s = await this.queue.statusOf(entry.id);
+        const position = s?.position ?? null;
+        const eta = s?.etaMinutes ?? null;
         await this.reply(found, e164, entry, 'STATUS', {
-          position: s.position != null ? String(s.position) : '-',
-          eta: s.etaMinutes != null ? String(s.etaMinutes) : String(entry.quotedMinutes),
+          position: position != null ? String(position) : '-',
+          eta: eta != null ? String(eta) : String(entry.quotedMinutes),
         });
         return;
       }
