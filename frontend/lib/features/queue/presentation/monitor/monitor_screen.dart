@@ -193,7 +193,7 @@ class _MonitorBody extends StatelessWidget {
                     style: _tv(context, 20, FontWeight.w400, c.muted)),
               ),
               const SizedBox(width: 24),
-              Text(l10n.queueMonitorFooterDrink, style: _tv(context, 20, FontWeight.w400, c.muted)),
+              Text(l10n.queueMonitorFooterDrink(view?.minAge ?? 25), style: _tv(context, 20, FontWeight.w400, c.muted)),
             ],
           ),
         ],

@@ -54,6 +54,8 @@ export interface MonitorView {
   waiting: { token: string; name: string; partySize: number; status: QueueStatus; etaMinutes: number | null }[];
   upNext: { token: string; name: string; partySize: number }[];
   promo: string[];
+  /** Legal drinking age shown in the footer (guest ordering setting). */
+  minAge: number;
   selfJoinUrl: string | null;
 }
 

@@ -1,4 +1,5 @@
 import { Module, forwardRef } from '@nestjs/common';
+import { GuestConfigModule } from '../guest-config/guest-config.module';
 import { AuthModule } from '../auth/auth.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { OrdersModule } from '../orders/orders.module';
@@ -24,6 +25,7 @@ import { QueueService } from './queue.service';
  */
 @Module({
   imports: [
+    GuestConfigModule,
     QueueHooksModule,
     QueueConfigModule,
     forwardRef(() => QueueMessagingModule),

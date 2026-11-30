@@ -349,8 +349,8 @@ abstract class AppLocalizations {
   /// No description provided for @queueMonitorFooterDrink.
   ///
   /// In en, this message translates to:
-  /// **'Please drink responsibly · 21+ only'**
-  String get queueMonitorFooterDrink;
+  /// **'Please drink responsibly · {age}+ only'**
+  String queueMonitorFooterDrink(int age);
 
   /// No description provided for @queueMonitorReconnecting.
   ///

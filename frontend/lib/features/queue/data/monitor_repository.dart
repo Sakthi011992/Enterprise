@@ -48,6 +48,7 @@ class MonitorView {
     this.upNext = const [],
     this.promo = const [],
     this.selfJoinUrl,
+    this.minAge = 25,
   });
 
   final String outletName;
@@ -62,6 +63,9 @@ class MonitorView {
 
   /// Null when self-join is off: the QR code is hidden.
   final String? selfJoinUrl;
+
+  /// Legal drinking age for the footer (the outlet's guest ordering setting).
+  final int minAge;
 
   factory MonitorView.fromJson(Map<String, dynamic> json) {
     List<MonitorEntry> entries(String key) => [
@@ -82,6 +86,7 @@ class MonitorView {
         for (final p in (json['promo'] as List<dynamic>? ?? const [])) p.toString(),
       ],
       selfJoinUrl: json['selfJoinUrl'] as String?,
+      minAge: (json['minAge'] as num?)?.toInt() ?? 25,
     );
   }
 }

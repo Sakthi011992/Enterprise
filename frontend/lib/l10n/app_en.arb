@@ -66,7 +66,14 @@
   },
   "queueMonitorScanToJoin": "Scan to join the queue from your phone",
   "queueMonitorFooterPrivacy": "Names are shortened for privacy. Updates are also sent on WhatsApp.",
-  "queueMonitorFooterDrink": "Please drink responsibly · 21+ only",
+  "queueMonitorFooterDrink": "Please drink responsibly · {age}+ only",
+  "@queueMonitorFooterDrink": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
   "queueMonitorReconnecting": "Reconnecting…",
   "queueMonitorConnecting": "Connecting to the waiting list…",
   "queueMonitorUnpaired": "This screen is not paired. Enter the TV device key, then reload.",

@@ -189,7 +189,7 @@
   "@queueMonitorFooterPrivacy": {
     "x-untranslated": true
   },
-  "queueMonitorFooterDrink": "Please drink responsibly · 21+ only",
+  "queueMonitorFooterDrink": "Please drink responsibly · {age}+ only",
   "@queueMonitorFooterDrink": {
     "x-untranslated": true
   },

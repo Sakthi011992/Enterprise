@@ -148,7 +148,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get queueMonitorFooterPrivacy => 'Names are shortened for privacy. Updates are also sent on WhatsApp.';
 
   @override
-  String get queueMonitorFooterDrink => 'Please drink responsibly · 21+ only';
+  String queueMonitorFooterDrink(int age) {
+    return 'Please drink responsibly · $age+ only';
+  }
 
   @override
   String get queueMonitorReconnecting => 'Reconnecting…';
