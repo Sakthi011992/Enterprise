@@ -34,10 +34,13 @@ class StatusBadge extends StatelessWidget {
             Icon(icon, size: 14, color: colors.foreground),
             SizedBox(width: t.spacing.xs),
           ],
-          Text(
-            label,
-            style: kitTextStyle(t, t.typography.caption, colors.foreground)
-                .copyWith(fontWeight: FontWeight.w600),
+          // Flexible: a long label wraps inside a narrow parent instead of overflowing.
+          Flexible(
+            child: Text(
+              label,
+              style: kitTextStyle(t, t.typography.caption, colors.foreground)
+                  .copyWith(fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),

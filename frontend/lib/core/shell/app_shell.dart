@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/queue/data/queue_providers.dart' show queueNavId;
+import '../../features/queue/presentation/queue_nav_badge.dart';
 import '../auth/session.dart';
 import '../auth/session_controller.dart';
 import '../theme/theme_mode_toggle.dart';
@@ -750,7 +752,7 @@ class _NavTileState extends ConsumerState<_NavTile> {
                       ),
                       onPressed: _togglePin,
                     )
-                  : null,
+                  : (item.id == queueNavId ? const QueueNavBadge() : null),
             ),
             if (widget.selected)
               Positioned(

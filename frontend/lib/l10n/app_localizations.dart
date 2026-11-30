@@ -273,6 +273,408 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Undo'**
   String get undo;
+
+  /// Waiting-area TV header; outlet is the venue name
+  ///
+  /// In en, this message translates to:
+  /// **'{outlet} · Waiting list'**
+  String queueMonitorTitle(String outlet);
+
+  /// No description provided for @queueMonitorNowCalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Now calling'**
+  String get queueMonitorNowCalling;
+
+  /// No description provided for @queueMonitorCallMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your table is ready. Please come to the host desk.'**
+  String get queueMonitorCallMessage;
+
+  /// No description provided for @queueMonitorNobodyCalled.
+  ///
+  /// In en, this message translates to:
+  /// **'No one is being called right now'**
+  String get queueMonitorNobodyCalled;
+
+  /// No description provided for @queueMonitorWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get queueMonitorWaiting;
+
+  /// No description provided for @queueMonitorNobodyWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'No one is waiting'**
+  String get queueMonitorNobodyWaiting;
+
+  /// No description provided for @queueMonitorUpNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get queueMonitorUpNext;
+
+  /// No description provided for @queueMonitorWhileYouWait.
+  ///
+  /// In en, this message translates to:
+  /// **'While you wait'**
+  String get queueMonitorWhileYouWait;
+
+  /// No description provided for @queueMonitorOnHold.
+  ///
+  /// In en, this message translates to:
+  /// **'On hold'**
+  String get queueMonitorOnHold;
+
+  /// Estimated wait on a monitor card
+  ///
+  /// In en, this message translates to:
+  /// **'~{minutes} min'**
+  String queueMonitorEta(int minutes);
+
+  /// No description provided for @queueMonitorScanToJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to join the queue from your phone'**
+  String get queueMonitorScanToJoin;
+
+  /// No description provided for @queueMonitorFooterPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Names are shortened for privacy. Updates are also sent on WhatsApp.'**
+  String get queueMonitorFooterPrivacy;
+
+  /// No description provided for @queueMonitorFooterDrink.
+  ///
+  /// In en, this message translates to:
+  /// **'Please drink responsibly · {age}+ only'**
+  String queueMonitorFooterDrink(int age);
+
+  /// No description provided for @queueMonitorReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting…'**
+  String get queueMonitorReconnecting;
+
+  /// No description provided for @queueMonitorConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to the waiting list…'**
+  String get queueMonitorConnecting;
+
+  /// No description provided for @queueMonitorUnpaired.
+  ///
+  /// In en, this message translates to:
+  /// **'This screen is not paired. Enter the TV device key, then reload.'**
+  String get queueMonitorUnpaired;
+
+  /// No description provided for @queueMonitorSetKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter device key'**
+  String get queueMonitorSetKey;
+
+  /// No description provided for @queuePublicJoinAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the queue at {outlet}'**
+  String queuePublicJoinAt(String outlet);
+
+  /// No description provided for @queuePublicJoinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the queue'**
+  String get queuePublicJoinTitle;
+
+  /// No description provided for @queuePublicWaitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for your party size is about {minutes} min'**
+  String queuePublicWaitHint(int minutes);
+
+  /// No description provided for @queuePublicPausedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The queue is paused, please ask the host'**
+  String get queuePublicPausedTitle;
+
+  /// No description provided for @queuePublicPausedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'New guests can still be added at the host desk.'**
+  String get queuePublicPausedBody;
+
+  /// No description provided for @queuePublicSelfJoinOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining from your phone is off'**
+  String get queuePublicSelfJoinOffTitle;
+
+  /// No description provided for @queuePublicSelfJoinOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Please ask the host to add you to the queue.'**
+  String get queuePublicSelfJoinOffBody;
+
+  /// No description provided for @queuePublicNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name *'**
+  String get queuePublicNameLabel;
+
+  /// No description provided for @queuePublicPhoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp number *'**
+  String get queuePublicPhoneLabel;
+
+  /// No description provided for @queuePublicPartyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Party size *'**
+  String get queuePublicPartyLabel;
+
+  /// No description provided for @queuePublicAreaLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Seating preference'**
+  String get queuePublicAreaLabel;
+
+  /// No description provided for @queuePublicAreaAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any'**
+  String get queuePublicAreaAny;
+
+  /// No description provided for @queuePublicPartySixPlus.
+  ///
+  /// In en, this message translates to:
+  /// **'6+'**
+  String get queuePublicPartySixPlus;
+
+  /// Stepper value for a party of 6 or more
+  ///
+  /// In en, this message translates to:
+  /// **'{count} guests'**
+  String queuePublicPartyGuests(int count);
+
+  /// No description provided for @queuePublicConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to get queue updates on WhatsApp. Required to join the queue.'**
+  String get queuePublicConsent;
+
+  /// No description provided for @queuePublicJoinButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the queue'**
+  String get queuePublicJoinButton;
+
+  /// Summary above the form when validation fails
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Fix 1 thing to join the queue} other{Fix {count} things to join the queue}}'**
+  String queuePublicFixThings(int count);
+
+  /// No description provided for @queuePublicErrName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name (first name is enough)'**
+  String get queuePublicErrName;
+
+  /// No description provided for @queuePublicErrPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a 10-digit mobile number'**
+  String get queuePublicErrPhone;
+
+  /// No description provided for @queuePublicErrPhoneCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a 10-digit mobile number ({count} digits entered)'**
+  String queuePublicErrPhoneCount(int count);
+
+  /// No description provided for @queuePublicErrConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp consent is needed to send updates'**
+  String get queuePublicErrConsent;
+
+  /// No description provided for @queuePublicErrParty.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a party size between 1 and 30'**
+  String get queuePublicErrParty;
+
+  /// No description provided for @queuePublicErrGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get queuePublicErrGeneric;
+
+  /// No description provided for @queuePublicErrOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Check your connection and try again.'**
+  String get queuePublicErrOffline;
+
+  /// No description provided for @queuePublicRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get queuePublicRetry;
+
+  /// No description provided for @queuePublicAlreadyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'This number is already in the queue today.'**
+  String get queuePublicAlreadyIn;
+
+  /// No description provided for @queuePublicViewStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'View your status'**
+  String get queuePublicViewStatus;
+
+  /// No description provided for @queuePublicYourToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Your token'**
+  String get queuePublicYourToken;
+
+  /// No description provided for @queuePublicPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'You are number {position} in line'**
+  String queuePublicPosition(int position);
+
+  /// No description provided for @queuePublicEtaLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated wait'**
+  String get queuePublicEtaLabel;
+
+  /// No description provided for @queuePublicEta.
+  ///
+  /// In en, this message translates to:
+  /// **'about {minutes} min'**
+  String queuePublicEta(int minutes);
+
+  /// No description provided for @queuePublicWaitingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We will message you on WhatsApp when your table is ready. This page updates by itself.'**
+  String get queuePublicWaitingNote;
+
+  /// No description provided for @queuePublicOnHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Your spot is on hold. Please check with the host.'**
+  String get queuePublicOnHold;
+
+  /// No description provided for @queuePublicCalledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your table is ready'**
+  String get queuePublicCalledTitle;
+
+  /// No description provided for @queuePublicCalledBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your table is ready. Please come to the host desk.'**
+  String get queuePublicCalledBody;
+
+  /// No description provided for @queuePublicGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'We will hold your table until {time}.'**
+  String queuePublicGrace(String time);
+
+  /// No description provided for @queuePublicSeatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You are seated'**
+  String get queuePublicSeatedTitle;
+
+  /// No description provided for @queuePublicSeatedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enjoy your visit.'**
+  String get queuePublicSeatedBody;
+
+  /// No description provided for @queuePublicCancelledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You left the queue'**
+  String get queuePublicCancelledTitle;
+
+  /// No description provided for @queuePublicCancelledBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your token was cancelled. Ask the host if you would like a new one.'**
+  String get queuePublicCancelledBody;
+
+  /// No description provided for @queuePublicNoShowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your token has expired'**
+  String get queuePublicNoShowTitle;
+
+  /// No description provided for @queuePublicNoShowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not reach you in time. Please ask the host for a new token.'**
+  String get queuePublicNoShowBody;
+
+  /// No description provided for @queuePublicLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave queue'**
+  String get queuePublicLeave;
+
+  /// No description provided for @queuePublicLeaveConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the queue?'**
+  String get queuePublicLeaveConfirmTitle;
+
+  /// No description provided for @queuePublicLeaveConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You will lose your place in line.'**
+  String get queuePublicLeaveConfirmBody;
+
+  /// No description provided for @queuePublicLeaveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave queue'**
+  String get queuePublicLeaveConfirm;
+
+  /// No description provided for @queuePublicStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay in queue'**
+  String get queuePublicStay;
+
+  /// No description provided for @queuePublicNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find this token'**
+  String get queuePublicNotFoundTitle;
+
+  /// No description provided for @queuePublicNotFoundBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the link, or ask the host.'**
+  String get queuePublicNotFoundBody;
+
+  /// No description provided for @queuePublicReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting…'**
+  String get queuePublicReconnecting;
 }
 
 class _AppLocalizationsDelegate

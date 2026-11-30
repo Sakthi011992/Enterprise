@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { GuestHooks } from '../guest/guest-hooks.service';
+import { QueueHooks } from '../queue/queue-hooks';
 import { GuestRepository } from '../guest/guest.repository';
 import { GuestConfigService } from '../guest-config/guest-config.service';
 import { Prisma } from '@prisma/client';
@@ -15,6 +16,7 @@ export class FloorService {
     @Optional() private guestHooks?: GuestHooks,
     @Optional() private guestRepo?: GuestRepository,
     @Optional() private guestConfig?: GuestConfigService,
+    @Optional() private queueHooks?: QueueHooks,
   ) {}
 
   // ---- areas -------------------------------------------------------------
@@ -156,6 +158,7 @@ export class FloorService {
     }
     const updated = await this.repo.updateTable(id, { status: dto.status });
     this.guestHooks?.tableChanged(id);
+    if (dto.status === 'FREE') this.queueHooks?.tableFreed(id); // walk-in queue match suggestion
     return updated;
   }
 

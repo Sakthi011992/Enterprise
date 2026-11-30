@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { BarTab, PaymentMethod, Prisma, TabStatus } from '@prisma/client';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { apiError } from '../../common/filters/api-error';
@@ -11,6 +11,7 @@ import { OrdersService } from '../orders/orders.service';
 import { TAB_DEPOSIT_REFERENCE } from '../payments/payment-references';
 import { PaymentsService } from '../payments/payments.service';
 import { PermissionsService } from '../personas/permissions.service';
+import { QueueHooks } from '../queue/queue-hooks';
 import { MoveTabDto, OpenTabDto, TabQueryDto, UpdateTabDto, VoidTabDto } from './dto/tab.dto';
 import { depositSplit, heldFor, tabNumber, tabSecurityError } from './tab-math';
 import { TabView, toTabView } from './tab-view';
@@ -47,6 +48,7 @@ export class TabsService {
     private approvals: ApprovalsService,
     private permissions: PermissionsService,
     private audit: AuditTrailService,
+    @Optional() private queueHooks?: QueueHooks,
   ) {}
 
   /**
@@ -236,7 +238,8 @@ export class TabsService {
     const tab = await this.mustFind(id, auth);
     this.assertOpen(tab);
 
-    return this.repo.transaction(async (tx) => {
+    let freedTableId: string | null = null;
+    const view = await this.repo.transaction(async (tx) => {
       const bundle = await this.ordersRepo.loadBundle(tx, tab.orderId);
       if (!bundle) throw apiError(404, 'ORDER_NOT_FOUND', 'Order not found');
       const target = await this.ordersRepo.findTable(tx, dto.tableId, auth.outletId);
@@ -246,6 +249,7 @@ export class TabsService {
       const claimed = await this.ordersRepo.claimTable(tx, target.id, auth.outletId, ['FREE', 'RESERVED'], 'OCCUPIED');
       if (claimed === 0) throw apiError(409, 'TABLE_OCCUPIED', `${target.name} is in use`, { tableId: target.id });
       if (bundle.order.tableId) await this.ordersRepo.setTableStatus(tx, bundle.order.tableId, 'FREE');
+      freedTableId = bundle.order.tableId ?? null;
 
       await this.ordersRepo.updateOrder(tx, tab.orderId, { type: 'DINE_IN', tableId: target.id });
       const updated = await this.repo.updateTab(tx, tab.id, { linkType: 'TABLE', linkLabel: target.name, tableId: target.id });
@@ -253,6 +257,8 @@ export class TabsService {
       if (!rows[0]) throw apiError(404, 'TAB_NOT_FOUND', 'Tab not found');
       return toTabView(rows[0]);
     });
+    this.queueHooks?.tableFreed(freedTableId);
+    return view;
   }
 
   /**
@@ -305,10 +311,12 @@ export class TabsService {
     if (row.itemCount > 0) throw apiError(409, 'TAB_NOT_EMPTY', 'Only an empty tab can be voided', { itemCount: row.itemCount });
 
     const now = new Date();
+    let freedTableId: string | null = null;
     await this.repo.transaction(async (tx) => {
       const bundle = await this.ordersRepo.loadBundle(tx, tab.orderId);
       await this.ordersRepo.updateOrder(tx, tab.orderId, { status: 'VOID', voidedAt: now, voidReason: dto.reason });
       if (bundle?.order.tableId) await this.ordersRepo.setTableStatus(tx, bundle.order.tableId, 'FREE');
+      freedTableId = bundle?.order.tableId ?? null;
       await this.repo.updateTab(tx, tab.id, { status: TabStatus.VOID, closedAt: now, closedById: auth.userId });
       await this.audit.record(tx, {
         tenantId: auth.tenantId,
@@ -319,6 +327,7 @@ export class TabsService {
         metadata: { number: tab.number, reason: dto.reason },
       });
     });
+    this.queueHooks?.tableFreed(freedTableId);
     return this.viewOf(await this.mustFind(id, auth));
   }
 

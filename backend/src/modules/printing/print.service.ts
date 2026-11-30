@@ -6,8 +6,10 @@ import {
   PrintPayload,
   ReportTotals,
   formatOutletTime,
+  QueueTokenPrintData,
   renderBill,
   renderDrawerKick,
+  renderQueueToken,
   renderReport,
   renderTestPage,
   renderTicket,
@@ -204,6 +206,30 @@ export class PrintService {
         totals: report.totals,
         cashCounted: report.cashCounted ?? null,
         printedAt: formatOutletTime(report.createdAt ?? new Date(), timeZone),
+      },
+      printer.paperWidth,
+    );
+    return this.repo.createJob({
+      tenantId: printer.tenantId,
+      outletId,
+      printerId: printer.id,
+      kind: 'REPORT',
+      payload: toJsonPayload(payload),
+    });
+  }
+
+  /**
+   * Paper token for the walk-in queue on the receipt printer (stored as a REPORT job: plain text lines).
+   * Throws 409 when there is no receipt printer.
+   */
+  async queueQueueToken(outletId: string, data: Omit<QueueTokenPrintData, 'outletName' | 'printedAt'>): Promise<PrintJob> {
+    const printer = await this.requireReceiptPrinter(outletId);
+    const outlet = await this.repo.findOutlet(outletId);
+    const payload = renderQueueToken(
+      {
+        ...data,
+        outletName: outlet?.name ?? '',
+        printedAt: formatOutletTime(new Date(), outlet?.timezone ?? 'Asia/Kolkata'),
       },
       printer.paperWidth,
     );

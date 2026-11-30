@@ -53,6 +53,16 @@ jobs:
         run: set -o pipefail; { echo "## npm ci"; npm ci; } 2>&1 | tee -a "$LOG"
       - name: Prisma generate + migrate
         run: set -o pipefail; { echo "## prisma"; npx prisma validate && npx prisma generate && npx prisma migrate deploy; } 2>&1 | tee -a "$LOG"
+      - name: Schema matches migrations
+        run: |
+          set -o pipefail
+          { echo "## migrate diff"
+            PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE pos_billing_shadow" >/dev/null
+            npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma \
+              --shadow-database-url "postgresql://postgres:postgres@localhost:5432/pos_billing_shadow" --exit-code \
+              && echo "schema and migrations match" \
+              || { echo "error: schema.prisma differs from the migrations (SQL needed to match shown above)"; exit 1; }
+          } 2>&1 | tee -a "$LOG"
       - name: Type-check
         run: set -o pipefail; { echo "## tsc"; npx tsc --noEmit -p tsconfig.json; } 2>&1 | tee -a "$LOG"
       - name: Build

@@ -1,0 +1,138 @@
+import { forwardRef, Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { QueueEntry, QueueMessage } from '@prisma/client';
+import { TenantContext } from '../../common/tenancy/tenant-context';
+import { QueueConfigService } from '../queue-config/queue-config.service';
+import { QueueService } from '../queue/queue.service';
+import { QueueMessagingRepository } from './queue-messaging.repository';
+import { statusUrlFor } from './queue-messaging.service';
+import { MessageProvider, QUEUE_SMS_PROVIDER, QUEUE_WHATSAPP_PROVIDER } from './providers/message-provider';
+
+export const SENDER_INTERVAL_MS = 5_000;
+export const SENDER_BATCH = 20;
+/** A claimed row with no providerId after this long is treated as lost and queued again. */
+export const STUCK_AFTER_MS = 2 * 60_000;
+export const MAX_ATTEMPTS = 3;
+/** Wait before the next try, indexed by failures so far minus one. Three failures end in FAILED. */
+export const BACKOFF_MS = [30_000, 2 * 60_000, 10 * 60_000];
+
+/** Drains the `queue_messages` outbox (PLAN 2.5): claim, send, back off, fall back to SMS. */
+@Injectable()
+export class QueueSenderService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(QueueSenderService.name);
+  private timer?: NodeJS.Timeout;
+  private running = false;
+
+  constructor(
+    private repo: QueueMessagingRepository,
+    private config: QueueConfigService,
+    @Inject(QUEUE_WHATSAPP_PROVIDER) private whatsapp: MessageProvider,
+    @Inject(QUEUE_SMS_PROVIDER) private sms: MessageProvider,
+    @Inject(forwardRef(() => QueueService)) private queue: QueueService,
+  ) {}
+
+  onModuleInit(): void {
+    if (process.env.NODE_ENV === 'test') return;
+    this.timer = setInterval(() => {
+      this.runOnce().catch((e) => this.logger.warn(`Queue sender failed: ${(e as Error).message}`));
+    }, SENDER_INTERVAL_MS);
+    this.timer.unref?.();
+  }
+
+  onModuleDestroy(): void {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  /** One pass. Returns how many rows this process claimed. */
+  async runOnce(now = new Date()): Promise<number> {
+    if (this.running) return 0;
+    this.running = true;
+    try {
+      return await TenantContext.runAsSystem(async () => {
+        const stuck = await this.repo.releaseStuck(new Date(now.getTime() - STUCK_AFTER_MS));
+        if (stuck > 0) this.logger.warn(`${stuck} queue message(s) were claimed but never sent; queued again`);
+        const rows = await this.repo.dueQueued(now, SENDER_BATCH);
+        let claimed = 0;
+        for (const row of rows) {
+          if (await this.process(row, now)) claimed++;
+        }
+        return claimed;
+      });
+    } finally {
+      this.running = false;
+    }
+  }
+
+  private async process(row: QueueMessage, now: Date): Promise<boolean> {
+    if (!(await this.repo.claim(row.id))) return false; // another worker has it
+    const attempts = row.attempts + 1;
+    try {
+      if (!row.toE164 || !row.kind) throw new NonRetryable('No recipient (phone cleared or missing)');
+      const entry = row.entryId ? await this.repo.findEntry(row.entryId) : null;
+      const vars = entry ? await this.varsFor(row, entry) : {};
+      const provider = row.channel === 'SMS' ? this.sms : this.whatsapp;
+      const { providerId } = await provider.send(row.toE164, row.body, { kind: row.kind, locale: row.locale, vars });
+      await this.repo.markSent(row.id, providerId);
+    } catch (e) {
+      const msg = ((e as Error).message ?? 'send failed').slice(0, 300);
+      if (e instanceof NonRetryable || attempts >= MAX_ATTEMPTS) {
+        await this.repo.markFailed(row.id, msg);
+        this.logger.warn(`Queue message ${row.id} failed for good after ${attempts} attempt(s): ${msg}`);
+        await this.smsFallback(row);
+      } else {
+        const wait = BACKOFF_MS[Math.min(attempts - 1, BACKOFF_MS.length - 1)];
+        await this.repo.markRetry(row.id, new Date(now.getTime() + wait), msg);
+        this.logger.warn(`Queue message ${row.id} attempt ${attempts} failed, retrying in ${wait / 1000}s: ${msg}`);
+      }
+    }
+    return true;
+  }
+
+  /** Template variables are rebuilt at send time so position and ETA are current. */
+  private async varsFor(row: QueueMessage, entry: QueueEntry): Promise<Record<string, string>> {
+    const cfg = await this.config.get(entry.outletId);
+    const vars: Record<string, string> = {
+      name: entry.guestName,
+      token: entry.token,
+      outlet: await this.repo.outletName(undefined, entry.outletId),
+      grace: String(cfg.graceMinutes),
+      eta: String(entry.quotedMinutes),
+      position: '-',
+      statusUrl: statusUrlFor(entry.publicToken),
+    };
+    if (row.kind === 'TOKEN_CREATED') {
+      try {
+        const s = await TenantContext.run({ tenantId: entry.tenantId, outletId: entry.outletId }, () =>
+          this.queue.statusOf(entry.id),
+        );
+        if (s?.position != null) vars.position = String(s.position);
+        if (s?.etaMinutes != null) vars.eta = String(s.etaMinutes);
+      } catch (e) {
+        this.logger.debug(`statusOf failed for ${entry.id}, using quoted values: ${(e as Error).message}`);
+      }
+    }
+    return vars;
+  }
+
+  private async smsFallback(row: QueueMessage): Promise<void> {
+    if (row.channel !== 'WHATSAPP' || !row.toE164 || !row.kind || !row.entryId) return;
+    try {
+      const entry = await this.repo.findEntry(row.entryId);
+      if (!entry) return;
+      const cfg = await this.config.get(entry.outletId);
+      if (!cfg.smsFallback.enabled) return;
+      await this.repo.createMessage(undefined, {
+        tenantId: row.tenantId,
+        entryId: row.entryId,
+        channel: 'SMS',
+        kind: row.kind,
+        toE164: row.toE164,
+        body: row.body,
+        locale: row.locale,
+      });
+    } catch (e) {
+      this.logger.warn(`SMS fallback for ${row.id} failed: ${(e as Error).message}`);
+    }
+  }
+}
+
+class NonRetryable extends Error {}

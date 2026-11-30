@@ -43,6 +43,7 @@ import { RealtimeEvent, outletEvent, stationEvent } from '../realtime/realtime.t
 import { TabsLimitService } from '../tabs/tabs-limit.service';
 import { contextFromView, readTicketItems, toKdsTicket } from '../kds/kds-view';
 import { GuestHooks } from '../guest/guest-hooks.service';
+import { QueueHooks } from '../queue/queue-hooks';
 
 const json = (v: unknown) => v as Prisma.InputJsonValue;
 
@@ -75,6 +76,7 @@ export class OrdersService {
     private realtime: RealtimeService,
     private tabs: TabsLimitService,
     @Optional() private guestHooks?: GuestHooks,
+    @Optional() private queueHooks?: QueueHooks,
   ) {}
 
   // ===========================================================================
@@ -442,6 +444,7 @@ export class OrdersService {
   /** Whole-order void. Only without payments. Order to VOID, table to FREE. */
   async voidOrder(orderId: string, dto: VoidOrderDto, auth: AuthUser) {
     const now = new Date();
+    let freedTableId: string | null = null;
     const { view, after } = await this.mutateWithOutbox(orderId, auth, async (tx, b, box) => {
       this.assertEditable(b.order);
       if (b.payments.some((p) => !p.amount.isZero())) {
@@ -457,6 +460,7 @@ export class OrdersService {
       }
       await this.repo.updateOrder(tx, b.order.id, { status: 'VOID', voidedAt: now, voidReason: dto.reason });
       if (b.order.tableId) await this.repo.setTableStatus(tx, b.order.tableId, 'FREE');
+      freedTableId = b.order.tableId ?? null;
       await this.audit.record(tx, {
         tenantId: auth.tenantId,
         actorId: auth.userId,
@@ -469,6 +473,7 @@ export class OrdersService {
     });
     await after();
     this.guestHooks?.orderChanged(orderId);
+    this.queueHooks?.tableFreed(freedTableId);
     return view;
   }
 
@@ -477,6 +482,7 @@ export class OrdersService {
   // ===========================================================================
 
   async move(orderId: string, dto: MoveOrderDto, auth: AuthUser): Promise<OrderView> {
+    let freedTableId: string | null = null;
     const { view } = await this.mutate(orderId, auth, async (tx, b) => {
       this.assertEditable(b.order);
       if (b.order.type !== 'DINE_IN') throw apiError(400, 'NOT_DINE_IN', 'Only dine-in orders have a table');
@@ -494,6 +500,7 @@ export class OrdersService {
 
       const from = b.order.tableId;
       if (from) await this.repo.setTableStatus(tx, from, 'FREE');
+      freedTableId = from ?? null;
       await this.repo.updateOrder(tx, b.order.id, { tableId: target.id });
       await this.audit.record(tx, {
         tenantId: auth.tenantId,
@@ -505,12 +512,14 @@ export class OrdersService {
       });
     });
     this.guestHooks?.orderChanged(orderId);
+    this.queueHooks?.tableFreed(freedTableId);
     return view;
   }
 
   /** Items and discounts of `fromOrderId` move here; the source order is voided and its table freed. */
   async merge(orderId: string, dto: MergeOrderDto, auth: AuthUser): Promise<OrderView> {
     if (dto.fromOrderId === orderId) throw apiError(400, 'SAME_ORDER', 'Cannot merge an order into itself');
+    let freedTableId: string | null = null;
     const { view } = await this.mutate(orderId, auth, async (tx, target) => {
       this.assertEditable(target.order);
       const source = await this.load(tx, dto.fromOrderId, auth);
@@ -530,6 +539,7 @@ export class OrdersService {
       });
       if (source.order.tableId && source.order.tableId !== target.order.tableId) {
         await this.repo.setTableStatus(tx, source.order.tableId, 'FREE');
+        freedTableId = source.order.tableId;
       }
       await this.pricing.recalc(tx, source.order.id);
       await this.pricing.recalc(tx, target.order.id);
@@ -543,6 +553,7 @@ export class OrdersService {
       });
     });
     this.guestHooks?.orderMerged(dto.fromOrderId, orderId);
+    this.queueHooks?.tableFreed(freedTableId);
     return view;
   }
 

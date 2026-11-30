@@ -13,12 +13,16 @@ import {
   TicketKind,
 } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { validateTokenPayload } from '../src/themes/theme-tokens.schema';
 import { DEFAULT_PERSONAS, PERMISSION_CATALOG } from '../src/common/permissions/catalog';
 import { businessDateFor, toDateOnly } from '../src/common/pricing/business-date';
 import { newQrToken } from '../src/modules/guest-auth/guest-utils';
+import { hashToken } from '../src/modules/auth/token.util';
+import { DEFAULT_QUEUE_CONFIG } from '../src/modules/queue-config/queue-config.types';
+import { queueToken } from '../src/modules/queue/queue-math';
 import { DEFAULT_GUEST_CONFIG, DEFAULT_STATIC_OTP } from '../src/modules/guest-config/guest-config.types';
 
 // Plain client, no tenant extension: every write below passes tenantId explicitly.
@@ -635,6 +639,67 @@ async function seedGuestOrdering(userRoleId: string): Promise<void> {
   }
 }
 
+/**
+ * Walk-in queue demo (docs/phase-5/PLAN.md 3, Q-A), idempotent: the outlet's QueueConfig (self-join
+ * on) and the "Waiting area TV" device are created only when absent, and the four demo entries
+ * W-001..W-004 are keyed by (outlet, business date, token) and never overwritten.
+ */
+async function seedQueueDemo(tenantId: string, outletId: string): Promise<void> {
+  const existingConfig = await prisma.queueConfig.findUnique({ where: { outletId } });
+  if (!existingConfig) {
+    await prisma.queueConfig.create({
+      data: { outletId, tenantId, config: { ...DEFAULT_QUEUE_CONFIG, selfJoin: true } },
+    });
+  }
+
+  const tv = await prisma.device.findFirst({ where: { outletId, name: 'Waiting area TV', type: 'TV' } });
+  if (!tv) {
+    const deviceKey = randomBytes(32).toString('base64url');
+    await prisma.device.create({
+      data: { tenantId, outletId, name: 'Waiting area TV', type: 'TV', keyHash: hashToken(deviceKey) },
+    });
+    console.log(`Queue monitor TV device key (shown once): ${deviceKey}`);
+  }
+
+  const areas = await prisma.area.findMany({ where: { outletId }, select: { id: true, name: true } });
+  const areaId = (name: string): string | null => areas.find((a) => a.name === name)?.id ?? null;
+  const businessDate = toDateOnly(businessDateFor(new Date(), 'Asia/Kolkata', '05:00'));
+  const now = Date.now();
+  const demo = [
+    { seq: 1, guestName: 'Priya Menon', phone: '+919876543210', partySize: 2, area: 'Rooftop', quoted: 10, waited: 22 },
+    { seq: 2, guestName: 'Rahul Sharma', phone: '+919876543211', partySize: 4, area: 'Indoor', quoted: 15, waited: 15 },
+    { seq: 3, guestName: 'Sana Khan', phone: '+919876543212', partySize: 6, area: null, quoted: 25, waited: 9 },
+    { seq: 4, guestName: 'Vikram Rao', phone: '+919876543213', partySize: 3, area: null, quoted: 15, waited: 4 },
+  ];
+  for (const d of demo) {
+    const token = queueToken(d.seq);
+    const exists = await prisma.queueEntry.findUnique({
+      where: { outletId_businessDate_token: { outletId, businessDate, token } },
+      select: { id: true },
+    });
+    if (exists) continue;
+    await prisma.queueEntry.create({
+      data: {
+        tenantId,
+        outletId,
+        businessDate,
+        token,
+        publicToken: randomBytes(24).toString('base64url'),
+        guestName: d.guestName,
+        phoneE164: d.phone,
+        phoneHash: hashToken(d.phone),
+        partySize: d.partySize,
+        areaId: d.area ? areaId(d.area) : null,
+        whatsappConsent: true,
+        source: 'HOST',
+        status: 'WAITING',
+        quotedMinutes: d.quoted,
+        createdAt: new Date(now - d.waited * 60_000),
+      },
+    });
+  }
+}
+
 async function main() {
   // Roles (legacy, kept until Phase 2)
   const adminRole = await prisma.role.upsert({
@@ -813,6 +878,9 @@ async function main() {
 
   // Phase 3 demo (stock, recipes, vendors, PO-0317)
   await seedStockDemo(tenantId, outlet.id, admin.id);
+
+  // Phase 5 walk-in queue demo (docs/phase-5/PLAN.md 3, Q-A)
+  await seedQueueDemo(tenantId, outlet.id);
 
   // Global tax
   const taxPct = new Prisma.Decimal(process.env.SEED_GLOBAL_TAX || '18');
