@@ -34,6 +34,8 @@ Map<String, PermissionGrant> bartenderMatrix() => {
       Perm.menuMark86: g(AccessLevel.edit),
       Perm.stockCount: g(AccessLevel.edit),
       Perm.guestsQueue: g(AccessLevel.view),
+      Perm.crmCustomers: g(AccessLevel.view),
+      Perm.reservations: g(AccessLevel.view),
       Perm.kdsBump: g(AccessLevel.edit),
     };
 
@@ -61,6 +63,8 @@ Map<String, PermissionGrant> waiterMatrix() => {
       Perm.salesVoid: g(AccessLevel.request),
       Perm.menuEdit: g(AccessLevel.view),
       Perm.guestsQueue: g(AccessLevel.view),
+      Perm.crmCustomers: g(AccessLevel.view),
+      Perm.reservations: g(AccessLevel.view),
       Perm.kdsBump: g(AccessLevel.view),
     };
 
@@ -77,6 +81,9 @@ Map<String, PermissionGrant> adminMatrix() => {
         Perm.stockCount,
         Perm.stockPurchaseOrders,
         Perm.guestsQueue,
+        Perm.crmCustomers,
+        Perm.crmLoyalty,
+        Perm.reservations,
         Perm.displaysControl,
         Perm.guestsOrdersConfirm,
         Perm.reportsView,
@@ -89,10 +96,11 @@ Map<String, PermissionGrant> adminMatrix() => {
     };
 
 void main() {
-  test('Bartender sees exactly the 12 POS, bar and back-office items', () {
+  test('Bartender sees exactly the 13 POS, bar and back-office items', () {
     // Phase 2 showed 6. Phase 3 adds bar tabs, kitchen display, ready to
     // serve, availability and inventory (procurement needs purchaseOrders).
-    // Phase 5 adds the walk-in queue (guests.queue VIEW).
+    // Phase 5 adds the walk-in queue (guests.queue VIEW). Phase 6 adds
+    // Customers & bookings (crm.customers or reservations VIEW).
     final items = visibleNavItems(sessionWith(bartenderMatrix()));
     expect(items.map((i) => i.id).toList(), [
       'pos',
@@ -102,13 +110,14 @@ void main() {
       'kds',
       'ready',
       'queue',
+      'customers',
       'menu',
       'availability',
       'stock-count',
       'inventory',
       'my-shifts',
     ]);
-    expect(items.length, 12);
+    expect(items.length, 13);
   });
 
   test('Bartender does not see day close, procurement or hardware', () {
@@ -144,7 +153,7 @@ void main() {
     ]);
   });
 
-  test('Waiter sees orders, the kitchen display, the ready list and the queue, but not stock', () {
+  test('Waiter sees orders, the kitchen display, the ready list, the queue and customers, but not stock', () {
     expect(visibleIds(waiterMatrix()), [
       'pos',
       'orders',
@@ -152,6 +161,7 @@ void main() {
       'kds',
       'ready',
       'queue',
+      'customers',
       'menu',
       'my-shifts',
     ]);
@@ -179,6 +189,19 @@ void main() {
     expect(visibleIds(adminMatrix(), role: 'ADMIN'), containsAll(['queue', 'queue-settings']));
   });
 
+  test('Customers & bookings shows for crm.customers or reservations VIEW, and for no one else', () {
+    final item = navItems.firstWhere((i) => i.id == 'customers');
+    expect(item.route, '/customers');
+    expect(item.group, 'Guests & displays');
+    expect(item.permission, Perm.crmCustomers);
+    expect(item.alsoPermissions, [Perm.reservations]);
+    expect(visibleIds({Perm.crmCustomers: g(AccessLevel.view)}), contains('customers'));
+    expect(visibleIds({Perm.reservations: g(AccessLevel.view)}), contains('customers'));
+    expect(visibleIds({Perm.reservations: g(AccessLevel.none)}), isNot(contains('customers')));
+    expect(visibleIds(chefMatrix()), isNot(contains('customers')));
+    expect(visibleIds(storekeeperMatrix()), isNot(contains('customers')));
+  });
+
   test('stock count is a real page now, not a placeholder', () {
     final item = navItems.firstWhere((i) => i.id == 'stock-count');
     expect(item.placeholder, isFalse);
@@ -200,6 +223,8 @@ void main() {
     expect(navItemForPath('/tabs')?.id, 'bar-tabs');
     expect(navItemForPath('/kds')?.id, 'kds');
     expect(navItemForPath('/queue')?.id, 'queue');
+    expect(navItemForPath('/customers')?.id, 'customers');
+    expect(navItemForPath('/customers/abc')?.id, 'customers');
     expect(navItemForPath('/settings/queue')?.id, 'queue-settings');
     expect(navItemForPath('/service/ready')?.id, 'ready');
     expect(navItemForPath('/posts'), isNull);

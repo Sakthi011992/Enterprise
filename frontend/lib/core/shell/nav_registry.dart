@@ -14,6 +14,7 @@ class NavItem {
     required this.permission,
     this.min = AccessLevel.view,
     this.placeholder = false,
+    this.alsoPermissions = const [],
   });
 
   final String id;
@@ -24,6 +25,20 @@ class NavItem {
   final String permission;
   final AccessLevel min;
   final bool placeholder;
+
+  /// Phase 6: further permission keys that also open this item, each at [min].
+  /// "Customers & bookings" shows for `crm.customers` or `reservations`.
+  final List<String> alsoPermissions;
+
+  /// True when [session] holds [permission], or any of [alsoPermissions],
+  /// at [min] or above.
+  bool allows(Session? session) {
+    if (session == null) return false;
+    for (final key in [permission, ...alsoPermissions]) {
+      if (session.levelOf(key).atLeast(min)) return true;
+    }
+    return false;
+  }
 }
 
 /// Nav groups in display order. "Pinned" is built at runtime from pinned ids.
@@ -119,6 +134,16 @@ const navItems = <NavItem>[
     route: '/queue',
     group: 'Guests & displays',
     permission: Perm.guestsQueue,
+  ),
+  // Phase 6 (R-D): customers, loyalty and bookings in one screen.
+  NavItem(
+    id: 'customers',
+    label: 'Customers & bookings',
+    icon: Icons.contacts_outlined,
+    route: '/customers',
+    group: 'Guests & displays',
+    permission: Perm.crmCustomers,
+    alsoPermissions: [Perm.reservations],
   ),
   NavItem(
     id: 'menu',
@@ -282,7 +307,7 @@ List<NavItem> visibleNavItems(Session? session) {
   if (session == null) return const [];
   return [
     for (final item in navItems)
-      if (session.levelOf(item.permission).atLeast(item.min)) item,
+      if (item.allows(session)) item,
   ];
 }
 
