@@ -1,6 +1,7 @@
 import { HttpException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PaymentsService } from './payments.service';
+import { TAB_DEPOSIT_REFERENCE } from './payment-references';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 
 const D = (v: number | string) => new Prisma.Decimal(v);
@@ -63,6 +64,29 @@ describe('PaymentsService.pay', () => {
     expect(invoices.issueForOrder).not.toHaveBeenCalled();
     expect(fx.order.status).toBe('SENT');
     expect(print.openDrawer).toHaveBeenCalled();
+  });
+
+  it('does not open the drawer for a tab deposit line alone', async () => {
+    const { svc, print } = build(300);
+    await svc.pay('ord1', { payments: [{ method: 'CASH' as any, amount: 200, reference: TAB_DEPOSIT_REFERENCE }] }, auth);
+    expect(print.openDrawer).not.toHaveBeenCalled();
+  });
+
+  it('opens the drawer once when a tab deposit settles together with real cash', async () => {
+    const { svc, print } = build(300);
+    await svc.pay('ord1', {
+      payments: [
+        { method: 'CASH' as any, amount: 200, reference: TAB_DEPOSIT_REFERENCE },
+        { method: 'CASH' as any, amount: 100 },
+      ],
+    }, auth);
+    expect(print.openDrawer).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the drawer once for a plain cash payment', async () => {
+    const { svc, print } = build(300);
+    await svc.pay('ord1', { payments: [{ method: 'CASH' as any, amount: 300 }] }, auth);
+    expect(print.openDrawer).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a payment above the balance due', async () => {
