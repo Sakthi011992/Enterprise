@@ -308,6 +308,11 @@ class _PayScreenState extends ConsumerState<PayScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(posOrderProvider(widget.orderId));
+    // The first-frame share load finds no order when this screen is opened
+    // directly (deep link, slow network); load the shares once it arrives.
+    ref.listen<PosOrderState>(posOrderProvider(widget.orderId), (prev, next) {
+      if (prev?.order == null && next.order != null && _shares.isEmpty) _loadShares();
+    });
     // Phase 6: keep the loyalty and deposit lookups alive while the screen is open.
     ref.watch(orderLoyaltyProvider(widget.orderId));
     ref.watch(reservationDepositProvider(widget.orderId));
