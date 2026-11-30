@@ -455,5 +455,5 @@ class _Cell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      ConstrainedBox(constraints: const BoxConstraints(minWidth: 150, maxWidth: 190), child: child);
+      ConstrainedBox(constraints: const BoxConstraints(minWidth: 150, maxWidth: 300), child: child);
 }

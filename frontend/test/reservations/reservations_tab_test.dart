@@ -144,7 +144,7 @@ void main() {
     await _tap(tester, const ValueKey('res-day-prev'));
     expect(find.text('Reservations · ${_dayLabel(DateTime.now().subtract(const Duration(days: 1)))}'),
         findsOneWidget);
-    await _tap(tester, const ValueKey('res-no-show-res-2'));
+    await _tap(tester, const ValueKey('res-noShow-res-2'));
     await tester.tap(find.byKey(const ValueKey('res-close-confirm')));
     await settle(tester);
 
