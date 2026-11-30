@@ -348,7 +348,7 @@ export class ReservationsService implements OnModuleInit {
         }
         const wanted = explicit !== null ? explicit : hadTables;
         await this.repo.lockTables(tx, wanted.length ? wanted : tables.map((t) => t.id));
-        const overlapping = await this.repo.activeOverlapping(row.outletId, startAt, endAt, tx, row.id);
+        const overlapping = await this.repo.activeOverlapping(row.outletId, startAt, startChanged ? endAt : row.endAt, tx, row.id);
         const busy = new Set(overlapping.flatMap((r) => r.tables.map((t) => t.tableId)));
         let next = wanted;
         if (explicit !== null || hadTables.length) {
