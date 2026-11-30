@@ -123,7 +123,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Cancel W-012?'), findsOneWidget);
       // Back out: nothing was sent.
-      await tester.tap(find.text('Cancel').last);
+      // The dialog has a ghost "Cancel" (back out) and a danger "Cancel" (confirm).
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
       await tester.pumpAndSettle();
       expect(repo.log.where((l) => l.startsWith('cancel')), isEmpty);
 

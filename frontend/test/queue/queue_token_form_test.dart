@@ -168,6 +168,9 @@ void main() {
     expect(find.byKey(const ValueKey('queue-create')), findsOneWidget);
     await tester.enterText(field('queue-phone'), '+91 98765 432');
     await tester.pump();
+    // Consent starts ticked, so only two things are wrong until it is unticked.
+    expect(find.text('Fix 2 things to create the token'), findsOneWidget);
+    await tapKey(tester, 'queue-consent');
     expect(find.text('Fix 3 things to create the token'), findsOneWidget);
     expect(createEnabled(tester), isFalse);
   });
