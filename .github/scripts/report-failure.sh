@@ -6,7 +6,7 @@ job="$1"; log="$2"; pr="$3"
 [ -f "$log" ] || echo "(no log captured)" > "$log"
 
 # Error lines first (TypeScript, Dart analyzer, Jest, Prisma), then the tail of the log.
-errors=$(grep -E "error TS[0-9]+|^\s*error •| error - |Error:|FAIL |✕|●|failed|Some tests failed|P[0-9]{4}" "$log" | head -n 400)
+errors=$(grep -E "error: schema|error TS[0-9]+|^\s*error •| error - |Error:|FAIL |✕|●|failed|Some tests failed|P[0-9]{4}" "$log" | head -n 400)
 tail_part=$(tail -n 150 "$log")
 
 body=$(printf '<!-- ci-report:%s -->\n### ❌ CI `%s` failed on `%s`\n\n<details open><summary>Error lines</summary>\n\n```\n%s\n```\n</details>\n\n<details><summary>Last 150 log lines</summary>\n\n```\n%s\n```\n</details>\n' \
