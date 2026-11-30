@@ -40,6 +40,7 @@ enum PaymentMethod {
   CARD
   CREDIT_CARD
   DEBIT_CARD
+  LOYALTY
 }
 
 enum PaymentStatus {
@@ -456,9 +457,12 @@ model Order {
   source         OrderSource   @default(POS)
   guestSessionId String?
   guestSession   GuestSession? @relation(fields: [guestSessionId], references: [id], onDelete: SetNull)
+  customerId     String?
+  customer       Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
 
   @@unique([outletId, orderNumber])
   @@index([guestSessionId])
+  @@index([customerId])
   @@index([tenantId])
   @@index([outletId])
   @@index([outletId, status])
@@ -2157,6 +2161,11 @@ enum QueueMessageKind {
   CANCELLED
   STATUS
   HELP
+  RES_CONFIRMED
+  RES_REMINDER
+  RES_CANCELLED
+  RES_NO_SHOW
+  RES_CONFIRM_ACK
 }
 
 enum QueueMessageChannel {
@@ -2217,6 +2226,7 @@ model QueueMessage {
   tenantId      String
   entryId       String?
   entry         QueueEntry?         @relation(fields: [entryId], references: [id], onDelete: SetNull)
+  reservationId String? // plain id, no FK: messages survive reservation deletion
   direction     String // "OUT" | "IN"
   channel       QueueMessageChannel @default(WHATSAPP)
   kind          QueueMessageKind? // OUT only
@@ -2234,6 +2244,7 @@ model QueueMessage {
   @@index([status, nextAttemptAt])
   @@index([providerId])
   @@index([tenantId, entryId])
+  @@index([reservationId])
   @@map("queue_messages")
 }
 
@@ -2245,4 +2256,171 @@ model QueueConfig {
   updatedAt   DateTime @updatedAt
 
   @@map("queue_configs")
+}
+
+// ---------------------------------------------------------------------------
+// Phase 6: CRM & loyalty, reservations (docs/phase-6/PLAN.md 2.1)
+// ---------------------------------------------------------------------------
+
+enum CustomerSource {
+  STAFF
+  POS
+  RESERVATION
+  QUEUE
+  IMPORT
+  GUEST_QR
+}
+
+enum LoyaltyEntryType {
+  EARN
+  REDEEM
+  ADJUST
+  REVERSE
+}
+
+enum ReservationStatus {
+  UNCONFIRMED
+  CONFIRMED
+  SEATED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum ReservationSource {
+  HOST
+  PHONE
+  ONLINE
+}
+
+enum DepositStatus {
+  NONE
+  REQUIRED
+  PAID
+  APPLIED
+  REFUNDED
+  FORFEITED
+}
+
+model Customer {
+  id               String         @id @default(uuid())
+  tenantId         String
+  name             String
+  phoneE164        String?
+  phoneHash        String?
+  email            String?
+  birthday         DateTime?      @db.Date // year may be 2000 when unknown; month/day drive segments
+  notes            String? // preferences, max 500
+  tierKey          String         @default("MEMBER")
+  pointsBalance    Int            @default(0)
+  visits           Int            @default(0)
+  lifetimeSpend    Decimal        @default(0) @db.Decimal(12, 2)
+  lastVisitAt      DateTime?
+  consentWhatsapp  Boolean        @default(false) // marketing offers; service messages follow the booking/queue consent
+  consentSms       Boolean        @default(false)
+  consentEmail     Boolean        @default(false)
+  consentUpdatedAt DateTime?
+  source           CustomerSource @default(STAFF)
+  erasedAt         DateTime?
+  createdById      String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  ledger           LoyaltyEntry[]
+  reservations     Reservation[]
+  orders           Order[]
+
+  @@unique([tenantId, phoneHash])
+  @@index([tenantId, lastVisitAt])
+  @@index([tenantId, tierKey])
+  @@map("customers")
+}
+
+model LoyaltyEntry {
+  id          String           @id @default(uuid())
+  tenantId    String
+  customerId  String
+  customer    Customer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  type        LoyaltyEntryType
+  points      Int // signed: EARN/ADJUST(+) positive, REDEEM negative, REVERSE either
+  orderId     String?
+  paymentId   String?
+  reason      String? // required for ADJUST
+  createdById String?
+  createdAt   DateTime         @default(now())
+
+  @@index([customerId, createdAt])
+  @@index([orderId])
+  @@map("loyalty_entries")
+}
+
+model Reservation {
+  id               String             @id @default(uuid())
+  tenantId         String
+  outletId         String
+  customerId       String?
+  customer         Customer?          @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  publicToken      String             @unique
+  guestName        String
+  phoneE164        String?
+  phoneHash        String?
+  whatsappConsent  Boolean            @default(false)
+  partySize        Int
+  startAt          DateTime
+  endAt            DateTime
+  areaId           String?
+  occasion         String? // "Birthday", "Anniversary", free text up to 40
+  notes            String? // up to 200
+  status           ReservationStatus  @default(CONFIRMED)
+  source           ReservationSource  @default(HOST)
+  depositStatus    DepositStatus      @default(NONE)
+  depositAmount    Decimal?           @db.Decimal(12, 2)
+  depositMethod    PaymentMethod?
+  depositReference String?
+  depositOrderId   String? // order the deposit was applied to
+  confirmedAt      DateTime?
+  reminderSentAt   DateTime?
+  holdAlertedAt    DateTime?
+  lastReply        String?
+  seatedAt         DateTime?
+  closedAt         DateTime?
+  closedReason     String?
+  createdById      String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  tables           ReservationTable[]
+
+  @@index([outletId, startAt])
+  @@index([outletId, status])
+  @@index([phoneHash])
+  @@index([tenantId])
+  @@map("reservations")
+}
+
+model ReservationTable {
+  reservationId String
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  tableId       String
+
+  @@id([reservationId, tableId])
+  @@index([tableId])
+  @@map("reservation_tables")
+}
+
+model CrmConfig {
+  tenantId    String   @id
+  config      Json // CrmConfigValue (2.2)
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("crm_configs")
+}
+
+model ReservationConfig {
+  outletId    String   @id
+  tenantId    String
+  config      Json // ReservationConfigValue (2.2)
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("reservation_configs")
 }
