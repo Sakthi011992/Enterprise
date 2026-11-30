@@ -118,7 +118,7 @@ describe('slotAvailability', () => {
     { id: 'T2', seats: 4, areaId: 'in', active: true },
   ];
   const c = cfg();
-  const slot = (list: { start: Date; available: boolean }[], iso: string) => list.find((s) => s.start.toISOString() === iso)!;
+  const slot = <T extends { start: Date }>(list: T[], iso: string) => list.find((s) => s.start.toISOString() === iso)!;
 
   it('marks every slot available with no reservations and suggests a table', () => {
     const out = slotAvailability('2026-12-05', 6, 'roof', c, tables, [], TZ);

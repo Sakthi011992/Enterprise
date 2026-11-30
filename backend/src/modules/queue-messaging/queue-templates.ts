@@ -17,6 +17,12 @@ const EN: Record<QueueMessageKind, string> = {
   CANCELLED: 'Your token {token} at {outlet} is cancelled. Please see the host if you want to rejoin.',
   STATUS: 'Token {token}: position {position}, about {eta} min. Track it here: {statusUrl}',
   HELP: "Reply STATUS for your position, 5 MIN if you're running late once your table is called, or CANCEL to leave the queue.",
+  // Reservations (Phase 6 PLAN 2.6). Variables: {name} {date} {time} {party} {outlet} {deposit} {statusUrl}.
+  RES_CONFIRMED: 'Hi {name}, your table for {party} at {outlet} is booked for {date}, {time}. Details: {statusUrl}',
+  RES_REMINDER: 'Reminder: your table for {party} at {outlet} is today at {time}. Reply CONFIRM to confirm or CANCEL to cancel.',
+  RES_CANCELLED: 'Your booking at {outlet} for {date}, {time} is cancelled.',
+  RES_NO_SHOW: "We held your table at {outlet} for {time} but couldn't reach you, so the booking was released.",
+  RES_CONFIRM_ACK: 'Thanks {name}, your booking at {outlet} for {date}, {time} is confirmed.',
 };
 
 export const QUEUE_TEMPLATES: Record<TemplateLocale, Record<QueueMessageKind, string>> = {

@@ -735,7 +735,11 @@ async function seedCrmDemo(tenantId: string, outletId: string): Promise<void> {
   const daysAgo = (n: number) => new Date(now.getTime() - n * 86_400_000);
 
   // Ledger lines per customer; the last EARN absorbs the remainder so the sum equals pointsBalance.
-  const customers = [
+  type SeedLine = { type: 'EARN' | 'REDEEM' | 'ADJUST'; points: number; reason?: string };
+  const customers: Array<{
+    name: string; phone: string; email: string | null; birthday: string; tierKey: string; balance: number;
+    visits: number; spend: string; lastVisitDaysAgo: number; notes: string; consent: boolean; lines: SeedLine[];
+  }> = [
     {
       name: 'Vikram S', phone: '+919876500101', email: 'vikram.s@example.com', birthday: '1988-03-14', tierKey: 'GOLD',
       balance: 3120, visits: 31, spend: '186400.00', lastVisitDaysAgo: 2, notes: 'Prefers rooftop; single malt neat',
