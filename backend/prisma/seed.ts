@@ -13,16 +13,19 @@ import {
   TicketKind,
 } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { validateTokenPayload } from '../src/themes/theme-tokens.schema';
 import { DEFAULT_PERSONAS, PERMISSION_CATALOG } from '../src/common/permissions/catalog';
-import { businessDateFor, toDateOnly } from '../src/common/pricing/business-date';
+import { businessDateFor, localParts, toDateOnly } from '../src/common/pricing/business-date';
 import { newQrToken } from '../src/modules/guest-auth/guest-utils';
 import { hashToken } from '../src/modules/auth/token.util';
 import { DEFAULT_QUEUE_CONFIG } from '../src/modules/queue-config/queue-config.types';
 import { queueToken } from '../src/modules/queue/queue-math';
+import { DEFAULT_CRM_CONFIG } from '../src/modules/crm-config/crm-config.types';
+import { DEFAULT_RESERVATION_CONFIG } from '../src/modules/reservation-config/reservation-config.types';
+import { zonedInstant } from '../src/modules/reservations/reservation-math';
 import { DEFAULT_GUEST_CONFIG, DEFAULT_STATIC_OTP } from '../src/modules/guest-config/guest-config.types';
 
 // Plain client, no tenant extension: every write below passes tenantId explicitly.
@@ -700,6 +703,175 @@ async function seedQueueDemo(tenantId: string, outletId: string): Promise<void> 
   }
 }
 
+/**
+ * CRM and reservations demo (docs/phase-6/PLAN.md 3, R-A), idempotent: configs are created only when absent
+ * (online booking on for the demo outlet); each customer is keyed by (tenant, phoneHash) and created with its
+ * ledger in one write, never touched again; each reservation is keyed by a deterministic publicToken per
+ * business date. Ledger lines always sum to the customer's pointsBalance (checked below).
+ */
+async function seedCrmDemo(tenantId: string, outletId: string): Promise<void> {
+  const tz = 'Asia/Kolkata';
+  const asJson = (v: unknown) => v as unknown as Prisma.InputJsonValue;
+
+  if (!(await prisma.crmConfig.findUnique({ where: { tenantId } }))) {
+    await prisma.crmConfig.create({ data: { tenantId, config: asJson(DEFAULT_CRM_CONFIG) } });
+  }
+  if (!(await prisma.reservationConfig.findUnique({ where: { outletId } }))) {
+    await prisma.reservationConfig.create({
+      data: { outletId, tenantId, config: asJson({ ...DEFAULT_RESERVATION_CONFIG, onlineBooking: true }) },
+    });
+  }
+
+  // The board's rooftop tables R7 to R9 seat 6 (only bumped while they still hold the 4-seat default).
+  await prisma.diningTable.updateMany({
+    where: { outletId, name: { in: ['R7', 'R8', 'R9'] }, seats: 4 },
+    data: { seats: 6 },
+  });
+
+  const now = new Date();
+  const lp = localParts(now, tz);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const todayIso = `${lp.year}-${pad(lp.month)}-${pad(lp.day)}`;
+  const daysAgo = (n: number) => new Date(now.getTime() - n * 86_400_000);
+
+  // Ledger lines per customer; the last EARN absorbs the remainder so the sum equals pointsBalance.
+  const customers = [
+    {
+      name: 'Vikram S', phone: '+919876500101', email: 'vikram.s@example.com', birthday: '1988-03-14', tierKey: 'GOLD',
+      balance: 3120, visits: 31, spend: '186400.00', lastVisitDaysAgo: 2, notes: 'Prefers rooftop; single malt neat',
+      consent: true, lines: [{ type: 'REDEEM', points: -400 }, { type: 'ADJUST', points: 100, reason: 'Welcome back goodwill' }],
+    },
+    {
+      name: 'Anita P', phone: '+919876500120', email: null, birthday: '2000-11-22', tierKey: 'SILVER',
+      balance: 1240, visits: 14, spend: '62300.00', lastVisitDaysAgo: 9, notes: null,
+      consent: true, lines: [{ type: 'REDEEM', points: -200 }],
+    },
+    {
+      name: 'Rahul S', phone: '+919876500102', email: null, birthday: '1992-08-05', tierKey: 'MEMBER',
+      balance: 280, visits: 6, spend: '18200.00', lastVisitDaysAgo: 75, notes: null,
+      consent: false, lines: [{ type: 'REDEEM', points: -40 }],
+    },
+    {
+      name: 'Meera K', phone: '+919876500103', email: null, birthday: `1993-${pad(lp.month)}-${pad(lp.day)}`, tierKey: 'MEMBER',
+      balance: 120, visits: 2, spend: '6400.00', lastVisitDaysAgo: 14, notes: 'Birthday this week',
+      consent: true, lines: [],
+    },
+  ];
+  for (const c of customers) {
+    const phoneHash = createHash('sha256').update(c.phone).digest('hex');
+    const exists = await prisma.customer.findUnique({
+      where: { tenantId_phoneHash: { tenantId, phoneHash } },
+      select: { id: true },
+    });
+    if (exists) continue;
+    const others = c.lines.reduce((sum, l) => sum + l.points, 0);
+    const earned = c.balance - others;
+    const half = Math.floor(earned / 2);
+    const ledger = [
+      { type: 'EARN' as const, points: half, createdAt: daysAgo(c.lastVisitDaysAgo + 60), reason: null as string | null },
+      { type: 'EARN' as const, points: earned - half, createdAt: daysAgo(c.lastVisitDaysAgo), reason: null },
+      ...c.lines.map((l, i) => ({
+        type: l.type as 'REDEEM' | 'ADJUST',
+        points: l.points,
+        createdAt: daysAgo(c.lastVisitDaysAgo + 30 - i),
+        reason: (l as { reason?: string }).reason ?? null,
+      })),
+    ];
+    if (ledger.reduce((sum, l) => sum + l.points, 0) !== c.balance) {
+      throw new Error(`Seed ledger for ${c.name} does not sum to its balance`);
+    }
+    await prisma.customer.create({
+      data: {
+        tenantId,
+        name: c.name,
+        phoneE164: c.phone,
+        phoneHash,
+        email: c.email,
+        birthday: toDateOnly(c.birthday),
+        notes: c.notes,
+        tierKey: c.tierKey,
+        pointsBalance: c.balance,
+        visits: c.visits,
+        lifetimeSpend: new Prisma.Decimal(c.spend),
+        lastVisitAt: daysAgo(c.lastVisitDaysAgo),
+        consentWhatsapp: c.consent,
+        consentUpdatedAt: now,
+        source: 'STAFF',
+        ledger: { create: ledger.map((l) => ({ tenantId, ...l })) },
+      },
+    });
+  }
+
+  // Arjun N books through the host: his profile is auto-created from the reservation (consent off).
+  const arjunPhone = '+919876500130';
+  const arjunHash = createHash('sha256').update(arjunPhone).digest('hex');
+  const arjun =
+    (await prisma.customer.findUnique({ where: { tenantId_phoneHash: { tenantId, phoneHash: arjunHash } } })) ??
+    (await prisma.customer.create({
+      data: { tenantId, name: 'Arjun N', phoneE164: arjunPhone, phoneHash: arjunHash, source: 'RESERVATION' },
+    }));
+
+  const tables = await prisma.diningTable.findMany({ where: { outletId }, select: { id: true, name: true, areaId: true } });
+  const tableId = (name: string) => tables.find((t) => t.name === name)?.id ?? null;
+  const rooftop = await prisma.area.findFirst({ where: { outletId, name: 'Rooftop' }, select: { id: true } });
+  const at = (hhmm: string) => {
+    const [h, m] = hhmm.split(':').map(Number);
+    return zonedInstant(todayIso, h * 60 + m, tz);
+  };
+  const demo = [
+    {
+      n: 1, guestName: 'Kavya R', phone: '+919876500140', partySize: 12, start: '20:00', status: 'CONFIRMED' as const,
+      source: 'PHONE' as const, occasion: 'Birthday', tableNames: ['R7', 'R8'], customerId: null as string | null,
+      deposit: { status: 'REQUIRED' as const, amount: '3000.00', method: null as 'UPI' | null, reference: null as string | null },
+    },
+    {
+      n: 2, guestName: 'Arjun N', phone: arjunPhone, partySize: 6, start: '21:30', status: 'CONFIRMED' as const,
+      source: 'HOST' as const, occasion: null, tableNames: ['R9'], customerId: arjun.id,
+      deposit: { status: 'PAID' as const, amount: '1500.00', method: 'UPI' as const, reference: 'UPI-DEMO-1500' },
+    },
+    {
+      n: 3, guestName: 'Match night group', phone: '+919876500150', partySize: 8, start: '22:00', status: 'UNCONFIRMED' as const,
+      source: 'ONLINE' as const, occasion: 'Match night', tableNames: [] as string[], customerId: null,
+      deposit: { status: 'REQUIRED' as const, amount: '2000.00', method: null, reference: null },
+    },
+  ];
+  for (const d of demo) {
+    const publicToken = createHash('sha256').update(`demo-reservation|${outletId}|${todayIso}|${d.n}`).digest('base64url');
+    if (await prisma.reservation.findUnique({ where: { publicToken }, select: { id: true } })) continue;
+    const startAt = at(d.start);
+    await prisma.reservation.create({
+      data: {
+        tenantId,
+        outletId,
+        customerId: d.customerId,
+        publicToken,
+        guestName: d.guestName,
+        phoneE164: d.phone,
+        phoneHash: createHash('sha256').update(d.phone).digest('hex'),
+        whatsappConsent: true,
+        partySize: d.partySize,
+        startAt,
+        endAt: new Date(startAt.getTime() + 120 * 60_000),
+        areaId: rooftop?.id ?? null,
+        occasion: d.occasion,
+        status: d.status,
+        source: d.source,
+        depositStatus: d.deposit.status,
+        depositAmount: new Prisma.Decimal(d.deposit.amount),
+        depositMethod: d.deposit.method,
+        depositReference: d.deposit.reference,
+        confirmedAt: d.status === 'CONFIRMED' ? now : null,
+        tables: {
+          create: d.tableNames.flatMap((name) => {
+            const id = tableId(name);
+            return id ? [{ tableId: id }] : [];
+          }),
+        },
+      },
+    });
+  }
+}
+
 async function main() {
   // Roles (legacy, kept until Phase 2)
   const adminRole = await prisma.role.upsert({
@@ -881,6 +1053,9 @@ async function main() {
 
   // Phase 5 walk-in queue demo (docs/phase-5/PLAN.md 3, Q-A)
   await seedQueueDemo(tenantId, outlet.id);
+
+  // Phase 6 CRM and reservations demo (docs/phase-6/PLAN.md 3, R-A)
+  await seedCrmDemo(tenantId, outlet.id);
 
   // Global tax
   const taxPct = new Prisma.Decimal(process.env.SEED_GLOBAL_TAX || '18');
