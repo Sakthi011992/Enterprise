@@ -28,8 +28,8 @@ export class AuthController {
   @Post('login')
   @ApiOperation({ summary: 'Password login. Returns a session, or needsOutlet when the user must choose an outlet' })
   async login(@Body() dto: LoginDto) {
-    // Enforce admin-controlled toggle: disabling STATIC blocks this endpoint too (main's behaviour, unchanged).
-    await this.loginMethods.assertEnabled(LoginMethod.STATIC).catch(() => {});
+    // Enforce admin-controlled toggle: disabling STATIC blocks this endpoint (a missing row counts as enabled).
+    await this.loginMethods.assertEnabled(LoginMethod.STATIC);
     return this.auth.login(dto.username, dto.password);
   }
 
