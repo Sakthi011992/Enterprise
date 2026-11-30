@@ -452,13 +452,17 @@ class _ReservationPanelState extends ConsumerState<ReservationPanel> {
           onChanged: (_) => _change(() {}),
         ),
         SizedBox(height: t.spacing.sm),
-        CheckboxListTile(
-          key: const ValueKey('res-consent'),
-          value: _consent,
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          title: Text(l.res_form_consent),
-          onChanged: widget.canEdit ? (v) => _change(() => _consent = v ?? false) : null,
+        // List tiles paint on the nearest Material; the panel card is a plain decorated box.
+        Material(
+          type: MaterialType.transparency,
+          child: CheckboxListTile(
+            key: const ValueKey('res-consent'),
+            value: _consent,
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(l.res_form_consent),
+            onChanged: widget.canEdit ? (v) => _change(() => _consent = v ?? false) : null,
+          ),
         ),
         if (e == null) ...[
           SizedBox(height: t.spacing.xs),
@@ -591,12 +595,15 @@ class _ReservationPanelState extends ConsumerState<ReservationPanel> {
             l.res_deposit_required(rupees(a.depositRequired)),
             style: Theme.of(context).textTheme.bodySmall,
           ),
-          SwitchListTile(
-            key: const ValueKey('res-deposit-on'),
-            contentPadding: EdgeInsets.zero,
-            value: _depositOn,
-            title: Text(l.res_deposit_received),
-            onChanged: widget.canEdit ? (v) => _change(() => _depositOn = v) : null,
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              key: const ValueKey('res-deposit-on'),
+              contentPadding: EdgeInsets.zero,
+              value: _depositOn,
+              title: Text(l.res_deposit_received),
+              onChanged: widget.canEdit ? (v) => _change(() => _depositOn = v) : null,
+            ),
           ),
           if (_depositOn) ...[
             AppTextField(
