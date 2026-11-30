@@ -356,16 +356,19 @@ class _ReservationPanelState extends ConsumerState<ReservationPanel> {
                 onChanged: (_) => _change(() {}),
               ),
             ),
-            SizedBox(width: t.spacing.sm),
-            Expanded(
-              child: AppButton(
-                key: const ValueKey('res-date'),
-                label: reservationDayLabel(_date),
-                icon: Icons.calendar_today_outlined,
-                onPressed: _pickDate,
-              ),
-            ),
           ],
+        ),
+        SizedBox(height: t.spacing.sm + 4),
+        // The date gets its own line: AppButton doesn't shrink its label, and the day label plus icon is wider
+        // than what is left beside the party field in the 400 px panel.
+        SizedBox(
+          width: double.infinity,
+          child: AppButton(
+            key: const ValueKey('res-date'),
+            label: reservationDayLabel(_date),
+            icon: Icons.calendar_today_outlined,
+            onPressed: _pickDate,
+          ),
         ),
         SizedBox(height: t.spacing.sm + 4),
         AppSelect<String>(
