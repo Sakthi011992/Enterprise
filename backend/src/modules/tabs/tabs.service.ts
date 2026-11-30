@@ -8,6 +8,7 @@ import { ApprovalsService } from '../approvals/approvals.service';
 import { D, ZERO, money } from '../orders/order-pricing';
 import { OrdersRepository } from '../orders/orders.repository';
 import { OrdersService } from '../orders/orders.service';
+import { TAB_DEPOSIT_REFERENCE } from '../payments/payment-references';
 import { PaymentsService } from '../payments/payments.service';
 import { PermissionsService } from '../personas/permissions.service';
 import { MoveTabDto, OpenTabDto, TabQueryDto, UpdateTabDto, VoidTabDto } from './dto/tab.dto';
@@ -21,6 +22,16 @@ const SECURITY_MESSAGES: Record<string, string> = {
   DEPOSIT_REQUIRED: 'A cash deposit needs an amount above zero',
   HOUSE_ACCOUNT_REQUIRED: 'Name the house account',
 };
+
+const OPEN_ATTEMPTS = 3;
+
+/** True for a unique violation on (outletId, businessDate, number): another tab took the same number. */
+function isTabNumberClash(e: unknown): boolean {
+  const err = e as { code?: string; meta?: { target?: unknown } };
+  if (err?.code !== 'P2002') return false;
+  const target = err.meta?.target;
+  return Array.isArray(target) ? target.includes('number') : String(target ?? '').includes('number');
+}
 
 /**
  * Bar tabs: open, list, change the limit, move to a table, close (bill and apply a cash deposit) and void.
@@ -95,17 +106,9 @@ export class TabsService {
     if (dto.linkType === 'TABLE' && !dto.tableId) throw apiError(400, 'TABLE_REQUIRED', 'A table link needs a table');
 
     this.permissions.assertWithinLimit(auth, 'sales.tab.open', dto.tabLimit);
-    if (dto.security === 'NONE' && !this.permissions.check(auth, 'sales.tab.open', 'APPROVE')) {
-      if (!dto.approvalId) {
-        throw apiError(403, 'APPROVAL_REQUIRED', 'A manager must approve a tab with no security', { required: 'APPROVE' });
-      }
-      await this.approvals.assertApproved(
-        dto.approvalId,
-        auth,
-        'TAB_NO_SECURITY',
-        { guestName: dto.guestName, tabLimit: dto.tabLimit },
-        null,
-      );
+    const needsApproval = dto.security === 'NONE' && !this.permissions.check(auth, 'sales.tab.open', 'APPROVE');
+    if (needsApproval && !dto.approvalId) {
+      throw apiError(403, 'APPROVAL_REQUIRED', 'A manager must approve a tab with no security', { required: 'APPROVE' });
     }
 
     const now = new Date();
@@ -114,8 +117,19 @@ export class TabsService {
     const onTable = dto.linkType === 'TABLE';
     const held = heldFor(dto.security, dto.amountHeld);
 
-    return this.repo.transaction(async (tx) => {
-      const seq = (await this.repo.countTabsOn(tx, auth.outletId, businessDate)) + 1;
+    const run = async (tx: Prisma.TransactionClient): Promise<TabView> => {
+      // Inside the transaction, so a failure below (table in use, ...) leaves the approval unused.
+      if (needsApproval) {
+        await this.approvals.assertApproved(
+          dto.approvalId!,
+          auth,
+          'TAB_NO_SECURITY',
+          { guestName: dto.guestName, tabLimit: dto.tabLimit },
+          null,
+          tx,
+        );
+      }
+      const seq = (await this.repo.maxTabSequence(tx, auth.outletId, businessDate)) + 1;
       const number = tabNumber(seq);
 
       if (onTable) {
@@ -167,7 +181,20 @@ export class TabsService {
       const rows = await this.repo.loadRows(tx, [tab]);
       if (!rows[0]) throw apiError(404, 'TAB_NOT_FOUND', 'Tab not found');
       return toTabView(rows[0]);
-    });
+    };
+
+    // A concurrent open can take the same number: the unique index rejects it and the whole transaction
+    // (table claim, approval consume, order) rolls back, so a retry starts clean.
+    for (let n = 1; ; n++) {
+      try {
+        return await this.repo.transaction(run);
+      } catch (e) {
+        if (!isTabNumberClash(e)) throw e;
+        if (n >= OPEN_ATTEMPTS) {
+          throw apiError(409, 'TAB_NUMBER_CONFLICT', 'Another tab was opened at the same moment, please try again');
+        }
+      }
+    }
   }
 
   /**
@@ -246,7 +273,7 @@ export class TabsService {
     let applied = ZERO;
     let toReturn = ZERO;
     // A second Close & pay (for example after a failed card payment) must not apply the deposit again.
-    const depositAlreadyApplied = billed.payments.some((p) => p.reference === 'TAB_DEPOSIT');
+    const depositAlreadyApplied = billed.payments.some((p) => p.reference === TAB_DEPOSIT_REFERENCE);
     if (tab.security === 'CASH_DEPOSIT' && D(tab.amountHeld).greaterThan(0) && !depositAlreadyApplied) {
       const split = depositSplit(tab.amountHeld, grand);
       applied = split.applied;
@@ -254,7 +281,7 @@ export class TabsService {
       if (applied.greaterThan(0)) {
         await this.payments.pay(
           tab.orderId,
-          { payments: [{ method: PaymentMethod.CASH, amount: applied.toNumber(), reference: 'TAB_DEPOSIT' }] },
+          { payments: [{ method: PaymentMethod.CASH, amount: applied.toNumber(), reference: TAB_DEPOSIT_REFERENCE }] },
           auth,
         );
       }
