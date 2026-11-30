@@ -359,6 +359,20 @@ export class PaymentsService {
         if (last) method = last.paymentMethod;
       }
 
+      // Phase 6 R-B: refunded share of the original payments, before and after this refund (read before the new row).
+      let refundRatios: { before: number; after: number } | null = null;
+      if (this.crmHooks) {
+        const original = b.payments.reduce(
+          (sum, p) => (D(p.amount).greaterThan(0) && p.status !== PaymentStatus.REFUNDED ? sum.add(D(p.amount)) : sum),
+          ZERO,
+        );
+        const refundedBefore = b.payments.reduce((sum, p) => (D(p.amount).isNegative() ? sum.add(D(p.amount).neg()) : sum), ZERO);
+        if (original.greaterThan(0)) {
+          const ratio = (v: Prisma.Decimal) => Math.min(1, v.div(original).toNumber());
+          refundRatios = { before: ratio(refundedBefore), after: ratio(refundedBefore.add(requested)) };
+        }
+      }
+
       await this.repo.createPayment(tx, {
         orderId,
         amount: requested.neg(),
@@ -371,17 +385,7 @@ export class PaymentsService {
         await this.orders.updateOrder(tx, b.order.id, { status: 'REFUNDED' });
       }
       // Phase 6 R-B: reverse earned and redeemed points in proportion to the money refunded so far.
-      if (this.crmHooks) {
-        const original = b.payments.reduce(
-          (s, p) => (D(p.amount).greaterThan(0) && p.status !== PaymentStatus.REFUNDED ? s.add(D(p.amount)) : s),
-          ZERO,
-        );
-        const refundedBefore = b.payments.reduce((s, p) => (D(p.amount).isNegative() ? s.add(D(p.amount).neg()) : s), ZERO);
-        if (original.greaterThan(0)) {
-          const ratio = (v: Prisma.Decimal) => Math.min(1, v.div(original).toNumber());
-          await this.crmHooks.onRefund(tx, orderId, ratio(refundedBefore.add(requested)), ratio(refundedBefore));
-        }
-      }
+      if (this.crmHooks && refundRatios) await this.crmHooks.onRefund(tx, orderId, refundRatios.after, refundRatios.before);
       await this.audit.record(tx, {
         tenantId: auth.tenantId,
         actorId: auth.userId,
