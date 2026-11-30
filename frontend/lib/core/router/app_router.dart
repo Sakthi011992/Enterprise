@@ -26,6 +26,9 @@ import '../../features/kiosk/presentation/kiosk_display_screen.dart';
 import '../../features/queue/presentation/monitor/monitor_screen.dart';
 import '../../features/queue/presentation/public/public_join_screen.dart';
 import '../../features/queue/presentation/public/public_status_screen.dart';
+// Phase 6 (R-D): customers, loyalty tiers and the customer page.
+import '../../features/crm/presentation/customer_detail_screen.dart';
+import '../../features/crm/presentation/customers_screen.dart';
 import '../../features/kds/presentation/kds_screen.dart';
 import '../../features/kds/presentation/ready_to_serve_screen.dart';
 import '../../features/menu/presentation/availability_screen.dart';
@@ -56,7 +59,6 @@ import '../../features/themes/presentation/appearance_settings_page.dart';
 import '../../features/themes/presentation/theme_editor_page.dart';
 import '../../features/themes/presentation/themes_list_page.dart';
 import '../../features/users/presentation/users_screen.dart';
-import '../auth/permissions.dart';
 import '../auth/session_controller.dart';
 import '../shell/app_shell.dart';
 import '../shell/nav_registry.dart';
@@ -95,7 +97,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   bool _isForbidden(String path) {
     final session = ref.read(sessionProvider).session;
     final item = navItemForPath(path);
-    return item != null && !canOf(session, item.permission, item.min);
+    return item != null && !item.allows(session);
   }
 
   String? redirect(BuildContext context, GoRouterState state) {
@@ -204,6 +206,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           // Phase 5 (Q-D): walk-in queue host desk and settings.
           GoRoute(path: '/queue', builder: (_, __) => const QueueHostScreen()),
           GoRoute(path: '/settings/queue', builder: (_, __) => const QueueSettingsScreen()),
+          // Phase 6 (R-D): customers & bookings and the customer page.
+          GoRoute(
+            path: '/customers',
+            builder: (_, state) => CustomersScreen(
+              initialTab: CustomersScreen.tabFromQuery(state.uri.queryParameters['tab']),
+            ),
+          ),
+          GoRoute(
+            path: '/customers/:id',
+            builder: (_, state) => CustomerDetailScreen(customerId: state.pathParameters['id']!),
+          ),
           GoRoute(path: '/menu/availability', builder: (_, __) => const AvailabilityScreen()),
           GoRoute(path: '/inventory', builder: (_, __) => const InventoryScreen()),
           GoRoute(

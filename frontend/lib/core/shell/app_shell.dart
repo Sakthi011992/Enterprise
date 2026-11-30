@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/crm/data/crm_providers.dart' show customersNavId;
+import '../../features/crm/presentation/crm_nav_badge.dart';
 import '../../features/queue/data/queue_providers.dart' show queueNavId;
 import '../../features/queue/presentation/queue_nav_badge.dart';
 import '../auth/session.dart';
@@ -752,7 +754,9 @@ class _NavTileState extends ConsumerState<_NavTile> {
                       ),
                       onPressed: _togglePin,
                     )
-                  : (item.id == queueNavId ? const QueueNavBadge() : null),
+                  : (item.id == queueNavId
+                      ? const QueueNavBadge()
+                      : (item.id == customersNavId ? const CrmNavBadge() : null)),
             ),
             if (widget.selected)
               Positioned(

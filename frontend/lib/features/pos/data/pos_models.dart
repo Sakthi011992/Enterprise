@@ -132,6 +132,13 @@ abstract final class PaymentMethods {
   static const cash = 'CASH';
   static const upi = 'UPI';
   static const card = 'CARD';
+
+  /// Phase 6: loyalty points redeemed as a payment. Needs `points` on the line.
+  static const loyalty = 'LOYALTY';
+
+  /// Phase 6: `reference` of a reservation deposit applied to the bill. The
+  /// server never opens the drawer for it.
+  static const reservationDepositReference = 'RESERVATION_DEPOSIT';
 }
 
 // --- menu (GET /menu/pos) ----------------------------------------------------
@@ -725,6 +732,7 @@ class OrderView {
     required this.totals,
     this.invoiceNumber,
     this.tab,
+    this.customer,
   });
 
   final String id;
@@ -747,6 +755,9 @@ class OrderView {
 
   /// The bar tab this order belongs to, or null (PLAN 1.7 `OrderView.tab`).
   final OrderTabInfo? tab;
+
+  /// Phase 6: the CRM customer on the bill, or null (PLAN 2.4 `customer`).
+  final OrderCustomerInfo? customer;
 
   bool get isHeld => heldAt != null;
   bool get isOpen => status == OrderStatuses.open || status == OrderStatuses.sent || status == OrderStatuses.billed;
@@ -782,6 +793,36 @@ class OrderView {
       totals: OrderTotals.fromJson(asMap(j['totals'])),
       invoiceNumber: readStringOrNull(j, 'invoiceNumber'),
       tab: j['tab'] is Map ? OrderTabInfo.fromJson(asMap(j['tab'])) : null,
+      customer: j['customer'] is Map ? OrderCustomerInfo.fromJson(asMap(j['customer'])) : null,
+    );
+  }
+}
+
+/// `OrderView.customer` (Phase 6): the guest profile attached to the bill.
+class OrderCustomerInfo {
+  const OrderCustomerInfo({
+    required this.id,
+    required this.name,
+    this.tier,
+    this.pointsBalance = 0,
+  });
+
+  final String id;
+  final String name;
+
+  /// Tier name or key as sent by the API (a string, or `{key, name}`).
+  final String? tier;
+  final int pointsBalance;
+
+  factory OrderCustomerInfo.fromJson(Map<String, dynamic> j) {
+    final tier = j['tier'];
+    return OrderCustomerInfo(
+      id: readString(j, 'id'),
+      name: readString(j, 'name'),
+      tier: tier is Map
+          ? (readStringOrNull(asMap(tier), 'name') ?? readStringOrNull(asMap(tier), 'key'))
+          : tier?.toString(),
+      pointsBalance: readInt(j, 'pointsBalance'),
     );
   }
 }
@@ -991,6 +1032,7 @@ class PaymentInput {
     this.tendered,
     this.reference,
     this.seat,
+    this.points,
   });
 
   final String method;
@@ -999,12 +1041,16 @@ class PaymentInput {
   final String? reference;
   final int? seat;
 
+  /// Points redeemed (LOYALTY lines only).
+  final int? points;
+
   Map<String, dynamic> toJson() => {
         'method': method,
         'amount': amount,
         if (tendered != null) 'tendered': tendered,
         if (reference != null && reference!.trim().isNotEmpty) 'reference': reference,
         if (seat != null) 'seat': seat,
+        if (points != null) 'points': points,
       };
 }
 
