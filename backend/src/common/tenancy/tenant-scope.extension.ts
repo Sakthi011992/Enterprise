@@ -46,6 +46,10 @@ export const TENANT_MODELS = [
   'GuestOrderRequest',
   'ServiceRequest',
   'GuestConfig',
+  // Phase 5 (walk-in queue). Entries, messages and config all carry a tenantId.
+  'QueueEntry',
+  'QueueMessage',
+  'QueueConfig',
 ] as const;
 
 export type TenantModel = (typeof TENANT_MODELS)[number];

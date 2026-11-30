@@ -43,6 +43,7 @@ import { TabsModule } from './modules/tabs/tabs.module';
 import { KdsModule } from './modules/kds/kds.module';
 import { RealtimeModule } from './modules/realtime/realtime.module';
 import { GuestConfigModule } from './modules/guest-config/guest-config.module';
+import { QueueConfigModule } from './modules/queue-config/queue-config.module';
 import { GuestAuthModule } from './modules/guest-auth/guest-auth.module';
 import { GuestCoreModule } from './modules/guest/guest-core.module';
 import { GuestModule } from './modules/guest/guest.module';
@@ -101,6 +102,7 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     GuestCoreModule,
     GuestModule,
     GuestRequestsModule,
+    QueueConfigModule,
   ],
   providers: [
     // Registration order is run order: authenticate, then @Can, then legacy @Roles.
