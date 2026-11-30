@@ -29,6 +29,10 @@ import '../../features/queue/presentation/public/public_status_screen.dart';
 // Phase 6 (R-D): customers, loyalty tiers and the customer page.
 import '../../features/crm/presentation/customer_detail_screen.dart';
 import '../../features/crm/presentation/customers_screen.dart';
+// Phase 6 (R-E): reservations screens and the public booking pages.
+import '../../features/reservations/presentation/public/public_booking_screen.dart';
+import '../../features/reservations/presentation/public/public_booking_status_screen.dart';
+import '../../features/reservations/presentation/reservation_settings_screen.dart';
 import '../../features/kds/presentation/kds_screen.dart';
 import '../../features/kds/presentation/ready_to_serve_screen.dart';
 import '../../features/menu/presentation/availability_screen.dart';
@@ -89,6 +93,11 @@ bool isQueuePublicPath(String path) =>
     RegExp(r'^/q/s/[^/]+/?$').hasMatch(path) ||
     RegExp(r'^/q/[^/]+/?$').hasMatch(path);
 
+/// Phase 6 (R-E) public booking pages, outside the shell and exempt from the
+/// login redirect: `/book/:outletCode` and `/book/s/:publicToken`.
+bool isBookingPublicPath(String path) =>
+    RegExp(r'^/book/s/[^/]+/?$').hasMatch(path) || RegExp(r'^/book/[^/]+/?$').hasMatch(path);
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.onDispose(refresh.dispose);
@@ -107,6 +116,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     if (isGuestPath(path)) return null;
     // Walk-in queue (Phase 5): TV monitor and public guest pages.
     if (isQueuePublicPath(path)) return null;
+    // Table booking (Phase 6): public booking and status pages.
+    if (isBookingPublicPath(path)) return null;
 
     final legacy = _legacyRedirects[path];
     if (legacy != null) return legacy;
@@ -165,6 +176,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/q/:outletCode',
         builder: (_, state) => QueueJoinScreen(outletCode: state.pathParameters['outletCode']!),
       ),
+      // Table booking (Phase 6, R-E): public, outside the shell. Longer path first.
+      GoRoute(
+        path: '/book/s/:publicToken',
+        builder: (_, state) =>
+            PublicBookingStatusScreen(publicToken: state.pathParameters['publicToken']!),
+      ),
+      GoRoute(
+        path: '/book/:outletCode',
+        builder: (_, state) => PublicBookingScreen(outletCode: state.pathParameters['outletCode']!),
+      ),
       ShellRoute(
         builder: (context, state, child) => AppShell(location: state.uri.path, child: child),
         routes: [
@@ -216,6 +237,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/customers/:id',
             builder: (_, state) => CustomerDetailScreen(customerId: state.pathParameters['id']!),
+          ),
+          // Phase 6 (R-E): reservations (the Reservations tab on its own) and settings.
+          // /reservations is the Reservations tab of Customers & bookings (one screen, R-D + R-E).
+          GoRoute(path: '/reservations', redirect: (_, __) => '/customers?tab=reservations'),
+          GoRoute(
+            path: '/settings/reservations',
+            builder: (_, __) => const ReservationSettingsScreen(),
           ),
           GoRoute(path: '/menu/availability', builder: (_, __) => const AvailabilityScreen()),
           GoRoute(path: '/inventory', builder: (_, __) => const InventoryScreen()),

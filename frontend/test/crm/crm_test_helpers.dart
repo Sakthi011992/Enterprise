@@ -7,6 +7,9 @@ import 'package:pos_billing/core/ui/ui.dart';
 import 'package:pos_billing/features/crm/data/crm_providers.dart';
 import 'package:pos_billing/features/crm/data/crm_repository.dart';
 import 'package:pos_billing/features/crm/data/mock_crm_repository.dart';
+import 'package:pos_billing/features/reservations/data/mock_reservations_repository.dart';
+import 'package:pos_billing/features/reservations/data/reservation_providers.dart';
+import 'package:pos_billing/features/reservations/data/reservations_repository.dart';
 import 'package:pos_billing/l10n/app_localizations.dart';
 
 import '../guest_requests/guest_test_helpers.dart';
@@ -40,6 +43,9 @@ Widget crmTestApp({
       sessionStoreProvider.overrideWithValue(FakeSessionStore(s)),
       crmRepositoryProvider.overrideWithValue(repo),
       crmLiveProvider.overrideWith((ref) {}),
+      // The Reservations tab (R-E) runs on its mock repository in CRM screen tests.
+      reservationsRepositoryProvider.overrideWithValue(MockReservationsRepository()),
+      reservationsLiveProvider.overrideWith((ref) {}),
     ],
     child: TokenTheme(
       tokens: testTokens.forBrightness(Brightness.light),

@@ -36,11 +36,11 @@ void main() {
     expect(find.text('Vikram S'), findsOneWidget);
   });
 
-  testWidgets('the Reservations tab shows the placeholder until R-E is merged', (tester) async {
+  testWidgets('the Reservations tab shows the reservations list', (tester) async {
     await pumpScreen(tester, demoCrm());
     await tester.tap(find.byKey(const ValueKey('crm-tab-reservations')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('crm-reservations-placeholder')), findsOneWidget);
+    expect(find.byKey(const ValueKey('res-day')), findsOneWidget);
     expect(find.text('Vikram S'), findsNothing);
   });
 
@@ -53,7 +53,7 @@ void main() {
     await pumpScreen(tester, demoCrm(), permissions: {Perm.reservations: grant(AccessLevel.view)});
     expect(find.byKey(const ValueKey('crm-tab-customers')), findsNothing);
     expect(find.byKey(const ValueKey('crm-tab-tiers')), findsNothing);
-    expect(find.byKey(const ValueKey('crm-reservations-placeholder')), findsOneWidget);
+    expect(find.byKey(const ValueKey('res-day')), findsOneWidget);
   });
 
   testWidgets('a user with neither permission sees the no-access message', (tester) async {

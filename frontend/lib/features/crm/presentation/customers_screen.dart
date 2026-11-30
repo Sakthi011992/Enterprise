@@ -8,6 +8,7 @@ import '../../../core/ui/ui.dart';
 import 'crm_l10n.dart';
 import 'customers_tab.dart';
 import 'loyalty_tiers_tab.dart';
+import '../../reservations/presentation/reservations_tab.dart';
 
 /// The tabs of `/customers`. The board's Events & tickets, Marketing
 /// campaigns, Feedback and House accounts tabs are out of scope (PLAN D-14).
@@ -85,8 +86,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
             Expanded(
               child: switch (tab) {
                 CrmTab.customers => CustomersTab(csvPicker: widget.csvPicker),
-                // TODO(planner): replace with ReservationsTab from R-E
-                CrmTab.reservations => const _ReservationsPlaceholder(),
+                CrmTab.reservations => const ReservationsTab(),
                 CrmTab.tiers => const LoyaltyTiersTab(),
               },
             ),
@@ -150,22 +150,6 @@ class _TabBar extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Stands in for R-E's `ReservationsTab` until the two branches are merged.
-class _ReservationsPlaceholder extends StatelessWidget {
-  const _ReservationsPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.crmL10n;
-    return EmptyState(
-      key: const ValueKey('crm-reservations-placeholder'),
-      title: l.crm_reservations_placeholder_title,
-      message: l.crm_reservations_placeholder_message,
-      icon: Icons.event_seat_outlined,
     );
   }
 }
