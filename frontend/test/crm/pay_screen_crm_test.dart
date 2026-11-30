@@ -16,7 +16,7 @@ class _FakePos extends PosRepository {
 
   PaymentRequest? paid;
 
-  static OrderView bill() => OrderView.fromJson({
+  static OrderView openBill() => OrderView.fromJson({
         'id': 'o-1',
         'orderNumber': 'A-12',
         'type': 'DINE_IN',
@@ -26,13 +26,13 @@ class _FakePos extends PosRepository {
       });
 
   @override
-  Future<OrderView> order(String id) async => bill();
+  Future<OrderView> order(String id) async => openBill();
 
   @override
   Future<PayResult> pay(String orderId, PaymentRequest request) async {
     paid = request;
     // Still open, so the screen stays and no router is needed.
-    return PayResult(order: bill(), change: '0.00');
+    return PayResult(order: openBill(), change: '0.00');
   }
 }
 
