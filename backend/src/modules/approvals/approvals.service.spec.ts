@@ -74,4 +74,17 @@ describe('ApprovalsService.approveWithPin', () => {
     await expect(svc.assertApproved('a9', { outletId: 'out1' }, 'DISCOUNT' as any, payload, 'o1')).resolves.toEqual({ approverId: 'mgr' });
     await expect(svc.assertApproved('a9', { outletId: 'out1' }, 'DISCOUNT' as any, payload, 'o1')).rejects.toMatchObject({ status: 403 });
   });
+
+  it('consumes with the given transaction client', async () => {
+    const approval = {
+      id: 'a8', type: 'DISCOUNT', status: 'APPROVED', orderId: 'o1', approverId: 'mgr',
+      decidedAt: new Date(), payload: { type: 'PERCENT', value: 20, itemIds: [], reason: 'Regular guest' },
+    };
+    const repo: any = { findApproval: jest.fn(async () => approval), consume: jest.fn(async () => 1) };
+    const svc = new ApprovalsService(repo, {} as any, {} as any, {} as any);
+    const tx = {} as any;
+    const payload = { type: 'PERCENT', value: 20, itemIds: [], reason: 'Regular guest' };
+    await svc.assertApproved('a8', { outletId: 'out1' }, 'DISCOUNT' as any, payload, 'o1', tx);
+    expect(repo.consume).toHaveBeenCalledWith('a8', expect.any(Date), tx);
+  });
 });
