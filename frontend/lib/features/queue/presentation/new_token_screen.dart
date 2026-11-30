@@ -27,6 +27,8 @@ class QueueTokenPanel extends StatelessWidget {
     final e = editing;
     return AppCard(
       key: const ValueKey('queue-token-panel'),
+      // Tighter than the default 20 so the longest button label fits the 360 px column.
+      padding: EdgeInsets.all(context.tokens.spacing.md),
       title: e == null ? l.queue_form_title_new : l.queue_form_title_edit(e.token),
       child: QueueTokenForm(
         // A new form state per entry, so the fields reload when another row is edited.

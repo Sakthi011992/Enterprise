@@ -14,9 +14,10 @@ class MockQueueRepository implements QueueRepository {
     QueueConfig? config,
   }) {
     final at = now ?? DateTime.now();
-    _entries = entries ?? demoEntries(at);
-    _tables = tables ?? demoTables();
-    _tabs = tabs ?? demoTabs();
+    _entries = List.of(entries ?? demoEntries(at));
+    // Copies: the demo tables are const lists and seat() replaces entries.
+    _tables = List.of(tables ?? demoTables());
+    _tabs = List.of(tabs ?? demoTabs());
     _config = config ?? const QueueConfig(monitorPromo: [
       'Happy hour at the bar until 8 pm',
       'Start a bar tab. It moves to your table when you’re seated.',
