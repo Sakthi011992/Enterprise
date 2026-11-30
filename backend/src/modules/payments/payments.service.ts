@@ -15,6 +15,7 @@ import { OrderBundle, OrderView, paidAmount, toOrderView } from '../orders/order
 import { OrdersRepository } from '../orders/orders.repository';
 import { OrderPricingService } from '../orders/order-pricing.service';
 import { D, money, PAYABLE_STATUSES, ZERO } from '../orders/order-pricing';
+import { TAB_DEPOSIT_REFERENCE } from './payment-references';
 import { buildShares, SplitShare } from './split';
 import { CreatePaymentDto, PayOrderDto, PaymentLineDto, RefundDto, SplitQueryDto } from './dto/payment.dto';
 import { PaymentsRepository } from './payments.repository';
@@ -205,7 +206,8 @@ export class PaymentsService {
       view,
       change,
       created,
-      hasCash: rows.some((r) => r.line.method === PaymentMethod.CASH),
+      // A tab deposit was handed over when the tab opened, so applying it must not pop the drawer again.
+      hasCash: rows.some((r) => r.line.method === PaymentMethod.CASH && r.line.reference !== TAB_DEPOSIT_REFERENCE),
       grand,
       paid: paidNow,
     };

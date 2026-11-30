@@ -8,6 +8,7 @@ import { ApprovalsService } from '../approvals/approvals.service';
 import { D, ZERO, money } from '../orders/order-pricing';
 import { OrdersRepository } from '../orders/orders.repository';
 import { OrdersService } from '../orders/orders.service';
+import { TAB_DEPOSIT_REFERENCE } from '../payments/payment-references';
 import { PaymentsService } from '../payments/payments.service';
 import { PermissionsService } from '../personas/permissions.service';
 import { MoveTabDto, OpenTabDto, TabQueryDto, UpdateTabDto, VoidTabDto } from './dto/tab.dto';
@@ -246,7 +247,7 @@ export class TabsService {
     let applied = ZERO;
     let toReturn = ZERO;
     // A second Close & pay (for example after a failed card payment) must not apply the deposit again.
-    const depositAlreadyApplied = billed.payments.some((p) => p.reference === 'TAB_DEPOSIT');
+    const depositAlreadyApplied = billed.payments.some((p) => p.reference === TAB_DEPOSIT_REFERENCE);
     if (tab.security === 'CASH_DEPOSIT' && D(tab.amountHeld).greaterThan(0) && !depositAlreadyApplied) {
       const split = depositSplit(tab.amountHeld, grand);
       applied = split.applied;
@@ -254,7 +255,7 @@ export class TabsService {
       if (applied.greaterThan(0)) {
         await this.payments.pay(
           tab.orderId,
-          { payments: [{ method: PaymentMethod.CASH, amount: applied.toNumber(), reference: 'TAB_DEPOSIT' }] },
+          { payments: [{ method: PaymentMethod.CASH, amount: applied.toNumber(), reference: TAB_DEPOSIT_REFERENCE }] },
           auth,
         );
       }
