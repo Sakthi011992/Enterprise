@@ -7,6 +7,7 @@ Plan: `docs/phase-6/PLAN.md`. Workstream reports: `docs/phase-6/reports/R-A..E.m
 - type-check, seed and Jest;
 - Flutter analyze, tests and web build.
 
+Final CI on PR #11: backend 77 suites / 953 tests, Flutter 487 tests, web build OK.
 The app has not been run end to end against a device or a real WhatsApp number yet. The pilot script below is
 that run.
 
@@ -36,7 +37,17 @@ that run.
   its mock repository.
 - R-D's test helper lacked `flutter_test`, and a fake repository's `bill()` clashed with the interface; fixed.
 - The ARB files were merged as JSON (`crm_*` + `res_*`, no clashing keys). CI regenerates the localisation code.
-- CI's failure comment now includes the overflowing widget and the app stack frames.
+- **Pay screen bug (R-D):** shares were never loaded when the pay screen opened before its order had loaded
+  (deep link, slow network), so Redeem points and the deposit chip showed nothing. The screen now loads them
+  when the order arrives.
+- **Booking layout fixes:**
+  - the date button is on its own line in the 400 px panel;
+  - the reservations list switches to cards below 1000 px (the actions column was too narrow with the panel
+    open);
+  - the public page's date button is wider;
+  - the panel's Save/Cancel row wraps;
+  - the panel's consent and deposit list tiles get a Material layer (ListTile assertion).
+- CI's failure comment now includes the overflowing widget, app stack frames and the first exception blocks.
 
 ## Decisions taken during the build (on top of PLAN section 6)
 
