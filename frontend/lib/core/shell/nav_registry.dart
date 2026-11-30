@@ -111,6 +111,15 @@ const navItems = <NavItem>[
     permission: Perm.reportsView,
     min: AccessLevel.limited,
   ),
+  // Phase 5 (Q-D): walk-in queue, shown under Guests & displays.
+  NavItem(
+    id: 'queue',
+    label: 'Walk-in queue',
+    icon: Icons.groups_2_outlined,
+    route: '/queue',
+    group: 'Guests & displays',
+    permission: Perm.guestsQueue,
+  ),
   NavItem(
     id: 'menu',
     label: 'Menu & products',
@@ -255,6 +264,14 @@ const navItems = <NavItem>[
     label: 'Kiosk',
     icon: Icons.tv_outlined,
     route: '/settings/kiosk',
+    group: 'Settings',
+    permission: Perm.adminSettings,
+  ),
+  NavItem(
+    id: 'queue-settings',
+    label: 'Queue settings',
+    icon: Icons.groups_2_outlined,
+    route: '/settings/queue',
     group: 'Settings',
     permission: Perm.adminSettings,
   ),

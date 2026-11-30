@@ -37,5 +37,565 @@
   "tryAgain": "Try again",
   "saving": "Saving…",
   "saved": "Saved",
-  "undo": "Undo"
+  "undo": "Undo",
+  "queue_title": "Walk-in queue",
+  "queue_breadcrumb": "Guests",
+  "queue_pause_queue": "Pause queue",
+  "queue_resume_queue": "Resume queue",
+  "queue_settings_button": "Queue settings",
+  "queue_open_monitor": "Open monitor view",
+  "queue_new_token": "New token",
+  "queue_no_access": "You can’t see the walk-in queue on this device.",
+  "queue_paused_banner": "The queue is paused for guests joining from their phone. You can still add tokens here.",
+  "queue_paused_toast": "Queue paused. Guests can’t join from their phone.",
+  "queue_resumed_queue_toast": "Queue resumed.",
+  "queue_close": "Close",
+  "queue_more_actions": "More actions",
+  "queue_search_hint": "Search token, name or phone",
+  "queue_stats_label": "Queue summary",
+  "queue_stat_waiting": "Waiting",
+  "queue_stat_avg_wait": "Avg wait",
+  "queue_stat_longest_wait": "Longest wait",
+  "queue_stat_seated_today": "Seated today",
+  "queue_stat_no_shows": "No-shows",
+  "queue_minutes_short": "{minutes} min",
+  "@queue_minutes_short": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "queue_guests": "{count, plural, =1{1 guest} other{{count} guests}}",
+  "@queue_guests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queue_match_title": "Table {table} ({seats} seats, {area}) is free",
+  "@queue_match_title": {
+    "description": "Suggestion banner title when a table frees up",
+    "placeholders": {
+      "table": {
+        "type": "String"
+      },
+      "seats": {
+        "type": "int"
+      },
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_match_best": "Best match: {token}",
+  "@queue_match_best": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_match_prefers": "prefers {area}",
+  "@queue_match_prefers": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_match_any_area": "any area",
+  "queue_match_waited": "waited {minutes} min",
+  "@queue_match_waited": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "queue_pick_another": "Pick another",
+  "queue_call_token": "Call {token}",
+  "@queue_call_token": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_pick_title": "Pick a party for {table}",
+  "@queue_pick_title": {
+    "placeholders": {
+      "table": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_pick_none": "No waiting party fits this table.",
+  "queue_filter_party": "Party size",
+  "queue_filter_all_parties": "All party sizes",
+  "queue_filter_group_a": "A · 1–2",
+  "queue_filter_group_b": "B · 3–4",
+  "queue_filter_group_c": "C · 5+",
+  "queue_filter_status": "Status",
+  "queue_filter_active": "Active",
+  "queue_filter_called": "Called",
+  "queue_filter_on_hold": "On hold",
+  "queue_filter_seated": "Seated",
+  "queue_filter_closed": "Cancelled / no-show",
+  "queue_col_token": "Token",
+  "queue_col_guest": "Guest",
+  "queue_col_party": "Party",
+  "queue_col_prefers": "Prefers",
+  "queue_col_waited": "Waited",
+  "queue_col_whatsapp": "WhatsApp",
+  "queue_col_status": "Status",
+  "queue_col_actions": "Actions",
+  "queue_empty_title": "No parties in this view",
+  "queue_empty_message": "New walk-in tokens appear here as soon as they are created.",
+  "queue_card_prefers": "Prefers {area}",
+  "@queue_card_prefers": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_area_any": "Any",
+  "queue_tab_pill": "Tab {number}",
+  "@queue_tab_pill": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_tab_items": "{count, plural, =1{1 item} other{{count} items}}",
+  "@queue_tab_items": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queue_status_waiting": "Waiting",
+  "queue_status_on_hold": "On hold",
+  "queue_status_called": "Called",
+  "queue_status_called_min": "Called {minutes} min",
+  "@queue_status_called_min": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "queue_status_grace_over": "Grace over",
+  "queue_status_seated": "Seated",
+  "queue_status_cancelled": "Cancelled",
+  "queue_status_no_show": "No-show",
+  "queue_wa_replied": "Replied “{text}”",
+  "@queue_wa_replied": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_wa_called": "Called · {status}",
+  "@queue_wa_called": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_wa_not_sent": "Not sent yet",
+  "queue_wa_no_consent": "No WhatsApp",
+  "queue_wa_sms_fallback": "SMS fallback",
+  "queue_msg_queued": "Queued",
+  "queue_msg_sent": "Sent",
+  "queue_msg_delivered": "Delivered",
+  "queue_msg_read": "Read",
+  "queue_msg_failed": "Failed",
+  "queue_messages_title": "Messages · {token} {name}",
+  "@queue_messages_title": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_messages_empty": "No messages yet.",
+  "queue_msg_from_guest": "From guest",
+  "queue_msg_to_guest": "To guest",
+  "queue_msg_channel_sms": "SMS",
+  "queue_action_call": "Call",
+  "queue_action_recall": "Re-call",
+  "queue_action_seat": "Seat",
+  "queue_action_hold": "Hold",
+  "queue_action_resume": "Resume",
+  "queue_action_no_show": "No-show",
+  "queue_action_cancel": "Cancel",
+  "queue_action_edit": "Edit",
+  "queue_action_link_tab": "Link tab",
+  "queue_action_print": "Print",
+  "queue_action_messages": "Messages",
+  "queue_called_toast": "{token} called.",
+  "@queue_called_toast": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_held_toast": "{token} is on hold.",
+  "@queue_held_toast": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_resumed_toast": "{token} is back in the queue.",
+  "@queue_resumed_toast": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_seated_toast": "{token} seated at {table}.",
+  "@queue_seated_toast": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      },
+      "table": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_linked_toast": "{token} linked to tab {tab}.",
+  "@queue_linked_toast": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      },
+      "tab": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_printed_toast": "Paper token {token} sent to the printer.",
+  "@queue_printed_toast": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_paper_toast": "Paper token {token} sent to the printer.",
+  "@queue_paper_toast": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_created_toast": "Token {token} · position {position} · about {minutes} min",
+  "@queue_created_toast": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      },
+      "position": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "queue_created_simple": "Token {token} created.",
+  "@queue_created_simple": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_saved_toast": "{token} updated.",
+  "@queue_saved_toast": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_cancel_toast": "{token} cancelled.",
+  "@queue_cancel_toast": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_no_show_toast": "{token} marked as no-show.",
+  "@queue_no_show_toast": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_cancel_title": "Cancel {token}?",
+  "@queue_cancel_title": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_cancel_message": "{name} will be removed from the queue.",
+  "@queue_cancel_message": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_no_show_title": "Mark {token} as no-show?",
+  "@queue_no_show_title": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_no_show_message": "{name} didn’t come to the desk after being called.",
+  "@queue_no_show_message": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_seat_title": "Seat {token} · {name}",
+  "@queue_seat_title": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_seat_hint": "Free tables with at least {count} seats.",
+  "@queue_seat_hint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queue_seat_none": "No free table fits {count} guests right now.",
+  "@queue_seat_none": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queue_seat_table_line": "{table} · {seats} seats · {area}",
+  "@queue_seat_table_line": {
+    "placeholders": {
+      "table": {
+        "type": "String"
+      },
+      "seats": {
+        "type": "int"
+      },
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_seat_suggested": "Suggested",
+  "queue_seat_confirm": "Seat here",
+  "queue_link_title": "Link a bar tab to {token} · {name}",
+  "@queue_link_title": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_link_none": "No open bar tab to link. Open one from Bar tabs first.",
+  "queue_replies_title": "WhatsApp replies",
+  "queue_replies_empty": "No replies yet.",
+  "queue_reply_grace_extended": "grace extended once",
+  "queue_reply_token_removed": "token removed",
+  "queue_reply_status_position": "auto-replied position {position}",
+  "@queue_reply_status_position": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "queue_form_title_new": "New walk-in token",
+  "queue_form_title_new_phone": "New walk-in token",
+  "queue_form_title_edit": "Edit {token}",
+  "@queue_form_title_edit": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_form_name_required": "Guest name *",
+  "queue_form_name": "Guest name",
+  "queue_form_name_hint": "First name is enough",
+  "queue_form_name_error": "Enter the guest’s name (first name is enough)",
+  "queue_form_phone_required": "WhatsApp number *",
+  "queue_form_phone": "WhatsApp number",
+  "queue_form_phone_error": "Enter a 10-digit mobile number ({digits} digits entered)",
+  "@queue_form_phone_error": {
+    "placeholders": {
+      "digits": {
+        "type": "int"
+      }
+    }
+  },
+  "queue_form_phone_keep": "Leave empty to keep {phone}",
+  "@queue_form_phone_keep": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "queue_form_party": "Party size",
+  "queue_form_party_big": "Exact party size (6 or more)",
+  "queue_form_area": "Seating preference",
+  "queue_form_notes": "Notes",
+  "queue_form_notes_hint": "High chair, birthday, wheelchair access",
+  "queue_form_notes_count": "{count} / 120",
+  "@queue_form_notes_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queue_form_consent": "Guest agrees to get queue updates on WhatsApp.",
+  "queue_form_consent_error": "Required to send the token. Without consent, print a paper token instead.",
+  "queue_form_ahead": "Group {group} · {count, plural, =0{no one ahead} =1{1 party ahead} other{{count} parties ahead}}",
+  "@queue_form_ahead": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queue_form_fix_things": "{count, plural, =1{Fix 1 thing to create the token} other{Fix {count} things to create the token}}",
+  "@queue_form_fix_things": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queue_form_clear": "Clear",
+  "queue_form_cancel": "Cancel",
+  "queue_form_create": "Create token",
+  "queue_form_create_send": "Create & send WhatsApp",
+  "queue_form_save": "Save changes",
+  "queue_form_print_paper": "Print paper token",
+  "queue_err_summary_name": "Guest name is required",
+  "queue_err_summary_phone": "Mobile number is not valid",
+  "queue_err_summary_consent": "WhatsApp consent is needed to send updates",
+  "queue_err_party_range": "Enter a party size from 1 to 30",
+  "queue_err_notes_long": "Notes can be up to 120 characters",
+  "queue_err_guest_name_required": "Enter the guest’s name.",
+  "queue_err_phone_invalid": "That mobile number isn’t valid.",
+  "queue_err_consent_required": "WhatsApp consent is needed to send updates. Untick it and print a paper token instead.",
+  "queue_err_area_not_found": "That seating area no longer exists. Pick another.",
+  "queue_err_disabled": "The walk-in queue is turned off for this outlet.",
+  "queue_err_entry_closed": "This token is already closed.",
+  "queue_err_bad_status": "That can’t be done in the token’s current state. Refresh and try again.",
+  "queue_err_table_occupied": "That table was just taken. Pick another table.",
+  "queue_err_table_not_found": "That table wasn’t found.",
+  "queue_err_tab_not_linkable": "That tab can’t be linked. It must be open and not on a table.",
+  "queue_err_token_conflict": "Another host created a token at the same moment. Try again.",
+  "queue_err_generic": "Something went wrong. Try again.",
+  "queue_err_network": "Couldn’t reach the server. Check your connection.",
+  "queue_nav_badge_label": "{count} in the walk-in queue",
+  "@queue_nav_badge_label": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queue_settings_title": "Walk-in queue",
+  "queue_settings_breadcrumb": "Settings",
+  "queue_settings_no_access": "You can’t see queue settings.",
+  "queue_settings_save": "Save changes",
+  "queue_settings_saved": "Queue settings saved.",
+  "queue_set_section_queue": "Queue",
+  "queue_set_enabled": "Walk-in queue",
+  "queue_set_enabled_hint": "Turn the whole queue on or off for this outlet.",
+  "queue_set_paused": "Pause queue",
+  "queue_set_paused_hint": "Stops guests joining from their phone. Hosts can still add tokens.",
+  "queue_set_self_join": "Let guests join from their phone",
+  "queue_set_self_join_hint": "Guests scan the QR code on the waiting-area monitor.",
+  "queue_set_section_timing": "Timing",
+  "queue_set_section_timing_hint": "Applies to new calls as soon as you save.",
+  "queue_set_grace": "Grace period (minutes)",
+  "queue_set_grace_hint": "How long a called party has to reach the desk. 1 to 60.",
+  "queue_set_auto": "Auto no-show after (minutes)",
+  "queue_set_auto_hint": "Counted from the call. 0 turns it off, otherwise at least the grace period.",
+  "queue_set_per_party": "Minutes per party",
+  "queue_set_per_party_hint": "Used for the wait estimate until there are enough seatings today. 1 to 60.",
+  "queue_set_fill": "Minimum table fill",
+  "queue_set_fill_hint": "A party must fill at least this share of a table’s seats to be suggested. 0.1 to 1.",
+  "queue_set_err_range": "Enter a number from {min} to {max}",
+  "@queue_set_err_range": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "queue_set_err_auto": "Enter 0 to turn it off, or at least the grace period",
+  "queue_set_err_fill": "Enter a number from 0.1 to 1",
+  "queue_set_err_languages": "Pick at least one language",
+  "queue_set_section_messages": "Messages",
+  "queue_set_whatsapp": "WhatsApp updates",
+  "queue_set_whatsapp_hint": "Send token, call and no-show messages on WhatsApp.",
+  "queue_set_sms": "SMS fallback",
+  "queue_set_sms_hint": "Send an SMS when WhatsApp fails.",
+  "queue_set_locale": "Message language",
+  "queue_set_section_monitor": "Waiting-area monitor",
+  "queue_set_section_monitor_hint": "Languages rotate every 15 seconds.",
+  "queue_set_languages": "Monitor languages",
+  "queue_set_promo_1": "Promo line 1",
+  "queue_set_promo_2": "Promo line 2",
+  "queue_lang_en": "English",
+  "queue_lang_ta": "Tamil",
+  "queue_lang_hi": "Hindi"
 }
