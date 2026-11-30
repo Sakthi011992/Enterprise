@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (build + tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: backend
+        shell: bash
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pos_billing
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pos_billing?schema=public
+      JWT_ACCESS_SECRET: ci-access-secret
+      JWT_REFRESH_SECRET: ci-refresh-secret
+      GUEST_JWT_SECRET: ci-guest-secret
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+      LOG: ${{ runner.temp }}/backend.log
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install
+        run: set -o pipefail; { echo "## npm ci"; npm ci; } 2>&1 | tee -a "$LOG"
+      - name: Prisma generate + migrate
+        run: set -o pipefail; { echo "## prisma"; npx prisma validate && npx prisma generate && npx prisma migrate deploy; } 2>&1 | tee -a "$LOG"
+      - name: Type-check
+        run: set -o pipefail; { echo "## tsc"; npx tsc --noEmit -p tsconfig.json; } 2>&1 | tee -a "$LOG"
+      - name: Build
+        run: set -o pipefail; { echo "## build"; npm run build; } 2>&1 | tee -a "$LOG"
+      - name: Seed
+        run: set -o pipefail; { echo "## seed"; npm run seed; } 2>&1 | tee -a "$LOG"
+      - name: Unit tests
+        run: set -o pipefail; { echo "## jest"; npx jest --ci --silent 2>&1 | grep -v "^\s*$"; } 2>&1 | tee -a "$LOG"
+      - name: Report failure on PR
+        if: failure() && github.event_name == 'pull_request'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/report-failure.sh backend "$LOG" ${{ github.event.pull_request.number }}
+
+  print-agent:
+    name: Print agent (build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: print-agent
+        shell: bash
+    env:
+      LOG: ${{ runner.temp }}/print-agent.log
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install + build
+        run: set -o pipefail; { if [ -f package-lock.json ]; then npm ci; else npm install; fi && npm run build; } 2>&1 | tee -a "$LOG"
+      - name: Report failure on PR
+        if: failure() && github.event_name == 'pull_request'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/report-failure.sh print-agent "$LOG" ${{ github.event.pull_request.number }}
+
+  frontend:
+    name: Flutter (analyze + tests + web build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+        shell: bash
+    env:
+      LOG: ${{ runner.temp }}/frontend.log
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Pub get + gen-l10n
+        run: set -o pipefail; { echo "## pub get"; flutter --version; flutter pub get && flutter gen-l10n; } 2>&1 | tee -a "$LOG"
+      - name: Analyze (errors fail the build)
+        run: set -o pipefail; { echo "## analyze"; flutter analyze --no-fatal-infos --no-fatal-warnings; } 2>&1 | tee -a "$LOG"
+      - name: Tests
+        run: set -o pipefail; { echo "## flutter test"; flutter test --reporter expanded; } 2>&1 | tee -a "$LOG"
+      - name: Web build
+        run: set -o pipefail; { echo "## build web"; flutter build web --release; } 2>&1 | tee -a "$LOG"
+      - name: Report failure on PR
+        if: failure() && github.event_name == 'pull_request'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/report-failure.sh frontend "$LOG" ${{ github.event.pull_request.number }}
