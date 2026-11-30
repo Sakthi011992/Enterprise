@@ -130,8 +130,9 @@ export function toEntryView(e: QueueEntry, now: Date, x: ViewExtras = {}): Queue
     graceExtended: e.graceExtended,
     lastReply: e.lastReply,
     lastMessage: x.lastMessage ?? null,
-    table: e.tableId ? x.table ?? { id: e.tableId, name: '' } : null,
-    tab: e.tabId ? x.tab ?? null : null,
+    // Exact API shapes (PLAN 2.4): callers may pass richer rows (e.g. the tab just linked).
+    table: e.tableId ? (x.table ? { id: x.table.id, name: x.table.name } : { id: e.tableId, name: '' }) : null,
+    tab: e.tabId && x.tab ? { id: x.tab.id, number: x.tab.number } : null,
     createdAt: e.createdAt.toISOString(),
     seatedAt: iso(e.seatedAt),
     closedAt: iso(e.closedAt),
