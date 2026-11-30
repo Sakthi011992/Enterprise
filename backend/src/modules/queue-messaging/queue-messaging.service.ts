@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, QueueEntry, QueueMessageKind } from '@prisma/client';
+import { Prisma, QueueEntry, QueueMessageKind, Reservation } from '@prisma/client';
 import { QueueConfigService } from '../queue-config/queue-config.service';
 import { QueueMessagingRepository } from './queue-messaging.repository';
+import { reservationStatusUrl } from '../reservations/reservation-vars';
 import { renderTemplate } from './queue-templates';
 
 export function statusUrlFor(publicToken: string): string {
@@ -46,6 +47,39 @@ export class QueueMessagingService {
       channel: 'WHATSAPP',
       kind,
       toE164: entry.phoneE164,
+      body: renderTemplate(kind, cfg.defaultLocale, merged),
+      locale: cfg.defaultLocale,
+    });
+  }
+
+  /**
+   * Phase 6 (PLAN 2.6): same rules as `enqueue` (phone + consent + WhatsApp enabled for the outlet), for a booking.
+   * The row carries `reservationId` and no `entryId`. Variables: {name} {date} {time} {party} {outlet} {deposit}
+   * {statusUrl}; the caller passes date, time and deposit (reservationVars), the rest are defaulted here.
+   */
+  async enqueueReservation(
+    tx: Prisma.TransactionClient,
+    reservation: Reservation,
+    kind: QueueMessageKind,
+    vars: Record<string, string>,
+  ): Promise<void> {
+    if (!reservation.phoneE164 || !reservation.whatsappConsent) return;
+    const cfg = await this.config.get(reservation.outletId);
+    if (!cfg.whatsapp.enabled) return;
+    const merged: Record<string, string> = {
+      name: reservation.guestName,
+      party: String(reservation.partySize),
+      statusUrl: reservationStatusUrl(reservation.publicToken),
+      ...vars,
+    };
+    if (merged.outlet === undefined) merged.outlet = await this.repo.outletName(tx, reservation.outletId);
+    await this.repo.createMessage(tx, {
+      tenantId: reservation.tenantId,
+      entryId: null,
+      reservationId: reservation.id,
+      channel: 'WHATSAPP',
+      kind,
+      toE164: reservation.phoneE164,
       body: renderTemplate(kind, cfg.defaultLocale, merged),
       locale: cfg.defaultLocale,
     });

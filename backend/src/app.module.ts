@@ -46,6 +46,7 @@ import { GuestConfigModule } from './modules/guest-config/guest-config.module';
 import { CrmConfigModule } from './modules/crm-config/crm-config.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { ReservationConfigModule } from './modules/reservation-config/reservation-config.module';
+import { ReservationsModule } from './modules/reservations/reservations.module';
 import { QueueConfigModule } from './modules/queue-config/queue-config.module';
 import { QueueMessagingModule } from './modules/queue-messaging/queue-messaging.module';
 import { QueueModule } from './modules/queue/queue.module';
@@ -115,6 +116,7 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     ReservationConfigModule,
     // Phase 6 R-B: after the config modules (literal `crm/config` must win over any param route).
     CrmModule,
+    ReservationsModule, // Phase 6 R-C: after the config modules
   ],
   providers: [
     // Registration order is run order: authenticate, then @Can, then legacy @Roles.

@@ -20,7 +20,7 @@ const mkEntry = (over: any = {}): any => ({
   ...over,
 });
 
-function setup(opts: { active?: any[]; latest?: any; soleTenant?: string | null } = {}) {
+function setup(opts: { active?: any[]; latest?: any; soleTenant?: string | null; reservations?: any[]; hooks?: any } = {}) {
   const repo: any = {
     findActiveByPhoneHash: jest.fn(async () => opts.active ?? []),
     findLatestByPhoneHash: jest.fn(async () => opts.latest ?? null),
@@ -31,6 +31,7 @@ function setup(opts: { active?: any[]; latest?: any; soleTenant?: string | null 
     setLastReply: jest.fn(async () => undefined),
     hasOutMessageSince: jest.fn(async () => false),
     transaction: jest.fn(async (fn: any) => fn({})),
+    findUpcomingReservationsByPhoneHash: jest.fn(async () => opts.reservations ?? []),
   };
   const messaging: any = { enqueue: jest.fn(async () => undefined) };
   const config: any = { get: jest.fn(async () => ({ defaultLocale: 'en' })) };
@@ -40,7 +41,7 @@ function setup(opts: { active?: any[]; latest?: any; soleTenant?: string | null 
     cancelBySystem: jest.fn(async () => undefined),
     extendGrace: jest.fn(async () => ({ extended: true, entry: mkEntry({ graceExtended: true }) })),
   };
-  return { svc: new QueueInboundService(repo, messaging, config, realtime, queue), repo, messaging, realtime, queue };
+  return { svc: new QueueInboundService(repo, messaging, config, realtime, queue, opts.hooks), repo, messaging, realtime, queue };
 }
 const kindOf = (s: ReturnType<typeof setup>, i = 0) => s.messaging.enqueue.mock.calls[i][2];
 
@@ -151,5 +152,76 @@ describe('QueueInboundService.handle', () => {
     const s = setup();
     expect(await s.svc.handle('abc', 'STATUS', now)).toEqual({ handled: 'UNKNOWN', entryId: null });
     expect(s.repo.findActiveByPhoneHash).not.toHaveBeenCalled();
+  });
+});
+
+describe('QueueInboundService.handle: booking replies (Phase 6)', () => {
+  const mkRes = (over: any = {}): any => ({
+    id: 'res1', tenantId: 't1', outletId: 'o1', phoneE164: PHONE, status: 'UNCONFIRMED', startAt: new Date('2026-11-30T17:00:00Z'), ...over,
+  });
+  const hooksMock = () => ({ guestReply: jest.fn(async () => undefined) });
+
+  it('routes CONFIRM to the booking (queue untouched): inbound row, hook call, result with reservationId', async () => {
+    const hooks = hooksMock();
+    const s = setup({ reservations: [mkRes()], hooks });
+    const r = await s.svc.handle(PHONE, ' confirm ', now);
+    expect(r).toEqual({ handled: 'CONFIRM', entryId: null, reservationId: 'res1' });
+    expect(s.repo.createInbound).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 't1', entryId: null, reservationId: 'res1', body: ' confirm ' }));
+    expect(hooks.guestReply).toHaveBeenCalledWith('res1', 'CONFIRM', 'CONFIRM', now);
+    expect(s.queue.statusOf).not.toHaveBeenCalled();
+    expect(s.messaging.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('looks for bookings starting from 2 h ago to 24 h ahead by the number hash', async () => {
+    const s = setup({ reservations: [mkRes()], hooks: hooksMock() });
+    await s.svc.handle(PHONE, 'status', now);
+    expect(s.repo.findUpcomingReservationsByPhoneHash).toHaveBeenCalledWith(
+      hashToken(PHONE),
+      new Date(now.getTime() - 2 * 60 * 60_000),
+      new Date(now.getTime() + 24 * 60 * 60_000),
+    );
+  });
+
+  it('CANCEL and STATUS go to the booking too', async () => {
+    const hooks = hooksMock();
+    const s = setup({ reservations: [mkRes({ status: 'CONFIRMED' })], hooks });
+    expect((await s.svc.handle(PHONE, 'CANCEL', now)).handled).toBe('CANCEL');
+    expect((await s.svc.handle(PHONE, 'where', now)).handled).toBe('STATUS');
+    expect(hooks.guestReply.mock.calls.map((c: any[]) => c[1])).toEqual(['CANCEL', 'STATUS']);
+  });
+
+  it('anything else gets HELP, still recorded on the booking', async () => {
+    const hooks = hooksMock();
+    const s = setup({ reservations: [mkRes()], hooks });
+    const r = await s.svc.handle(PHONE, 'hello', now);
+    expect(r).toEqual({ handled: 'UNKNOWN', entryId: null, reservationId: 'res1' });
+    expect(hooks.guestReply).toHaveBeenCalledWith('res1', 'UNKNOWN', 'HELLO', now);
+    expect(s.repo.createMessage).toHaveBeenCalledWith(undefined, expect.objectContaining({ entryId: null, reservationId: 'res1', kind: 'HELP', toE164: PHONE }));
+  });
+
+  it('an active queue entry today wins over a booking (queue handling unchanged)', async () => {
+    const hooks = hooksMock();
+    const s = setup({ active: [mkEntry({ status: 'WAITING' })], reservations: [mkRes()], hooks });
+    const r = await s.svc.handle(PHONE, 'CANCEL', now);
+    expect(r).toEqual({ handled: 'CANCEL', entryId: 'e1' });
+    expect(s.queue.cancelBySystem).toHaveBeenCalledWith('e1');
+    expect(hooks.guestReply).not.toHaveBeenCalled();
+    expect(s.repo.findUpcomingReservationsByPhoneHash).not.toHaveBeenCalled();
+  });
+
+  it('a booking beats an old closed queue entry; with no booking the old HELP path stays', async () => {
+    const hooks = hooksMock();
+    const withRes = setup({ latest: mkEntry({ status: 'SEATED' }), reservations: [mkRes()], hooks });
+    expect((await withRes.svc.handle(PHONE, 'confirm', now)).reservationId).toBe('res1');
+    const without = setup({ latest: mkEntry({ status: 'SEATED' }), hooks });
+    const r = await without.svc.handle(PHONE, 'confirm', now);
+    expect(r.entryId).toBe('e1');
+    expect(hooks.guestReply).toHaveBeenCalledTimes(1);
+  });
+
+  it('is skipped entirely when reservations are not wired (no ReservationHooks)', async () => {
+    const s = setup({ reservations: [mkRes()] });
+    await s.svc.handle(PHONE, 'confirm', now);
+    expect(s.repo.findUpcomingReservationsByPhoneHash).not.toHaveBeenCalled();
   });
 });

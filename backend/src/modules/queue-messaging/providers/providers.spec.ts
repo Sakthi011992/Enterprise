@@ -31,6 +31,8 @@ describe('MetaWhatsAppProvider', () => {
     WHATSAPP_TPL_TOKEN_CREATED: 'queue_token',
     WHATSAPP_TPL_CALLED: 'queue_called',
     WHATSAPP_TPL_NO_SHOW: 'queue_noshow',
+    WHATSAPP_TPL_RES_CONFIRMED: 'res_confirmed',
+    WHATSAPP_TPL_RES_REMINDER: 'res_reminder',
   } as NodeJS.ProcessEnv;
   let fetchMock: jest.Mock;
   const realFetch = global.fetch;
@@ -77,6 +79,27 @@ describe('MetaWhatsAppProvider', () => {
     await p.send('+919876543210', 'x', { kind: 'NO_SHOW', locale: 'en', vars: {} });
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).template.name).toBe('queue_called');
     expect(JSON.parse(fetchMock.mock.calls[1][1].body).template.name).toBe('queue_noshow');
+  });
+
+  it('sends RES_CONFIRMED and RES_REMINDER as templates with the documented parameter order (Phase 6)', async () => {
+    const p = new MetaWhatsAppProvider(env);
+    const vars = { name: 'Arjun', party: '6', outlet: 'P&B', date: 'Sat, 5 Dec', time: '21:30', statusUrl: 'https://x/book/s/t' };
+    await p.send('+919876543210', 'x', { kind: 'RES_CONFIRMED', locale: 'en', vars });
+    await p.send('+919876543210', 'x', { kind: 'RES_REMINDER', locale: 'en', vars });
+    const a = JSON.parse(fetchMock.mock.calls[0][1].body).template;
+    const b = JSON.parse(fetchMock.mock.calls[1][1].body).template;
+    expect(a.name).toBe('res_confirmed');
+    expect(a.components[0].parameters.map((x: any) => x.text)).toEqual(['Arjun', '6', 'P&B', 'Sat, 5 Dec', '21:30', 'https://x/book/s/t']);
+    expect(b.name).toBe('res_reminder');
+    expect(b.components[0].parameters.map((x: any) => x.text)).toEqual(['6', 'P&B', '21:30']);
+  });
+
+  it('sends cancel, no-show and ack booking messages as session text', async () => {
+    const p = new MetaWhatsAppProvider(env);
+    for (const kind of ['RES_CANCELLED', 'RES_NO_SHOW', 'RES_CONFIRM_ACK'] as const) {
+      await p.send('+919876543210', 'text', { kind, locale: 'en', vars: {} });
+    }
+    expect(fetchMock.mock.calls.map((c: any[]) => JSON.parse(c[1].body).type)).toEqual(['text', 'text', 'text']);
   });
 
   it('sends replies as session text', async () => {

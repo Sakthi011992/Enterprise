@@ -61,8 +61,11 @@ export interface MonitorView {
 
 /** What Q-C's QueueInboundService answers to the dev endpoint (and the webhook). */
 export interface QueueInboundResult {
-  handled: 'STATUS' | 'CANCEL' | 'LATE' | 'UNKNOWN';
+  /** Phase 6: CONFIRM is a booking reply (see reservationId). */
+  handled: 'STATUS' | 'CANCEL' | 'LATE' | 'CONFIRM' | 'UNKNOWN';
   entryId: string | null;
+  /** Phase 6: set when the reply was routed to a booking instead of a queue entry. */
+  reservationId?: string | null;
 }
 
 /** Injection token Q-C binds (useExisting QueueInboundService) so the dev endpoint needs no import of it. */

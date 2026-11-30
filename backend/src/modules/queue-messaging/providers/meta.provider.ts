@@ -7,9 +7,12 @@ const TEMPLATE_ENV: Partial<Record<QueueMessageKind, string>> = {
   TOKEN_CREATED: 'WHATSAPP_TPL_TOKEN_CREATED',
   CALLED: 'WHATSAPP_TPL_CALLED',
   NO_SHOW: 'WHATSAPP_TPL_NO_SHOW',
+  // Phase 6 (parameter order: queue-templates.ts TEMPLATE_PARAMS)
+  RES_CONFIRMED: 'WHATSAPP_TPL_RES_CONFIRMED',
+  RES_REMINDER: 'WHATSAPP_TPL_RES_REMINDER',
 };
 
-/** WhatsApp Cloud API driver (Graph v20.0). Templates for TOKEN_CREATED/CALLED/NO_SHOW, text for the rest. */
+/** WhatsApp Cloud API driver (Graph v20.0). Templates for TOKEN_CREATED/CALLED/NO_SHOW and RES_CONFIRMED/RES_REMINDER, text for the rest. */
 export class MetaWhatsAppProvider implements MessageProvider {
   readonly channel = 'WHATSAPP' as const;
   private readonly logger = new Logger('MetaWhatsApp');

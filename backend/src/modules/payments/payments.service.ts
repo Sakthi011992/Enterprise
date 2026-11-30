@@ -16,7 +16,8 @@ import { OrdersRepository } from '../orders/orders.repository';
 import { OrderPricingService } from '../orders/order-pricing.service';
 import { D, money, PAYABLE_STATUSES, ZERO } from '../orders/order-pricing';
 import { CrmHooks } from '../crm/crm-hooks'; // Phase 6 R-B
-import { TAB_DEPOSIT_REFERENCE } from './payment-references';
+import { ReservationHooks } from '../reservations/reservation-hooks'; // Phase 6 R-C
+import { RESERVATION_DEPOSIT_REFERENCE, TAB_DEPOSIT_REFERENCE } from './payment-references';
 import { buildShares, SplitShare } from './split';
 import { CreatePaymentDto, PayOrderDto, PaymentLineDto, RefundDto, SplitQueryDto } from './dto/payment.dto';
 import { PaymentsRepository } from './payments.repository';
@@ -52,6 +53,8 @@ export class PaymentsService {
     @Optional() private guestHooks?: GuestHooks,
     // Phase 6 R-B: CRM hooks (loyalty redeem, visit/earn on paid, refund reversal). Unbound without CrmModule.
     @Optional() private crmHooks?: CrmHooks,
+    // Phase 6 R-C: reservation deposit validation and auto-complete. Absent: deposit lines are refused.
+    @Optional() private reservationHooks?: ReservationHooks,
   ) {}
 
   // ===========================================================================
@@ -160,6 +163,16 @@ export class PaymentsService {
       }
     }
 
+    // Phase 6 R-C: a line with RESERVATION_DEPOSIT_REFERENCE must match a PAID deposit of the booking seated on
+    // this order's table; it is marked APPLIED here, in the same transaction as the payment.
+    for (const r of rows) {
+      if (r.line.reference !== RESERVATION_DEPOSIT_REFERENCE) continue;
+      if (!this.reservationHooks) {
+        throw apiError(409, 'RESERVATION_DEPOSIT_UNAVAILABLE', 'Reservation deposits are not available');
+      }
+      await this.reservationHooks.applyDeposit(tx, { orderId, outletId: b.order.outletId ?? auth.outletId, method: r.line.method, amount: r.amount });
+    }
+
     const created: Payment[] = [];
     for (const r of rows) {
       const payment = await this.repo.createPayment(tx, {
@@ -222,6 +235,8 @@ export class PaymentsService {
       await this.tabs.onOrderPaid(tx, b.order.id, now);
       // Phase 6 R-B: visit, spend, tier and points earned for the order's customer (no-op without one).
       await this.crmHooks?.onOrderPaid(tx, b.order.id);
+      // Phase 6 R-C (D-9): a SEATED booking completes when every order on its tables is settled.
+      await this.reservationHooks?.onOrderPaid(tx, b.order.id);
     } else {
       await this.orders.updateOrder(tx, b.order.id, { tipTotal });
     }
@@ -233,8 +248,13 @@ export class PaymentsService {
       change,
       created,
       // A tab deposit was handed over when the tab opened, so applying it must not pop the drawer again.
-      // Phase 6 R-B: a LOYALTY line is not CASH, so it never opens the drawer (specced in payments.loyalty.spec.ts).
-      hasCash: rows.some((r) => r.line.method === PaymentMethod.CASH && r.line.reference !== TAB_DEPOSIT_REFERENCE),
+      // Phase 6: LOYALTY lines (R-B) and deposits taken earlier (tab deposit, R-C reservation deposit) never open the drawer.
+      hasCash: rows.some(
+        (r) =>
+          r.line.method === PaymentMethod.CASH &&
+          r.line.reference !== TAB_DEPOSIT_REFERENCE &&
+          r.line.reference !== RESERVATION_DEPOSIT_REFERENCE,
+      ),
       grand,
       paid: paidNow,
     };

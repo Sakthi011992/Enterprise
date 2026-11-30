@@ -1,5 +1,5 @@
-import { forwardRef, Inject, Injectable, Logger } from '@nestjs/common';
-import { QueueEntry, QueueMessageKind } from '@prisma/client';
+import { forwardRef, Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { QueueEntry, QueueMessageKind, Reservation } from '@prisma/client';
 import { businessDateFor, toDateOnly } from '../../common/pricing/business-date';
 import { TenantContext } from '../../common/tenancy/tenant-context';
 import { hashToken } from '../auth/token.util';
@@ -7,15 +7,23 @@ import { QueueConfigService } from '../queue-config/queue-config.service';
 import { normalisePhone, parseReply, ReplyKeyword } from '../queue/queue-math';
 import { QueueService } from '../queue/queue.service';
 import { RealtimeService } from '../realtime/realtime.service';
+import { ReservationHooks } from '../reservations/reservation-hooks';
+import { parseReservationReply, ReservationReply } from '../reservations/reservation-math';
 import { outletEvent } from '../realtime/realtime.types';
 import { QueueMessagingRepository } from './queue-messaging.repository';
 import { QueueMessagingService } from './queue-messaging.service';
 import { maskPhone, renderTemplate } from './queue-templates';
 
 export interface InboundResult {
-  handled: ReplyKeyword;
+  handled: ReplyKeyword | ReservationReply;
   entryId: string | null;
+  /** Phase 6: set when the reply was routed to a booking. */
+  reservationId?: string | null;
 }
+
+/** A booking that starts within this long (or started up to RES_LOOK_BACK_MS ago) may be answered by a reply. */
+const RES_LOOK_AHEAD_MS = 24 * 60 * 60_000;
+const RES_LOOK_BACK_MS = 2 * 60 * 60_000;
 
 /** Guest replies (STATUS, CANCEL, 5 MIN) arriving from the WhatsApp webhook or the dev endpoint. */
 @Injectable()
@@ -28,6 +36,7 @@ export class QueueInboundService {
     private config: QueueConfigService,
     private realtime: RealtimeService,
     @Inject(forwardRef(() => QueueService)) private queue: QueueService,
+    @Optional() private reservationHooks?: ReservationHooks,
   ) {}
 
   /** Normalises a raw phone ("98765 43210", "919876543210", "+91...") to E.164 or null. */
@@ -46,6 +55,11 @@ export class QueueInboundService {
     if (!found) {
       this.logger.log(`Inbound from ${maskPhone(e164)} (${keyword}): no tenant could be resolved, no reply sent`);
       return { handled: keyword, entryId: null };
+    }
+
+    if (found.reservation) {
+      const res = found.reservation;
+      return TenantContext.run({ tenantId: res.tenantId, outletId: res.outletId }, () => this.handleReservation(res, e164, text, now));
     }
 
     return TenantContext.run({ tenantId: found.tenantId, outletId: found.outletId ?? undefined }, async () => {
@@ -69,6 +83,31 @@ export class QueueInboundService {
       this.realtime.publish([outletEvent(entry.outletId, 'queue.reply', { entryId: entry.id, keyword })]);
       return { handled: keyword, entryId: entry.id };
     });
+  }
+
+  /**
+   * Phase 6 (PLAN 2.6): a reply from a number with no active queue entry today but a booking starting within the
+   * next 24 h. CONFIRM, CANCEL and STATUS are handled by the reservations module; anything else gets HELP.
+   */
+  private async handleReservation(res: Reservation, e164: string, text: string, now: Date): Promise<InboundResult> {
+    const action = parseReservationReply(text);
+    await this.repo.createInbound({ tenantId: res.tenantId, entryId: null, reservationId: res.id, body: (text ?? '').slice(0, 500), locale: 'en' });
+    const lastReply = (text ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
+    await this.reservationHooks!.guestReply(res.id, action, lastReply, now);
+    if (action === 'UNKNOWN') {
+      const locale = (await this.config.get(res.outletId)).defaultLocale;
+      await this.repo.createMessage(undefined, {
+        tenantId: res.tenantId,
+        entryId: null,
+        reservationId: res.id,
+        channel: 'WHATSAPP',
+        kind: 'HELP',
+        toE164: e164,
+        body: renderTemplate('HELP', locale, {}),
+        locale,
+      });
+    }
+    return { handled: action, entryId: null, reservationId: res.id };
   }
 
   private async react(entry: QueueEntry, e164: string, keyword: ReplyKeyword, now: Date): Promise<void> {
@@ -129,7 +168,7 @@ export class QueueInboundService {
     });
   }
 
-  /** Active entry today, else the latest entry of any status (for its tenant), else the sole tenant. */
+  /** Active entry today, else a booking in the next 24 h, else the latest entry of any status (for its tenant), else the sole tenant. */
   private async locate(e164: string, now: Date): Promise<Located | null> {
     const hash = hashToken(e164);
     const tzs = new Map<string, string>();
@@ -142,6 +181,15 @@ export class QueueInboundService {
       if (e.businessDate.getTime() === toDateOnly(businessDateFor(now, tz, '05:00')).getTime()) {
         return { tenantId: e.tenantId, outletId: e.outletId, entry: e, active: true, e164 };
       }
+    }
+    // Phase 6: no active queue entry today, so a booking in the next 24 h gets the reply.
+    if (this.reservationHooks) {
+      const [res] = await this.repo.findUpcomingReservationsByPhoneHash(
+        hash,
+        new Date(now.getTime() - RES_LOOK_BACK_MS),
+        new Date(now.getTime() + RES_LOOK_AHEAD_MS),
+      );
+      if (res) return { tenantId: res.tenantId, outletId: res.outletId, entry: null, reservation: res, e164 };
     }
     const last = await this.repo.findLatestByPhoneHash(hash);
     if (last) return { tenantId: last.tenantId, outletId: last.outletId, entry: last, active: false, e164 };
@@ -160,5 +208,7 @@ interface Located {
   outletId: string | null;
   entry: QueueEntry | null;
   active?: boolean;
+  /** Phase 6: the booking this reply is for (only when there is no active queue entry). */
+  reservation?: Reservation;
   e164: string;
 }
