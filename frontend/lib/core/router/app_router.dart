@@ -30,6 +30,8 @@ import '../../features/kds/presentation/kds_screen.dart';
 import '../../features/kds/presentation/ready_to_serve_screen.dart';
 import '../../features/menu/presentation/availability_screen.dart';
 import '../../features/procurement/presentation/grn_screen.dart';
+import '../../features/queue/presentation/queue_host_screen.dart';
+import '../../features/queue/presentation/queue_settings_screen.dart';
 import '../../features/procurement/presentation/procurement_screen.dart';
 import '../../features/procurement/presentation/purchase_order_screen.dart';
 import '../../features/procurement/presentation/reorder_screen.dart';
@@ -199,6 +201,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           // Phase 4 (G-E): guest ordering staff routes.
           GoRoute(path: '/service/guest-orders', builder: (_, __) => const GuestOrdersScreen()),
           GoRoute(path: '/settings/guest-ordering', builder: (_, __) => const GuestOrderingSettingsScreen()),
+          // Phase 5 (Q-D): walk-in queue host desk and settings.
+          GoRoute(path: '/queue', builder: (_, __) => const QueueHostScreen()),
+          GoRoute(path: '/settings/queue', builder: (_, __) => const QueueSettingsScreen()),
           GoRoute(path: '/menu/availability', builder: (_, __) => const AvailabilityScreen()),
           GoRoute(path: '/inventory', builder: (_, __) => const InventoryScreen()),
           GoRoute(
