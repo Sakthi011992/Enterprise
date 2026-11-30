@@ -22,6 +22,10 @@ import '../../features/inventory/presentation/inventory_screen.dart';
 import '../../features/inventory/presentation/stock_count_screen.dart';
 import '../../features/inventory/presentation/stock_item_editor_screen.dart';
 import '../../features/kiosk/presentation/kiosk_display_screen.dart';
+// Phase 5 (Q-E): waiting-area monitor and public queue pages.
+import '../../features/queue/presentation/monitor/monitor_screen.dart';
+import '../../features/queue/presentation/public/public_join_screen.dart';
+import '../../features/queue/presentation/public/public_status_screen.dart';
 import '../../features/kds/presentation/kds_screen.dart';
 import '../../features/kds/presentation/ready_to_serve_screen.dart';
 import '../../features/menu/presentation/availability_screen.dart';
@@ -73,6 +77,14 @@ const _legacyRedirects = {
 /// The guest app's public path `/t/:qrToken`, exempt from the login redirect.
 bool isGuestPath(String path) => RegExp(r'^/t/[^/]+/?$').hasMatch(path);
 
+/// Phase 5 (Q-E) pages outside the staff shell and exempt from the login
+/// redirect: the TV monitor `/queue/monitor` (device key), the public join
+/// page `/q/:outletCode` and the public status page `/q/s/:publicToken`.
+bool isQueuePublicPath(String path) =>
+    RegExp(r'^/queue/monitor/?$').hasMatch(path) ||
+    RegExp(r'^/q/s/[^/]+/?$').hasMatch(path) ||
+    RegExp(r'^/q/[^/]+/?$').hasMatch(path);
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.onDispose(refresh.dispose);
@@ -89,6 +101,8 @@ final routerProvider = Provider<GoRouter>((ref) {
 
     // Guest QR ordering (Phase 4): public, no staff login, outside the shell.
     if (isGuestPath(path)) return null;
+    // Walk-in queue (Phase 5): TV monitor and public guest pages.
+    if (isQueuePublicPath(path)) return null;
 
     final legacy = _legacyRedirects[path];
     if (legacy != null) return legacy;
@@ -135,6 +149,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       // Kiosk display: full screen, outside the shell.
       GoRoute(path: '/kiosk', builder: (_, __) => const KioskDisplayScreen()),
+      // Walk-in queue (Phase 5, Q-E): public, outside the shell. `/queue/monitor`
+      // is its own top-level route; the staff `/queue` lives in the shell and
+      // GoRouter matches exact paths, so the two never collide.
+      GoRoute(path: '/queue/monitor', builder: (_, __) => const QueueMonitorScreen()),
+      GoRoute(
+        path: '/q/s/:publicToken',
+        builder: (_, state) => QueueStatusScreen(publicToken: state.pathParameters['publicToken']!),
+      ),
+      GoRoute(
+        path: '/q/:outletCode',
+        builder: (_, state) => QueueJoinScreen(outletCode: state.pathParameters['outletCode']!),
+      ),
       ShellRoute(
         builder: (context, state, child) => AppShell(location: state.uri.path, child: child),
         routes: [

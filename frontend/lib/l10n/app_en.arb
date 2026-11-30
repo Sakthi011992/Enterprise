@@ -37,5 +37,146 @@
   "tryAgain": "Try again",
   "saving": "Saving…",
   "saved": "Saved",
-  "undo": "Undo"
+  "undo": "Undo",
+  "queueMonitorTitle": "{outlet} · Waiting list",
+  "@queueMonitorTitle": {
+    "description": "Waiting-area TV header; outlet is the venue name",
+    "placeholders": {
+      "outlet": {
+        "type": "String"
+      }
+    }
+  },
+  "queueMonitorNowCalling": "Now calling",
+  "queueMonitorCallMessage": "Your table is ready. Please come to the host desk.",
+  "queueMonitorNobodyCalled": "No one is being called right now",
+  "queueMonitorWaiting": "Waiting",
+  "queueMonitorNobodyWaiting": "No one is waiting",
+  "queueMonitorUpNext": "Up next",
+  "queueMonitorWhileYouWait": "While you wait",
+  "queueMonitorOnHold": "On hold",
+  "queueMonitorEta": "~{minutes} min",
+  "@queueMonitorEta": {
+    "description": "Estimated wait on a monitor card",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "queueMonitorScanToJoin": "Scan to join the queue from your phone",
+  "queueMonitorFooterPrivacy": "Names are shortened for privacy. Updates are also sent on WhatsApp.",
+  "queueMonitorFooterDrink": "Please drink responsibly · 21+ only",
+  "queueMonitorReconnecting": "Reconnecting…",
+  "queueMonitorConnecting": "Connecting to the waiting list…",
+  "queueMonitorUnpaired": "This screen is not paired. Enter the TV device key, then reload.",
+  "queueMonitorSetKey": "Enter device key",
+  "queuePublicJoinAt": "Join the queue at {outlet}",
+  "@queuePublicJoinAt": {
+    "placeholders": {
+      "outlet": {
+        "type": "String"
+      }
+    }
+  },
+  "queuePublicJoinTitle": "Join the queue",
+  "queuePublicWaitHint": "Wait for your party size is about {minutes} min",
+  "@queuePublicWaitHint": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "queuePublicPausedTitle": "The queue is paused, please ask the host",
+  "queuePublicPausedBody": "New guests can still be added at the host desk.",
+  "queuePublicSelfJoinOffTitle": "Joining from your phone is off",
+  "queuePublicSelfJoinOffBody": "Please ask the host to add you to the queue.",
+  "queuePublicNameLabel": "Your name *",
+  "queuePublicPhoneLabel": "WhatsApp number *",
+  "queuePublicPartyLabel": "Party size *",
+  "queuePublicAreaLabel": "Seating preference",
+  "queuePublicAreaAny": "Any",
+  "queuePublicPartySixPlus": "6+",
+  "queuePublicPartyGuests": "{count} guests",
+  "@queuePublicPartyGuests": {
+    "description": "Stepper value for a party of 6 or more",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queuePublicConsent": "I agree to get queue updates on WhatsApp. Required to join the queue.",
+  "queuePublicJoinButton": "Join the queue",
+  "queuePublicFixThings": "{count, plural, =1{Fix 1 thing to join the queue} other{Fix {count} things to join the queue}}",
+  "@queuePublicFixThings": {
+    "description": "Summary above the form when validation fails",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queuePublicErrName": "Enter your name (first name is enough)",
+  "queuePublicErrPhone": "Enter a 10-digit mobile number",
+  "queuePublicErrPhoneCount": "Enter a 10-digit mobile number ({count} digits entered)",
+  "@queuePublicErrPhoneCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queuePublicErrConsent": "WhatsApp consent is needed to send updates",
+  "queuePublicErrParty": "Choose a party size between 1 and 30",
+  "queuePublicErrGeneric": "Something went wrong. Please try again.",
+  "queuePublicErrOffline": "You're offline. Check your connection and try again.",
+  "queuePublicRetry": "Try again",
+  "queuePublicAlreadyIn": "This number is already in the queue today.",
+  "queuePublicViewStatus": "View your status",
+  "queuePublicYourToken": "Your token",
+  "queuePublicPosition": "You are number {position} in line",
+  "@queuePublicPosition": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "queuePublicEtaLabel": "Estimated wait",
+  "queuePublicEta": "about {minutes} min",
+  "@queuePublicEta": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "queuePublicWaitingNote": "We will message you on WhatsApp when your table is ready. This page updates by itself.",
+  "queuePublicOnHold": "Your spot is on hold. Please check with the host.",
+  "queuePublicCalledTitle": "Your table is ready",
+  "queuePublicCalledBody": "Your table is ready. Please come to the host desk.",
+  "queuePublicGrace": "We will hold your table until {time}.",
+  "@queuePublicGrace": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "queuePublicSeatedTitle": "You are seated",
+  "queuePublicSeatedBody": "Enjoy your visit.",
+  "queuePublicCancelledTitle": "You left the queue",
+  "queuePublicCancelledBody": "Your token was cancelled. Ask the host if you would like a new one.",
+  "queuePublicNoShowTitle": "Your token has expired",
+  "queuePublicNoShowBody": "We could not reach you in time. Please ask the host for a new token.",
+  "queuePublicLeave": "Leave queue",
+  "queuePublicLeaveConfirmTitle": "Leave the queue?",
+  "queuePublicLeaveConfirmBody": "You will lose your place in line.",
+  "queuePublicLeaveConfirm": "Leave queue",
+  "queuePublicStay": "Stay in queue",
+  "queuePublicNotFoundTitle": "We couldn't find this token",
+  "queuePublicNotFoundBody": "Check the link, or ask the host.",
+  "queuePublicReconnecting": "Reconnecting…"
 }

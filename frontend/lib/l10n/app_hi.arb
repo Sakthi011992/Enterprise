@@ -128,5 +128,327 @@
   "undo": "Undo",
   "@undo": {
     "x-untranslated": true
+  },
+  "queueMonitorTitle": "{outlet} · Waiting list",
+  "@queueMonitorTitle": {
+    "description": "Waiting-area TV header; outlet is the venue name",
+    "placeholders": {
+      "outlet": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "queueMonitorNowCalling": "Now calling",
+  "@queueMonitorNowCalling": {
+    "x-untranslated": true
+  },
+  "queueMonitorCallMessage": "Your table is ready. Please come to the host desk.",
+  "@queueMonitorCallMessage": {
+    "x-untranslated": true
+  },
+  "queueMonitorNobodyCalled": "No one is being called right now",
+  "@queueMonitorNobodyCalled": {
+    "x-untranslated": true
+  },
+  "queueMonitorWaiting": "Waiting",
+  "@queueMonitorWaiting": {
+    "x-untranslated": true
+  },
+  "queueMonitorNobodyWaiting": "No one is waiting",
+  "@queueMonitorNobodyWaiting": {
+    "x-untranslated": true
+  },
+  "queueMonitorUpNext": "Up next",
+  "@queueMonitorUpNext": {
+    "x-untranslated": true
+  },
+  "queueMonitorWhileYouWait": "While you wait",
+  "@queueMonitorWhileYouWait": {
+    "x-untranslated": true
+  },
+  "queueMonitorOnHold": "On hold",
+  "@queueMonitorOnHold": {
+    "x-untranslated": true
+  },
+  "queueMonitorEta": "~{minutes} min",
+  "@queueMonitorEta": {
+    "description": "Estimated wait on a monitor card",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "queueMonitorScanToJoin": "Scan to join the queue from your phone",
+  "@queueMonitorScanToJoin": {
+    "x-untranslated": true
+  },
+  "queueMonitorFooterPrivacy": "Names are shortened for privacy. Updates are also sent on WhatsApp.",
+  "@queueMonitorFooterPrivacy": {
+    "x-untranslated": true
+  },
+  "queueMonitorFooterDrink": "Please drink responsibly · 21+ only",
+  "@queueMonitorFooterDrink": {
+    "x-untranslated": true
+  },
+  "queueMonitorReconnecting": "Reconnecting…",
+  "@queueMonitorReconnecting": {
+    "x-untranslated": true
+  },
+  "queueMonitorConnecting": "Connecting to the waiting list…",
+  "@queueMonitorConnecting": {
+    "x-untranslated": true
+  },
+  "queueMonitorUnpaired": "This screen is not paired. Enter the TV device key, then reload.",
+  "@queueMonitorUnpaired": {
+    "x-untranslated": true
+  },
+  "queueMonitorSetKey": "Enter device key",
+  "@queueMonitorSetKey": {
+    "x-untranslated": true
+  },
+  "queuePublicJoinAt": "Join the queue at {outlet}",
+  "@queuePublicJoinAt": {
+    "placeholders": {
+      "outlet": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "queuePublicJoinTitle": "Join the queue",
+  "@queuePublicJoinTitle": {
+    "x-untranslated": true
+  },
+  "queuePublicWaitHint": "Wait for your party size is about {minutes} min",
+  "@queuePublicWaitHint": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "queuePublicPausedTitle": "The queue is paused, please ask the host",
+  "@queuePublicPausedTitle": {
+    "x-untranslated": true
+  },
+  "queuePublicPausedBody": "New guests can still be added at the host desk.",
+  "@queuePublicPausedBody": {
+    "x-untranslated": true
+  },
+  "queuePublicSelfJoinOffTitle": "Joining from your phone is off",
+  "@queuePublicSelfJoinOffTitle": {
+    "x-untranslated": true
+  },
+  "queuePublicSelfJoinOffBody": "Please ask the host to add you to the queue.",
+  "@queuePublicSelfJoinOffBody": {
+    "x-untranslated": true
+  },
+  "queuePublicNameLabel": "Your name *",
+  "@queuePublicNameLabel": {
+    "x-untranslated": true
+  },
+  "queuePublicPhoneLabel": "WhatsApp number *",
+  "@queuePublicPhoneLabel": {
+    "x-untranslated": true
+  },
+  "queuePublicPartyLabel": "Party size *",
+  "@queuePublicPartyLabel": {
+    "x-untranslated": true
+  },
+  "queuePublicAreaLabel": "Seating preference",
+  "@queuePublicAreaLabel": {
+    "x-untranslated": true
+  },
+  "queuePublicAreaAny": "Any",
+  "@queuePublicAreaAny": {
+    "x-untranslated": true
+  },
+  "queuePublicPartySixPlus": "6+",
+  "@queuePublicPartySixPlus": {
+    "x-untranslated": true
+  },
+  "queuePublicPartyGuests": "{count} guests",
+  "@queuePublicPartyGuests": {
+    "description": "Stepper value for a party of 6 or more",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "queuePublicConsent": "I agree to get queue updates on WhatsApp. Required to join the queue.",
+  "@queuePublicConsent": {
+    "x-untranslated": true
+  },
+  "queuePublicJoinButton": "Join the queue",
+  "@queuePublicJoinButton": {
+    "x-untranslated": true
+  },
+  "queuePublicFixThings": "{count, plural, =1{Fix 1 thing to join the queue} other{Fix {count} things to join the queue}}",
+  "@queuePublicFixThings": {
+    "description": "Summary above the form when validation fails",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "queuePublicErrName": "Enter your name (first name is enough)",
+  "@queuePublicErrName": {
+    "x-untranslated": true
+  },
+  "queuePublicErrPhone": "Enter a 10-digit mobile number",
+  "@queuePublicErrPhone": {
+    "x-untranslated": true
+  },
+  "queuePublicErrPhoneCount": "Enter a 10-digit mobile number ({count} digits entered)",
+  "@queuePublicErrPhoneCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "queuePublicErrConsent": "WhatsApp consent is needed to send updates",
+  "@queuePublicErrConsent": {
+    "x-untranslated": true
+  },
+  "queuePublicErrParty": "Choose a party size between 1 and 30",
+  "@queuePublicErrParty": {
+    "x-untranslated": true
+  },
+  "queuePublicErrGeneric": "Something went wrong. Please try again.",
+  "@queuePublicErrGeneric": {
+    "x-untranslated": true
+  },
+  "queuePublicErrOffline": "You're offline. Check your connection and try again.",
+  "@queuePublicErrOffline": {
+    "x-untranslated": true
+  },
+  "queuePublicRetry": "Try again",
+  "@queuePublicRetry": {
+    "x-untranslated": true
+  },
+  "queuePublicAlreadyIn": "This number is already in the queue today.",
+  "@queuePublicAlreadyIn": {
+    "x-untranslated": true
+  },
+  "queuePublicViewStatus": "View your status",
+  "@queuePublicViewStatus": {
+    "x-untranslated": true
+  },
+  "queuePublicYourToken": "Your token",
+  "@queuePublicYourToken": {
+    "x-untranslated": true
+  },
+  "queuePublicPosition": "You are number {position} in line",
+  "@queuePublicPosition": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "queuePublicEtaLabel": "Estimated wait",
+  "@queuePublicEtaLabel": {
+    "x-untranslated": true
+  },
+  "queuePublicEta": "about {minutes} min",
+  "@queuePublicEta": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "queuePublicWaitingNote": "We will message you on WhatsApp when your table is ready. This page updates by itself.",
+  "@queuePublicWaitingNote": {
+    "x-untranslated": true
+  },
+  "queuePublicOnHold": "Your spot is on hold. Please check with the host.",
+  "@queuePublicOnHold": {
+    "x-untranslated": true
+  },
+  "queuePublicCalledTitle": "Your table is ready",
+  "@queuePublicCalledTitle": {
+    "x-untranslated": true
+  },
+  "queuePublicCalledBody": "Your table is ready. Please come to the host desk.",
+  "@queuePublicCalledBody": {
+    "x-untranslated": true
+  },
+  "queuePublicGrace": "We will hold your table until {time}.",
+  "@queuePublicGrace": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "queuePublicSeatedTitle": "You are seated",
+  "@queuePublicSeatedTitle": {
+    "x-untranslated": true
+  },
+  "queuePublicSeatedBody": "Enjoy your visit.",
+  "@queuePublicSeatedBody": {
+    "x-untranslated": true
+  },
+  "queuePublicCancelledTitle": "You left the queue",
+  "@queuePublicCancelledTitle": {
+    "x-untranslated": true
+  },
+  "queuePublicCancelledBody": "Your token was cancelled. Ask the host if you would like a new one.",
+  "@queuePublicCancelledBody": {
+    "x-untranslated": true
+  },
+  "queuePublicNoShowTitle": "Your token has expired",
+  "@queuePublicNoShowTitle": {
+    "x-untranslated": true
+  },
+  "queuePublicNoShowBody": "We could not reach you in time. Please ask the host for a new token.",
+  "@queuePublicNoShowBody": {
+    "x-untranslated": true
+  },
+  "queuePublicLeave": "Leave queue",
+  "@queuePublicLeave": {
+    "x-untranslated": true
+  },
+  "queuePublicLeaveConfirmTitle": "Leave the queue?",
+  "@queuePublicLeaveConfirmTitle": {
+    "x-untranslated": true
+  },
+  "queuePublicLeaveConfirmBody": "You will lose your place in line.",
+  "@queuePublicLeaveConfirmBody": {
+    "x-untranslated": true
+  },
+  "queuePublicLeaveConfirm": "Leave queue",
+  "@queuePublicLeaveConfirm": {
+    "x-untranslated": true
+  },
+  "queuePublicStay": "Stay in queue",
+  "@queuePublicStay": {
+    "x-untranslated": true
+  },
+  "queuePublicNotFoundTitle": "We couldn't find this token",
+  "@queuePublicNotFoundTitle": {
+    "x-untranslated": true
+  },
+  "queuePublicNotFoundBody": "Check the link, or ask the host.",
+  "@queuePublicNotFoundBody": {
+    "x-untranslated": true
+  },
+  "queuePublicReconnecting": "Reconnecting…",
+  "@queuePublicReconnecting": {
+    "x-untranslated": true
   }
 }
