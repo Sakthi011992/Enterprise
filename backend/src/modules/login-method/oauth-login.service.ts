@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { LoginMethod, User } from '@prisma/client';
 import { OAuth2Client } from 'google-auth-library';
 import { AuthService } from '../auth/auth.service';
+import { LoginMethodService } from './login-method.service';
 import { OAuthRepository } from './oauth.repository';
 
 @Injectable()
@@ -13,12 +14,14 @@ export class OAuthLoginService {
     private repo: OAuthRepository,
     private auth: AuthService,
     private config: ConfigService,
+    private loginMethods: LoginMethodService,
   ) {
     this.googleClient = new OAuth2Client(config.get('GOOGLE_OAUTH_CLIENT_ID'));
   }
 
   /** Verifies the Google ID token and returns the same session payload as password login (PLAN 4.3). */
   async loginWithGoogleToken(idToken: string) {
+    await this.loginMethods.assertEnabled(LoginMethod.GOOGLE);
     const clientId = this.config.get<string>('GOOGLE_OAUTH_CLIENT_ID');
     let ticket: any;
     try {
