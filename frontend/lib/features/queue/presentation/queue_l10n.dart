@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show DioException;
 import 'package:flutter/widgets.dart';
 
 import '../../../core/auth/api_error.dart';
@@ -14,6 +15,8 @@ extension QueueL10nContext on BuildContext {
 /// Friendly message for an API error (PLAN 2.4 error codes). Unknown codes
 /// fall back to the server's message.
 String queueErrorMessage(AppLocalizations l, Object error) {
+  // Anything that is not an API or network failure is a bug, not an outage.
+  if (error is! ApiError && error is! DioException) return l.queue_err_generic;
   final e = ApiError.from(error);
   if (e.isNetwork) return l.queue_err_network;
   switch (e.code) {

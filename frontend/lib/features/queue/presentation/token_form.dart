@@ -357,7 +357,6 @@ class _QueueTokenFormState extends ConsumerState<QueueTokenForm> {
     final paperButton = AppButton(
       key: const ValueKey('queue-paper'),
       label: l.queue_form_print_paper,
-      icon: Icons.print_outlined,
       onPressed: widget.canEdit && !_busy && _basicsOk ? () => _submit(paper: true) : null,
     );
     final secondary = _editing
@@ -393,11 +392,13 @@ class _QueueTokenFormState extends ConsumerState<QueueTokenForm> {
             decoration: BoxDecoration(
               border: Border(top: BorderSide(color: t.color.border.subtle)),
             ),
-            child: Row(
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: t.spacing.sm + 2,
+              runSpacing: t.spacing.sm,
               children: [
-                if (!_editing) Expanded(child: paperButton) else if (secondary != null) Expanded(child: secondary),
-                SizedBox(width: t.spacing.sm + 2),
-                Expanded(child: createButton),
+                if (!_editing) paperButton else if (secondary != null) secondary,
+                createButton,
               ],
             ),
           ),

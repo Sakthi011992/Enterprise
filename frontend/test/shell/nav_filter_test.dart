@@ -89,9 +89,10 @@ Map<String, PermissionGrant> adminMatrix() => {
     };
 
 void main() {
-  test('Bartender sees exactly the 11 POS, bar and back-office items', () {
+  test('Bartender sees exactly the 12 POS, bar and back-office items', () {
     // Phase 2 showed 6. Phase 3 adds bar tabs, kitchen display, ready to
     // serve, availability and inventory (procurement needs purchaseOrders).
+    // Phase 5 adds the walk-in queue (guests.queue VIEW).
     final items = visibleNavItems(sessionWith(bartenderMatrix()));
     expect(items.map((i) => i.id).toList(), [
       'pos',
@@ -100,13 +101,14 @@ void main() {
       'bar-tabs',
       'kds',
       'ready',
+      'queue',
       'menu',
       'availability',
       'stock-count',
       'inventory',
       'my-shifts',
     ]);
-    expect(items.length, 11);
+    expect(items.length, 12);
   });
 
   test('Bartender does not see day close, procurement or hardware', () {
@@ -142,13 +144,14 @@ void main() {
     ]);
   });
 
-  test('Waiter sees orders, the kitchen display and the ready list, but not stock', () {
+  test('Waiter sees orders, the kitchen display, the ready list and the queue, but not stock', () {
     expect(visibleIds(waiterMatrix()), [
       'pos',
       'orders',
       'floor',
       'kds',
       'ready',
+      'queue',
       'menu',
       'my-shifts',
     ]);
@@ -162,6 +165,18 @@ void main() {
 
   test('no session means no nav items', () {
     expect(visibleNavItems(null), isEmpty);
+  });
+
+  test('walk-in queue: VIEW on guests.queue sees the desk, only admin.settings sees its settings', () {
+    final queue = navItems.firstWhere((i) => i.id == 'queue');
+    expect(queue.route, '/queue');
+    expect(queue.permission, Perm.guestsQueue);
+    expect(queue.min, AccessLevel.view);
+    expect(queue.group, 'Guests & displays');
+    expect(visibleIds(bartenderMatrix()), contains('queue'));
+    expect(visibleIds(bartenderMatrix()), isNot(contains('queue-settings')));
+    expect(visibleIds(chefMatrix()), isNot(contains('queue')));
+    expect(visibleIds(adminMatrix(), role: 'ADMIN'), containsAll(['queue', 'queue-settings']));
   });
 
   test('stock count is a real page now, not a placeholder', () {
@@ -184,6 +199,8 @@ void main() {
     expect(navItemForPath('/procurement/reorder')?.id, 'procurement');
     expect(navItemForPath('/tabs')?.id, 'bar-tabs');
     expect(navItemForPath('/kds')?.id, 'kds');
+    expect(navItemForPath('/queue')?.id, 'queue');
+    expect(navItemForPath('/settings/queue')?.id, 'queue-settings');
     expect(navItemForPath('/service/ready')?.id, 'ready');
     expect(navItemForPath('/posts'), isNull);
   });

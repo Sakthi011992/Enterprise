@@ -107,7 +107,7 @@ class QueueSuggestionBanner extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final table = suggestion.table;
     final e = suggestion.entry;
-    final prefers = e.area == null ? l.queue_match_any_area : l.queue_match_prefers(e.area!.name);
+    final prefers = e.area == null ? l.queue_match_any_area : l.queue_match_prefers(e.area!.name.toLowerCase());
     final detail = [
       l.queue_match_best(e.token),
       e.guestName,
@@ -296,7 +296,7 @@ class QueueTableView extends StatelessWidget {
   final DateTime? now;
 
   /// Below this width the table scrolls sideways instead of squeezing.
-  static const double minWidth = 980;
+  static const double minWidth = 1060;
 
   @override
   Widget build(BuildContext context) {
