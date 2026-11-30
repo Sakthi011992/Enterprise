@@ -471,8 +471,11 @@ class _ReservationPanelState extends ConsumerState<ReservationPanel> {
           ),
         ],
         SizedBox(height: t.spacing.md),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
+        Wrap(
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: t.spacing.sm,
+          runSpacing: t.spacing.sm,
           children: [
             if (widget.onClose != null)
               AppButton(
@@ -481,7 +484,6 @@ class _ReservationPanelState extends ConsumerState<ReservationPanel> {
                 variant: AppButtonVariant.ghost,
                 onPressed: _busy ? null : widget.onClose,
               ),
-            SizedBox(width: t.spacing.sm),
             AppButton(
               key: const ValueKey('res-form-save'),
               label: e == null ? l.res_form_create : l.res_form_save,
