@@ -290,7 +290,14 @@ export class OrdersRepository {
       ? { id: barTab.id, number: barTab.number, tabLimit: barTab.tabLimit, warnAtPercent: barTab.warnAtPercent }
       : null;
 
-    return { routing, table, waiter, userNames, tab };
+    // Phase 6 R-B: the customer attached to the order, for the POS chip.
+    let customer: ViewContext['customer'] = null;
+    if (b.order.customerId) {
+      const c = await tx.customer.findUnique({ where: { id: b.order.customerId } });
+      if (c) customer = { id: c.id, name: c.name, tier: c.tierKey, pointsBalance: c.pointsBalance };
+    }
+
+    return { routing, table, waiter, userNames, tab, customer };
   }
 
   /** productId -> station and ticket kind from the product's category. Missing products get the kitchen default. */
