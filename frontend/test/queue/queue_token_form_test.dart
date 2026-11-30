@@ -153,6 +153,8 @@ void main() {
     await pumpForm(tester, repo);
     await tester.enterText(field('queue-name'), 'Priya');
     await tester.enterText(field('queue-phone'), '9876543210');
+    await tester.pump(); // rebuild so Create is enabled before it is tapped
+    expect(createEnabled(tester), isTrue);
     repo.failNext = StateError('boom');
     await tapKey(tester, 'queue-create');
     expect(find.byKey(const ValueKey('queue-server-error')), findsOneWidget);
