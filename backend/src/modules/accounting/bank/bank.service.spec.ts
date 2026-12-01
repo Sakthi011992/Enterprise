@@ -120,6 +120,9 @@ function build() {
     }),
     reverse: jest.fn(async (_tx: unknown, entryId: string) => {
       reversed.push(entryId);
+      // Like LedgerService.reverse: the original's sourceId is retagged so the (source, sourceId) key is free again.
+      const orig = entries.get(entryId) as { sourceId?: string | null } | undefined;
+      if (orig) orig.sourceId = `${orig.sourceId ?? entryId}~reversed~1`;
       seed({ id: `rev-${entryId}`, date: '2026-11-25', narration: 'reversal', source: 'MANUAL', reversalOfId: entryId, lines: [{ account: 'a-bank', debit: 1 }, { account: 'a-ap', credit: 1 }] });
       return { id: `rev-${entryId}` };
     }),
@@ -417,7 +420,7 @@ describe('BankService.unmatch and ignore', () => {
 
     expect(res.status).toBe('UNMATCHED');
     expect(h.ledger.reverse).toHaveBeenCalledWith(expect.anything(), 'je1', expect.any(String));
-    expect(h.entries.get('je1')?.sourceId).toContain('#unmatched-');
+    expect(h.entries.get('je1')?.sourceId).toContain('~reversed~');
     expect(h.jls.filter((l) => l.bankLineId === pos.id)).toHaveLength(0);
 
     // The clearing line is open again, so a manual match posts a fresh BANK_MATCH.

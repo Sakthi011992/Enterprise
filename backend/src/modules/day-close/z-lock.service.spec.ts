@@ -265,7 +265,7 @@ describe('ZLockService.unlock', () => {
     { id: 'j3', source: 'WASTAGE', sourceId: 'dc1', reversalOfId: null },
   ];
 
-  it('clears the lock, reverses the day journals, frees their keys and audits', async () => {
+  it('clears the lock, reverses the day journals and audits', async () => {
     const { svc, repo, ledger, audit } = build({ existing: { ...locked }, entries });
 
     const res = await svc.unlock(auth, 'dc1', { reason: 'Refund posted on wrong date', managerPin: '1234' });
@@ -273,7 +273,6 @@ describe('ZLockService.unlock', () => {
     expect(repo.updateDayClose).toHaveBeenCalledWith(expect.anything(), 'dc1', { lockedAt: null, lockedById: null, journalId: null });
     expect(ledger.reverse).toHaveBeenCalledTimes(3);
     expect(ledger.reverse).toHaveBeenCalledWith(expect.anything(), 'j1', expect.stringContaining('Refund posted on wrong date'));
-    expect(repo.retagJournalSourceId).toHaveBeenCalledTimes(3);
     expect(res).toMatchObject({ status: 'OPEN', reversedJournalIds: ['j1', 'j2', 'j3'] });
     expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ action: 'day_close.unlock', metadata: expect.objectContaining({ reason: 'Refund posted on wrong date' }) }));
     // The lock is cleared before the reversals: the ledger refuses entries on a locked day.
