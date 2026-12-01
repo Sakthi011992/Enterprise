@@ -26,6 +26,8 @@ import { queueToken } from '../src/modules/queue/queue-math';
 import { DEFAULT_CRM_CONFIG } from '../src/modules/crm-config/crm-config.types';
 import { DEFAULT_RESERVATION_CONFIG } from '../src/modules/reservation-config/reservation-config.types';
 import { zonedInstant } from '../src/modules/reservations/reservation-math';
+import { AccountingConfigRepository } from '../src/modules/accounting-config/accounting-config.repository';
+import { AccountingSetupService } from '../src/modules/accounting-config/accounting-setup.service';
 import { DEFAULT_GUEST_CONFIG, DEFAULT_STATIC_OTP } from '../src/modules/guest-config/guest-config.types';
 
 // Plain client, no tenant extension: every write below passes tenantId explicitly.
@@ -876,6 +878,76 @@ async function seedCrmDemo(tenantId: string, outletId: string): Promise<void> {
   }
 }
 
+/**
+ * Accounting demo (docs/phase-7/PLAN.md 3, A-A), idempotent: the chart and config come from ensureChart (adds only
+ * what is missing); Sunrise Traders is created with 15-day terms when absent (an existing vendor is left alone);
+ * Hotel Grand and the three board expenses are created only when absent. The expenses post no journals here: the
+ * ledger posts expenses when they are created through the API (A-B / A-C), so these demo rows are not in the books.
+ */
+async function seedAccountingDemo(tenantId: string, outletId: string, adminId: string): Promise<void> {
+  // The plain client has no tenant extension; the repository only needs the Prisma delegates.
+  await new AccountingSetupService(new AccountingConfigRepository(prisma as any)).ensureChart(tenantId);
+
+  await prisma.vendor.upsert({
+    where: { tenantId_name: { tenantId, name: 'Sunrise Traders' } },
+    update: {},
+    create: { tenantId, name: 'Sunrise Traders', paymentTermsDays: 15 },
+  });
+
+  // House-account customer (limit 50,000). Created once; later edits to the account are never overwritten.
+  const hotelPhone = '+919876500160';
+  const hotelHash = createHash('sha256').update(hotelPhone).digest('hex');
+  const hotel = await prisma.customer.findUnique({
+    where: { tenantId_phoneHash: { tenantId, phoneHash: hotelHash } },
+    select: { id: true },
+  });
+  if (!hotel) {
+    await prisma.customer.create({
+      data: {
+        tenantId,
+        name: 'Hotel Grand (corporate)',
+        phoneE164: hotelPhone,
+        phoneHash: hotelHash,
+        notes: 'Corporate house account; invoiced monthly',
+        source: 'STAFF',
+        houseAccountEnabled: true,
+        creditLimit: new Prisma.Decimal('50000.00'),
+        houseBalance: new Prisma.Decimal(0),
+      },
+    });
+  }
+
+  // The three rows of the board's "Expenses this week" list (Accounting.dc.html).
+  const baseUrl = (process.env.PUBLIC_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+  const expenses: { date: string; category: string; paidTo: string; amount: string; paidFrom: string; receiptUrl: string | null }[] = [
+    { date: '2026-11-20', category: 'petty_cash', paidTo: 'Ice supplier', amount: '1800.00', paidFrom: 'CASH_DRAWER', receiptUrl: `${baseUrl}/uploads/receipts/demo-ice-supplier.jpg` },
+    { date: '2026-11-19', category: 'repairs', paidTo: 'Beer line cleaning', amount: '4500.00', paidFrom: 'BANK', receiptUrl: `${baseUrl}/uploads/receipts/demo-beer-line-cleaning.jpg` },
+    { date: '2026-11-18', category: 'utilities', paidTo: 'Electricity board', amount: '62400.00', paidFrom: 'BANK', receiptUrl: null },
+  ];
+  for (const e of expenses) {
+    const date = toDateOnly(e.date);
+    const exists = await prisma.expense.findFirst({
+      where: { tenantId, outletId, date, category: e.category, paidTo: e.paidTo, deletedAt: null },
+      select: { id: true },
+    });
+    if (exists) continue;
+    await prisma.expense.create({
+      data: {
+        tenantId,
+        outletId,
+        date,
+        category: e.category,
+        paidTo: e.paidTo,
+        amount: new Prisma.Decimal(e.amount),
+        gstAmount: new Prisma.Decimal(0),
+        paidFrom: e.paidFrom,
+        receiptUrl: e.receiptUrl,
+        createdById: adminId,
+      },
+    });
+  }
+}
+
 async function main() {
   // Roles (legacy, kept until Phase 2)
   const adminRole = await prisma.role.upsert({
@@ -1019,6 +1091,8 @@ async function main() {
     { username: 'waiter1', displayName: 'Waiter 1', persona: 'waiter', password: 'Waiter@123', pin: '6284' },
     { username: 'chef1', displayName: 'Chef 1', persona: 'chef', password: 'Chef@123', pin: '7395' },
     { username: 'storekeeper1', displayName: 'Storekeeper 1', persona: 'storekeeper', password: 'Storekeeper@123', pin: '8462' },
+    // Phase 7: the accountant of the exit test (password login; the PIN is for approvals / quick unlock).
+    { username: 'riya', displayName: 'Riya', persona: 'accountant', password: 'Accountant@123', pin: '9051' },
     { username: 'kiosk1', displayName: 'Kiosk display', persona: 'kiosk', password: 'Kiosk@123', pin: null },
   ];
   for (const d of DEMO_USERS) {
@@ -1060,6 +1134,9 @@ async function main() {
 
   // Phase 6 CRM and reservations demo (docs/phase-6/PLAN.md 3, R-A)
   await seedCrmDemo(tenantId, outlet.id);
+
+  // Phase 7 accounting demo (docs/phase-7/PLAN.md 3, A-A)
+  await seedAccountingDemo(tenantId, outlet.id, admin.id);
 
   // Global tax
   const taxPct = new Prisma.Decimal(process.env.SEED_GLOBAL_TAX || '18');
@@ -1165,7 +1242,7 @@ async function main() {
   // Phase 4 guest QR ordering (docs/phase-4/PLAN.md 2.1, 2.2)
   await seedGuestOrdering(userRole.id);
 
-  console.log(`Seed complete. Admin login: ${username} / ${password}. Demo: bartender1 / Bartender@123, PIN 2580; manager1, cashier1, captain1, waiter1, chef1, storekeeper1, kiosk1 (password <Persona>@123). Guest static OTP: ${DEFAULT_STATIC_OTP}.`);
+  console.log(`Seed complete. Admin login: ${username} / ${password}. Demo: bartender1 / Bartender@123, PIN 2580; manager1, cashier1, captain1, waiter1, chef1, storekeeper1, riya (accountant), kiosk1 (password <Persona>@123). Guest static OTP: ${DEFAULT_STATIC_OTP}.`);
 }
 
 main()
