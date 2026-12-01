@@ -17,6 +17,7 @@ import { OrderPricingService } from '../orders/order-pricing.service';
 import { D, money, PAYABLE_STATUSES, ZERO } from '../orders/order-pricing';
 import { CrmHooks } from '../crm/crm-hooks'; // Phase 6 R-B
 import { ReservationHooks } from '../reservations/reservation-hooks'; // Phase 6 R-C
+import { AccountingHooks } from '../accounting/accounting-hooks'; // Phase 7 A-C (A-B owns the file)
 import { RESERVATION_DEPOSIT_REFERENCE, TAB_DEPOSIT_REFERENCE } from './payment-references';
 import { buildShares, SplitShare } from './split';
 import { CreatePaymentDto, PayOrderDto, PaymentLineDto, RefundDto, SplitQueryDto } from './dto/payment.dto';
@@ -55,6 +56,9 @@ export class PaymentsService {
     @Optional() private crmHooks?: CrmHooks,
     // Phase 6 R-C: reservation deposit validation and auto-complete. Absent: deposit lines are refused.
     @Optional() private reservationHooks?: ReservationHooks,
+    // Phase 7 A-C: HOUSE_ACCOUNT lines call `accountingHooks.onHouseCharge` (A-B delegates to the receivables
+    // module's HouseAccountPoster). Absent: house account lines are refused. A-B adds assertOpen calls via the same hooks.
+    @Optional() private accountingHooks?: AccountingHooks,
   ) {}
 
   // ===========================================================================
@@ -115,8 +119,8 @@ export class PaymentsService {
 
     const tip = D(dto.tipAmount ?? 0);
     const cashIndex = dto.payments.findIndex((p) => p.method === PaymentMethod.CASH);
-    // Phase 6 R-B: a points line never carries the tip.
-    const firstMoneyIndex = dto.payments.findIndex((p) => p.method !== PaymentMethod.LOYALTY);
+    // Phase 6 R-B: a points line never carries the tip. Phase 7 A-C: nor does a house account line (tips are paid now).
+    const firstMoneyIndex = dto.payments.findIndex((p) => p.method !== PaymentMethod.LOYALTY && p.method !== PaymentMethod.HOUSE_ACCOUNT);
     const tipIndex = cashIndex >= 0 ? cashIndex : Math.max(firstMoneyIndex, 0);
     // Phase 6 R-B: at most one LOYALTY line, and it must say how many points it pays with.
     const loyaltyLines = dto.payments.filter((p) => p.method === PaymentMethod.LOYALTY);
@@ -163,6 +167,24 @@ export class PaymentsService {
       }
     }
 
+    // Phase 7 A-C: HOUSE_ACCOUNT lines (charge to the order's customer). At most one per call; the cashier needs
+    // accounting.receivables LIMITED (charge only). The credit limit is taken in the create loop below
+    // (`onHouseCharge`, a guarded update), in this same transaction.
+    const houseLines = dto.payments.filter((p) => p.method === PaymentMethod.HOUSE_ACCOUNT);
+    if (houseLines.length > 0) {
+      if (houseLines.length > 1) throw apiError(400, 'HOUSE_SINGLE_LINE', 'Use a single house account line per payment');
+      if (!this.permissions.check(auth, 'accounting.receivables', 'LIMITED')) {
+        throw apiError(403, 'PERMISSION_DENIED', 'You do not have permission to charge a house account', {
+          permission: 'accounting.receivables',
+          required: 'LIMITED',
+        });
+      }
+      if (!b.order.customerId) {
+        throw apiError(400, 'HOUSE_NO_CUSTOMER', 'Attach a customer with a house account to this order first');
+      }
+      if (!this.accountingHooks) throw apiError(409, 'HOUSE_ACCOUNT_UNAVAILABLE', 'House accounts are not available');
+    }
+
     // Phase 6 R-C: a line with RESERVATION_DEPOSIT_REFERENCE must match a PAID deposit of the booking seated on
     // this order's table; it is marked APPLIED here, in the same transaction as the payment.
     for (const r of rows) {
@@ -199,6 +221,10 @@ export class PaymentsService {
           amountDue: dueNow.toNumber(),
           createdById: auth.userId,
         });
+      }
+      // Phase 7 A-C: charge the customer's house account (guarded against the credit limit; HOUSE_LIMIT_EXCEEDED 409).
+      if (r.line.method === PaymentMethod.HOUSE_ACCOUNT) {
+        await this.accountingHooks!.onHouseCharge(tx, { orderId, paymentId: payment.id, customerId: b.order.customerId!, amount: r.amount });
       }
     }
 
