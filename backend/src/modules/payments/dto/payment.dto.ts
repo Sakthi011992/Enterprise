@@ -66,6 +66,14 @@ export class PaymentLineDto {
   @IsInt()
   @Min(1)
   seat?: number;
+
+  // Phase 6 R-B: loyalty points paid by a LOYALTY line (amount must equal points x point value).
+  @ApiPropertyOptional({ description: 'Loyalty points redeemed (LOYALTY lines only)', minimum: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  points?: number;
 }
 
 export class PayOrderDto {

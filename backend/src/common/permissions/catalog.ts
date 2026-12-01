@@ -28,6 +28,9 @@ export type PermissionKey =
   | 'guests.queue'
   | 'displays.control'
   | 'guests.orders.confirm'
+  | 'crm.customers'
+  | 'crm.loyalty'
+  | 'reservations'
   | 'reports.view'
   | 'admin.users'
   | 'admin.settings'
@@ -55,10 +58,13 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   { key: 'guests.queue', group: 'Guests & displays', label: 'Walk-in queue', limitUnit: null, sortOrder: 11 },
   { key: 'displays.control', group: 'Guests & displays', label: 'Display Control Center', limitUnit: null, sortOrder: 12 },
   { key: 'guests.orders.confirm', group: 'Guests & displays', label: 'Confirm guest QR orders', limitUnit: null, sortOrder: 13 },
-  { key: 'reports.view', group: 'Reports', label: 'Reports & day close', limitUnit: null, sortOrder: 14 },
-  { key: 'admin.users', group: 'Admin', label: 'Users, personas & permissions', limitUnit: null, sortOrder: 15 },
-  { key: 'admin.settings', group: 'Admin', label: 'Outlets, tax, devices & settings', limitUnit: null, sortOrder: 16 },
-  { key: 'admin.themes', group: 'Admin', label: 'Themes & branding', limitUnit: null, sortOrder: 17 },
+  { key: 'crm.customers', group: 'Guests & displays', label: 'Customers & loyalty', limitUnit: null, sortOrder: 14 },
+  { key: 'crm.loyalty', group: 'Guests & displays', label: 'Adjust points & loyalty rules', limitUnit: null, sortOrder: 15 },
+  { key: 'reservations', group: 'Guests & displays', label: 'Reservations', limitUnit: null, sortOrder: 16 },
+  { key: 'reports.view', group: 'Reports', label: 'Reports & day close', limitUnit: null, sortOrder: 17 },
+  { key: 'admin.users', group: 'Admin', label: 'Users, personas & permissions', limitUnit: null, sortOrder: 18 },
+  { key: 'admin.settings', group: 'Admin', label: 'Outlets, tax, devices & settings', limitUnit: null, sortOrder: 19 },
+  { key: 'admin.themes', group: 'Admin', label: 'Themes & branding', limitUnit: null, sortOrder: 20 },
 ];
 
 export type LoginMethodName = 'PASSWORD' | 'PIN';
@@ -104,6 +110,9 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'admin.users': { level: 'EDIT' },
       'admin.settings': { level: 'EDIT' },
       'admin.themes': { level: 'EDIT' },
+      'crm.customers': { level: 'EDIT' },
+      'crm.loyalty': { level: 'EDIT' },
+      'reservations': { level: 'EDIT' },
     },
   },
   {
@@ -129,6 +138,9 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'reports.view': { level: 'EDIT' },
       'admin.settings': { level: 'VIEW' },
       'admin.themes': { level: 'VIEW' },
+      'crm.customers': { level: 'EDIT' },
+      'crm.loyalty': { level: 'EDIT' },
+      'reservations': { level: 'EDIT' },
     },
   },
   {
@@ -148,6 +160,9 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'guests.queue': { level: 'EDIT' },
       'guests.orders.confirm': { level: 'VIEW' },
       'reports.view': { level: 'LIMITED' },
+      'crm.customers': { level: 'EDIT' },
+      'crm.loyalty': { level: 'VIEW' },
+      'reservations': { level: 'EDIT' },
     },
   },
   {
@@ -167,6 +182,9 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'menu.mark86': { level: 'EDIT' },
       'guests.queue': { level: 'EDIT' },
       'guests.orders.confirm': { level: 'EDIT' },
+      'crm.customers': { level: 'EDIT' },
+      'crm.loyalty': { level: 'VIEW' },
+      'reservations': { level: 'EDIT' },
     },
   },
   {
@@ -182,6 +200,8 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'menu.edit': { level: 'VIEW' },
       'guests.queue': { level: 'VIEW' },
       'guests.orders.confirm': { level: 'EDIT' },
+      'crm.customers': { level: 'VIEW' },
+      'reservations': { level: 'VIEW' },
     },
   },
   {
@@ -201,6 +221,8 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'menu.mark86': { level: 'EDIT' },
       'stock.count': { level: 'EDIT' },
       'guests.queue': { level: 'VIEW' },
+      'crm.customers': { level: 'VIEW' },
+      'reservations': { level: 'VIEW' },
     },
   },
   {

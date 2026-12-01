@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { Prisma, QueueEntry, QueueMessageKind, QueueStatus } from '@prisma/client';
 import { createHash, randomBytes } from 'crypto';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
@@ -7,6 +7,7 @@ import { businessDateFor, toDateOnly } from '../../common/pricing/business-date'
 import { OrdersRepository } from '../orders/orders.repository';
 import { PrintService } from '../printing/print.service';
 import { RealtimeService } from '../realtime/realtime.service';
+import { ReservationHooks } from '../reservations/reservation-hooks';
 import { outletEvent, RealtimeEvent } from '../realtime/realtime.types';
 import { QueueConfigService } from '../queue-config/queue-config.service';
 import { QueueConfigValue } from '../queue-config/queue-config.types';
@@ -20,6 +21,7 @@ import {
   SeatQueueEntryDto,
   UpdateQueueEntryDto,
 } from './dto/queue.dto';
+import { CrmHooks } from '../crm/crm-hooks'; // Phase 6 R-B
 import { QueueHooks } from './queue-hooks';
 import { matchTable, nextSeqFrom, normalisePhone, partyGroup, queueToken } from './queue-math';
 import { computeFlow, Flow, quoteFor, Seating, SEATINGS_WINDOW_MS, toEntryView, waitedMinutes } from './queue-view';
@@ -78,6 +80,10 @@ export class QueueService implements OnModuleInit {
     private print: PrintService,
     private realtime: RealtimeService,
     private hooks: QueueHooks,
+    // Phase 6 R-B: links a customer profile to a queue entry's phone (optional, no CrmModule import).
+    @Optional() private crm?: CrmHooks,
+    // Phase 6 R-C: tables booked within `protectForWalkInMinutes` are not offered to walk-ins. No change when absent.
+    @Optional() private reservationHooks?: ReservationHooks,
   ) {}
 
   onModuleInit(): void {
@@ -140,7 +146,9 @@ export class QueueService implements OnModuleInit {
     const snap = await this.snapshot(auth.outletId, date, cfg, now);
     const waiting = snap.active.filter((e) => e.status === 'WAITING');
     if (!waiting.length) return { data: [] };
-    const tables = await this.repo.freeTables(auth.outletId);
+    // Phase 6 R-C: skip tables a booking is about to need.
+    const protectedIds = (await this.reservationHooks?.protectedTableIds(auth.outletId, now)) ?? new Set<string>();
+    const tables = (await this.repo.freeTables(auth.outletId)).filter((t) => !protectedIds.has(t.id));
     const picks: { table: (typeof tables)[number]; entry: QueueEntry }[] = [];
     for (const table of tables) {
       const id = matchTable({ seats: table.seats, areaId: table.areaId }, waiting, cfg.minFillRatio);
@@ -235,6 +243,10 @@ export class QueueService implements OnModuleInit {
         createdById: ctx.createdById,
       });
       await this.notify(tx, entry, 'TOKEN_CREATED', this.vars(entry, outlet?.name ?? '', cfg, quote));
+      // Phase 6 R-B: a guest with a stored phone becomes (or is linked to) a customer profile, consent off.
+      if (entry.phoneE164) {
+        await this.crm?.findOrCreateByPhone(tx, { tenantId: ctx.tenantId, name: entry.guestName, phoneE164: entry.phoneE164, source: 'QUEUE' });
+      }
       return { entry, ...quote };
     };
 
@@ -474,6 +486,8 @@ export class QueueService implements OnModuleInit {
     if (!table || table.status !== 'FREE' || table.mergedIntoId) return;
     const cfg = await this.config.get(table.outletId);
     if (!cfg.enabled) return;
+    // Phase 6 R-C: a table protected for a booking is not suggested to a walk-in.
+    if ((await this.reservationHooks?.protectedTableIds(table.outletId, new Date()))?.has(tableId)) return;
     const date = await this.businessDateOf(table.outletId, new Date());
     const waiting = (await this.repo.activeEntries(table.outletId, date)).filter((e) => e.status === 'WAITING');
     const entryId = matchTable({ seats: table.seats, areaId: table.areaId }, waiting, cfg.minFillRatio);

@@ -7,6 +7,10 @@ import '../../../core/auth/permission_keys.dart';
 import '../../../core/auth/permissions.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/ui/ui.dart';
+import '../../crm/data/crm_providers.dart';
+import '../../crm/domain/pay_extras.dart';
+import '../../crm/presentation/crm_l10n.dart';
+import '../../crm/presentation/pay_crm_extras.dart';
 import '../data/pos_models.dart';
 import '../data/pos_repository.dart';
 import 'dialogs/dialog_frame.dart';
@@ -50,6 +54,12 @@ class _PayScreenState extends ConsumerState<PayScreen> {
   final _upiRef = TextEditingController();
   bool _useCard = false;
 
+  // Phase 6 (R-D): points redeemed and a reservation deposit, taken off the
+  // share before the cash, UPI and card tenders.
+  bool _loyaltyOn = false;
+  final _pointsText = TextEditingController();
+  bool _depositOn = false;
+
   bool _paying = false;
   String? _payError;
 
@@ -66,6 +76,7 @@ class _PayScreenState extends ConsumerState<PayScreen> {
     _customTip.dispose();
     _upiAmount.dispose();
     _upiRef.dispose();
+    _pointsText.dispose();
     super.dispose();
   }
 
@@ -150,11 +161,30 @@ class _PayScreenState extends ConsumerState<PayScreen> {
     _upiRef.clear();
     _tipChoice = 'none';
     _customTip.clear();
+    _loyaltyOn = false;
+    _depositOn = false;
+    _pointsText.clear();
+  }
+
+  /// Points and deposit the toggles resolve to for the selected share.
+  PayExtras get _extras {
+    final share = _share;
+    return resolvePayExtras(
+      due: share?.dueValue.toDouble() ?? 0,
+      loyalty: ref.read(orderLoyaltyProvider(widget.orderId)).valueOrNull,
+      loyaltyOn: _loyaltyOn,
+      pointsText: _pointsText.text,
+      deposit: ref.read(reservationDepositProvider(widget.orderId)).valueOrNull,
+      depositOn: _depositOn,
+    );
   }
 
   TenderPlan get _plan {
     final share = _share;
+    final extras = _extras;
     return planTender(
+      loyalty: extras.loyaltyAmount,
+      deposit: extras.depositAmount,
       due: share?.dueValue.toDouble() ?? 0,
       tipChoice: _tipChoice,
       customTip: parseRupeeInput(_customTip.text),
@@ -198,7 +228,22 @@ class _PayScreenState extends ConsumerState<PayScreen> {
       setState(() => _payError = 'Still to pay: ${formatRupees(plan.remaining, alwaysPaise: true)}.');
       return;
     }
+    final extras = _extras;
     final payments = <PaymentInput>[
+      if (plan.loyaltyApplied > 0)
+        PaymentInput(
+          method: PaymentMethods.loyalty,
+          amount: wireMoney(plan.loyaltyApplied),
+          points: extras.points,
+          seat: share.seat,
+        ),
+      if (plan.depositApplied > 0)
+        PaymentInput(
+          method: extras.depositMethod,
+          amount: wireMoney(plan.depositApplied),
+          reference: PaymentMethods.reservationDepositReference,
+          seat: share.seat,
+        ),
       if (plan.cashApplied > 0)
         PaymentInput(
           method: PaymentMethods.cash,
@@ -233,6 +278,8 @@ class _PayScreenState extends ConsumerState<PayScreen> {
           );
       if (!mounted) return;
       ref.read(posOrderProvider(widget.orderId).notifier).replaceOrder(result.order);
+      ref.invalidate(orderLoyaltyProvider(widget.orderId));
+      ref.invalidate(reservationDepositProvider(widget.orderId));
       setState(() {
         _paying = false;
         _resetTenders();
@@ -253,7 +300,7 @@ class _PayScreenState extends ConsumerState<PayScreen> {
         _paying = false;
         _payError = err.code == 'PAYMENT_EXCEEDS_DUE'
             ? 'That is more than is due. Check the amounts.'
-            : err.message;
+            : (crmCodeMessage(context.crmL10n, err.code) ?? err.message);
       });
     }
   }
@@ -261,6 +308,14 @@ class _PayScreenState extends ConsumerState<PayScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(posOrderProvider(widget.orderId));
+    // The first-frame share load finds no order when this screen is opened
+    // directly (deep link, slow network); load the shares once it arrives.
+    ref.listen<PosOrderState>(posOrderProvider(widget.orderId), (prev, next) {
+      if (prev?.order == null && next.order != null && _shares.isEmpty) _loadShares();
+    });
+    // Phase 6: keep the loyalty and deposit lookups alive while the screen is open.
+    ref.watch(orderLoyaltyProvider(widget.orderId));
+    ref.watch(reservationDepositProvider(widget.orderId));
     final order = state.order;
     final canPay = can(ref, Perm.salesPaymentsTake, AccessLevel.edit);
     return DensityScope(
@@ -332,7 +387,7 @@ class _PayScreenState extends ConsumerState<PayScreen> {
             _payError = null;
           }),
           onExact: () => setState(() {
-            final total = _plan.due + _plan.tip;
+            final total = _plan.due - _plan.loyaltyApplied - _plan.depositApplied + _plan.tip;
             _cash = total == total.roundToDouble()
                 ? total.toStringAsFixed(0)
                 : total.toStringAsFixed(2);
@@ -343,6 +398,25 @@ class _PayScreenState extends ConsumerState<PayScreen> {
           onTip: (choice) => setState(() => _tipChoice = choice),
           onChanged: () => setState(() => _payError = null),
           onComplete: _complete,
+          crmExtras: PayCrmExtras(
+            due: _share?.dueValue.toDouble() ?? 0,
+            loyalty: ref.read(orderLoyaltyProvider(widget.orderId)).valueOrNull,
+            deposit: ref.read(reservationDepositProvider(widget.orderId)).valueOrNull,
+            loyaltyOn: _loyaltyOn,
+            pointsController: _pointsText,
+            depositOn: _depositOn,
+            extras: _extras,
+            onLoyalty: () => setState(() {
+              _loyaltyOn = !_loyaltyOn;
+              _pointsText.clear();
+              _payError = null;
+            }),
+            onDeposit: () => setState(() {
+              _depositOn = !_depositOn;
+              _payError = null;
+            }),
+            onPointsChanged: () => setState(() => _payError = null),
+          ),
         );
         if (wide) {
           return Row(
@@ -616,7 +690,11 @@ class _TenderPane extends StatelessWidget {
     required this.onTip,
     required this.onChanged,
     required this.onComplete,
+    this.crmExtras,
   });
+
+  /// Phase 6: Redeem points and Reservation deposit chips.
+  final Widget? crmExtras;
 
   final OrderView order;
   final SplitShare? share;
@@ -710,6 +788,7 @@ class _TenderPane extends StatelessWidget {
           ),
         ],
         SizedBox(height: t.spacing.lg),
+        if (crmExtras != null) crmExtras!,
         Text('Payments', style: TextStyle(color: t.color.content.secondary)),
         SizedBox(height: t.spacing.xs),
         _TenderRow(

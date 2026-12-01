@@ -13,6 +13,9 @@ abstract class Perm {
   static const stockPurchaseOrders = 'stock.purchaseOrders';
   static const guestsQueue = 'guests.queue';
   static const guestsOrdersConfirm = 'guests.orders.confirm';
+  static const crmCustomers = 'crm.customers';
+  static const crmLoyalty = 'crm.loyalty';
+  static const reservations = 'reservations';
   static const displaysControl = 'displays.control';
   static const reportsView = 'reports.view';
   static const adminUsers = 'admin.users';

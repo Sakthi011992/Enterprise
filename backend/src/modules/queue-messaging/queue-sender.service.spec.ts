@@ -115,6 +115,46 @@ describe('QueueSenderService', () => {
     expect(s.repo.markSent).toHaveBeenCalled();
   });
 
+  describe('booking messages (Phase 6)', () => {
+    const resRow: any = {
+      id: 'res1', tenantId: 't1', outletId: 'o1', guestName: 'Arjun N', partySize: 6, startAt: new Date('2026-12-05T16:00:00Z'),
+      publicToken: 'pubres', depositStatus: 'PAID', depositAmount: 1500,
+    };
+    const withReservation = (rows: any[], opts: any = {}) => {
+      const s = setup(rows, opts);
+      s.repo.findReservation = jest.fn(async () => resRow);
+      s.repo.outletTimezone = jest.fn(async () => 'Asia/Kolkata');
+      return s;
+    };
+
+    it('rebuilds the booking variables from the booking row at send time', async () => {
+      const s = withReservation([row({ entryId: null, reservationId: 'res1', kind: 'RES_CONFIRMED' })]);
+      await s.svc.runOnce(now);
+      expect(s.repo.findEntry).not.toHaveBeenCalled();
+      expect(s.repo.findReservation).toHaveBeenCalledWith('res1');
+      expect(s.wa.send.mock.calls[0][2]).toEqual({
+        kind: 'RES_CONFIRMED',
+        locale: 'en',
+        vars: expect.objectContaining({ name: 'Arjun N', party: '6', outlet: 'P&B', time: '21:30', deposit: '\u20B91,500', statusUrl: expect.stringContaining('/book/s/pubres') }),
+      });
+      expect(s.repo.markSent).toHaveBeenCalledWith('m1', 'wamid.1');
+    });
+
+    it('falls back to an SMS copy that keeps the reservationId after the last WhatsApp failure', async () => {
+      const s = withReservation([row({ entryId: null, reservationId: 'res1', kind: 'RES_REMINDER', attempts: 2 })], { smsFallback: true });
+      s.wa.send.mockRejectedValue(new Error('boom'));
+      await s.svc.runOnce(now);
+      expect(s.repo.createMessage).toHaveBeenCalledWith(undefined, expect.objectContaining({ channel: 'SMS', entryId: null, reservationId: 'res1', kind: 'RES_REMINDER' }));
+    });
+
+    it('a booking message whose booking vanished is still sent with the stored body (no vars)', async () => {
+      const s = withReservation([row({ entryId: null, reservationId: 'gone', kind: 'RES_CANCELLED' })]);
+      s.repo.findReservation = jest.fn(async () => null);
+      await s.svc.runOnce(now);
+      expect(s.wa.send).toHaveBeenCalledWith('+919876543210', 'hello', { kind: 'RES_CANCELLED', locale: 'en', vars: {} });
+    });
+  });
+
   it('is off under NODE_ENV=test', () => {
     const s = setup([]);
     s.svc.onModuleInit();

@@ -19,6 +19,8 @@ export interface ViewContext {
   userNames: Map<string, string>;
   /** The bar tab on this order, when it has one. */
   tab?: { id: string; number: string; tabLimit: Prisma.Decimal; warnAtPercent: number } | null;
+  /** Phase 6 R-B: the customer attached to the order (`tier` is the tier key). */
+  customer?: { id: string; name: string; tier: string; pointsBalance: number } | null;
 }
 
 /** Payments that count towards the bill: positive, not refunded, plus negative refund rows. */
@@ -121,6 +123,7 @@ export function toOrderView(b: OrderBundle, ctx: ViewContext) {
       tipTotal: money(order.tipTotal),
     },
     invoiceNumber: order.invoiceNumber,
+    customer: ctx.customer ?? null, // Phase 6 R-B
     tab: ctx.tab
       ? {
           id: ctx.tab.id,

@@ -50,6 +50,14 @@ export const TENANT_MODELS = [
   'QueueEntry',
   'QueueMessage',
   'QueueConfig',
+  // Phase 6 (CRM, reservations). All carry a tenantId. ReservationTable (join model: reservationId +
+  // tableId, no tenantId) is deliberately NOT listed: injecting where.tenantId would fail validation.
+  // It is only reached through Reservation, which is scoped, like the Phase 3 line models.
+  'Customer',
+  'LoyaltyEntry',
+  'Reservation',
+  'CrmConfig',
+  'ReservationConfig',
 ] as const;
 
 export type TenantModel = (typeof TENANT_MODELS)[number];

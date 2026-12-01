@@ -3,8 +3,8 @@ import { QueueMessageKind } from '@prisma/client';
 export type TemplateLocale = 'en' | 'ta' | 'hi';
 
 /**
- * Message copy (PLAN 2.5). Variables: {token} {name} {position} {eta} {outlet} {grace} {statusUrl}.
- * TODO(i18n): ta / hi are English copies until the translations arrive.
+ * Message copy (PLAN 2.5). Variables: {token} {name} {position} {eta} {outlet} {grace} {statusUrl}; bookings add {date} {time} {party} {deposit}.
+ * TODO(i18n): ta / hi are English copies until the translations arrive (Phase 6 RES_* entries too).
  */
 const EN: Record<QueueMessageKind, string> = {
   TOKEN_CREATED:
@@ -17,6 +17,12 @@ const EN: Record<QueueMessageKind, string> = {
   CANCELLED: 'Your token {token} at {outlet} is cancelled. Please see the host if you want to rejoin.',
   STATUS: 'Token {token}: position {position}, about {eta} min. Track it here: {statusUrl}',
   HELP: "Reply STATUS for your position, 5 MIN if you're running late once your table is called, or CANCEL to leave the queue.",
+  // Reservations (Phase 6 PLAN 2.6). Variables: {name} {date} {time} {party} {outlet} {deposit} {statusUrl}.
+  RES_CONFIRMED: 'Hi {name}, your table for {party} at {outlet} is booked for {date}, {time}. Details: {statusUrl}',
+  RES_REMINDER: 'Reminder: your table for {party} at {outlet} is today at {time}. Reply CONFIRM to confirm or CANCEL to cancel. Details: {statusUrl}',
+  RES_CANCELLED: 'Your booking at {outlet} for {date}, {time} is cancelled. We hope to see you another time.',
+  RES_NO_SHOW: "We held your table at {outlet} for {time} but couldn't reach you, so the booking was released.",
+  RES_CONFIRM_ACK: 'Thanks {name}, your booking at {outlet} for {date}, {time} is confirmed.',
 };
 
 export const QUEUE_TEMPLATES: Record<TemplateLocale, Record<QueueMessageKind, string>> = {
@@ -30,6 +36,10 @@ export const TEMPLATE_KINDS: ReadonlySet<QueueMessageKind> = new Set<QueueMessag
   'TOKEN_CREATED',
   'CALLED',
   'NO_SHOW',
+  // Phase 6: booking confirmation and reminder go out as approved templates too (the guest may not have written
+  // to us in the last 24 h). Cancel, no-show and ack are replies or follow-ups sent as plain text.
+  'RES_CONFIRMED',
+  'RES_REMINDER',
 ]);
 
 /** Order of the body parameters ({{1}}, {{2}}, ...) of each approved Meta template. */
@@ -37,6 +47,10 @@ export const TEMPLATE_PARAMS: Partial<Record<QueueMessageKind, string[]>> = {
   TOKEN_CREATED: ['name', 'token', 'position', 'eta', 'outlet'],
   CALLED: ['name', 'token', 'outlet', 'grace'],
   NO_SHOW: ['token', 'outlet'],
+  // Phase 6. WHATSAPP_TPL_RES_CONFIRMED: {{1}} name, {{2}} party, {{3}} outlet, {{4}} date, {{5}} time, {{6}} statusUrl
+  RES_CONFIRMED: ['name', 'party', 'outlet', 'date', 'time', 'statusUrl'],
+  // WHATSAPP_TPL_RES_REMINDER: {{1}} party, {{2}} outlet, {{3}} time
+  RES_REMINDER: ['party', 'outlet', 'time'],
 };
 
 export function asLocale(locale: string | undefined): TemplateLocale {

@@ -43,6 +43,10 @@ import { TabsModule } from './modules/tabs/tabs.module';
 import { KdsModule } from './modules/kds/kds.module';
 import { RealtimeModule } from './modules/realtime/realtime.module';
 import { GuestConfigModule } from './modules/guest-config/guest-config.module';
+import { CrmConfigModule } from './modules/crm-config/crm-config.module';
+import { CrmModule } from './modules/crm/crm.module';
+import { ReservationConfigModule } from './modules/reservation-config/reservation-config.module';
+import { ReservationsModule } from './modules/reservations/reservations.module';
 import { QueueConfigModule } from './modules/queue-config/queue-config.module';
 import { QueueMessagingModule } from './modules/queue-messaging/queue-messaging.module';
 import { QueueModule } from './modules/queue/queue.module';
@@ -107,6 +111,12 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     QueueConfigModule,
     QueueMessagingModule,
     QueueModule,
+    // Phase 6. Config modules first: literal `config` paths must register before `:id` routes.
+    CrmConfigModule,
+    ReservationConfigModule,
+    // Phase 6 R-B: after the config modules (literal `crm/config` must win over any param route).
+    CrmModule,
+    ReservationsModule, // Phase 6 R-C: after the config modules
   ],
   providers: [
     // Registration order is run order: authenticate, then @Can, then legacy @Roles.

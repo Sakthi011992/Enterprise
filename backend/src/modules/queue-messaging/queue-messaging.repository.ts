@@ -28,6 +28,8 @@ export class QueueMessagingRepository {
     data: {
       tenantId: string;
       entryId: string | null;
+      /** Phase 6: set on booking messages (entryId is then null). */
+      reservationId?: string | null;
       channel: QueueMessageChannel;
       kind: QueueMessageKind;
       toE164: string | null;
@@ -43,7 +45,7 @@ export class QueueMessagingRepository {
     return o?.name ?? '';
   }
 
-  createInbound(data: { tenantId: string; entryId: string | null; body: string; locale: string }) {
+  createInbound(data: { tenantId: string; entryId: string | null; reservationId?: string | null; body: string; locale: string }) {
     return this.prisma.queueMessage.create({
       data: { ...data, direction: 'IN', channel: 'WHATSAPP', status: 'DELIVERED' },
     });
@@ -117,6 +119,21 @@ export class QueueMessagingRepository {
 
   findLatestByPhoneHash(phoneHash: string) {
     return this.prisma.queueEntry.findFirst({ where: { phoneHash }, orderBy: { createdAt: 'desc' } });
+  }
+
+  // ------------------------------------------------------------------ reservations (Phase 6)
+
+  findReservation(id: string) {
+    return this.prisma.reservation.findUnique({ where: { id } });
+  }
+
+  /** Open bookings of a phone starting in [from, to], earliest first. Runs across tenants (system context). */
+  findUpcomingReservationsByPhoneHash(phoneHash: string, from: Date, to: Date) {
+    return this.prisma.reservation.findMany({
+      where: { phoneHash, status: { in: ['UNCONFIRMED', 'CONFIRMED'] }, startAt: { gte: from, lte: to } },
+      orderBy: { startAt: 'asc' },
+      take: 5,
+    });
   }
 
   async outletTimezone(outletId: string): Promise<string> {

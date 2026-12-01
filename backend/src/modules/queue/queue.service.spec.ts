@@ -681,3 +681,40 @@ describe('QueueService: messages and print', () => {
     expect(await codeOf(svc.printToken('e', auth))).toMatchObject({ code: 'NO_RECEIPT_PRINTER' });
   });
 });
+
+describe('QueueService walk-in protection (Phase 6 R-C)', () => {
+  function withHooks(protectedIds: string[]) {
+    const s = setup();
+    const reservationHooks: any = { protectedTableIds: jest.fn(async () => new Set(protectedIds)) };
+    const svc = new QueueService(s.repo as any, { get: async () => cfg() } as any, s.messaging, s.tabs, s.ordersRepo, s.print, s.realtime, s.hooks, undefined, reservationHooks);
+    s.repo.entries = [
+      entry({ id: 'p', partySize: 2, areaId: 'a-roof', guestName: 'Priya' }),
+      entry({ id: 'r', partySize: 4, areaId: 'a-in', guestName: 'Rahul' }),
+    ];
+    return { ...s, svc, reservationHooks };
+  }
+
+  it('suggestions skip a table booked within the protection window', async () => {
+    const s = withHooks(['b2']);
+    const { data } = await s.svc.suggestions(auth);
+    expect(data.map((d) => d.table.name)).toEqual(['R5']);
+    expect(s.reservationHooks.protectedTableIds).toHaveBeenCalledWith('o1', NOW);
+  });
+
+  it('onTableFreed publishes no suggestion for a protected table', async () => {
+    const s = withHooks(['r5']);
+    await s.svc.onTableFreed('r5');
+    expect(s.realtime.publish).not.toHaveBeenCalled();
+    const open = withHooks([]);
+    await open.svc.onTableFreed('r5');
+    expect(open.realtime.publish).toHaveBeenCalledTimes(1);
+  });
+
+  it('behaves as before when no ReservationHooks is injected', async () => {
+    const s = setup();
+    s.repo.entries = [entry({ id: 'p', partySize: 2, areaId: 'a-roof' })];
+    expect((await s.svc.suggestions(auth)).data.map((d) => d.table.name)).toEqual(['R5']);
+    await s.svc.onTableFreed('r5');
+    expect(s.realtime.publish).toHaveBeenCalledTimes(1);
+  });
+});

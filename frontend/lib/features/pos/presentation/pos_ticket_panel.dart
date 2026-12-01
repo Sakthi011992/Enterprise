@@ -5,6 +5,7 @@ import '../../../core/auth/permission_keys.dart';
 import '../../../core/auth/permissions.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/ui/ui.dart';
+import '../../crm/presentation/pos_customer_chip.dart';
 import '../data/pos_models.dart';
 import 'dialogs/dialog_frame.dart';
 import 'pos_format.dart';
@@ -58,6 +59,8 @@ class PosTicketPanel extends ConsumerWidget {
     final canVoid = can(ref, Perm.salesVoid, AccessLevel.request);
     final canPay = can(ref, Perm.salesPaymentsTake, AccessLevel.edit);
     final canBill = can(ref, Perm.salesPaymentsTake, AccessLevel.view);
+    final canCrmView = can(ref, Perm.crmCustomers, AccessLevel.view);
+    final canCrmEdit = can(ref, Perm.crmCustomers, AccessLevel.edit);
 
     if (order == null) {
       return const Center(child: CircularProgressIndicator());
@@ -75,6 +78,17 @@ class PosTicketPanel extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _Header(order: order),
+          // Phase 6 (R-D): the guest profile on the bill.
+          if (order.customer != null || (editable && canCrmView)) ...[
+            SizedBox(height: t.spacing.xs),
+            PosCustomerChip(
+              orderId: orderId,
+              customer: order.customer,
+              canChange: editable && (order.customer != null || canCrmView),
+              canCreate: canCrmEdit,
+              onOrder: (o) => ref.read(posOrderProvider(orderId).notifier).replaceOrder(o),
+            ),
+          ],
           SizedBox(height: t.spacing.sm),
           Expanded(
             child: ListView(

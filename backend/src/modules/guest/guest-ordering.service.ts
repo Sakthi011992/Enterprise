@@ -1,9 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { apiError } from '../../common/filters/api-error';
 import { TenantContext } from '../../common/tenancy/tenant-context';
+import { CrmHooks } from '../crm/crm-hooks'; // Phase 6 R-B
 import { GuestAuthRepository } from '../guest-auth/guest-auth.repository';
 import type { GuestPrincipal } from '../guest-auth/guest-auth.guard';
 import { GuestRateLimiter } from '../guest-auth/guest-rate-limiter';
@@ -34,6 +35,8 @@ export class GuestOrderingService {
     private limiter: GuestRateLimiter,
     private authRepo: GuestAuthRepository,
     @Inject(GUEST_EVENTS) private events: GuestEvents,
+    // Phase 6 R-B: attach an existing customer (by verified phone) to a new QR order.
+    @Optional() private crm?: CrmHooks,
   ) {}
 
   // ------------------------------------------------------------------ menu
@@ -80,6 +83,8 @@ export class GuestOrderingService {
         actor,
       )) as { id: string };
       order = { id: created.id, status: 'OPEN' as any, guestSessionId: session.id, waiterId: null };
+      // Phase 6 R-B: existing customer with this verified phone (never creates one).
+      this.crm?.attachGuestOrder(created.id, participant.phone);
     }
     if (order.guestSessionId !== session.id || session.orderId !== order.id) {
       await this.repo.linkOrderToSession(order.id, session.id);

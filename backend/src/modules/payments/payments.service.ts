@@ -15,7 +15,9 @@ import { OrderBundle, OrderView, paidAmount, toOrderView } from '../orders/order
 import { OrdersRepository } from '../orders/orders.repository';
 import { OrderPricingService } from '../orders/order-pricing.service';
 import { D, money, PAYABLE_STATUSES, ZERO } from '../orders/order-pricing';
-import { TAB_DEPOSIT_REFERENCE } from './payment-references';
+import { CrmHooks } from '../crm/crm-hooks'; // Phase 6 R-B
+import { ReservationHooks } from '../reservations/reservation-hooks'; // Phase 6 R-C
+import { RESERVATION_DEPOSIT_REFERENCE, TAB_DEPOSIT_REFERENCE } from './payment-references';
 import { buildShares, SplitShare } from './split';
 import { CreatePaymentDto, PayOrderDto, PaymentLineDto, RefundDto, SplitQueryDto } from './dto/payment.dto';
 import { PaymentsRepository } from './payments.repository';
@@ -49,6 +51,10 @@ export class PaymentsService {
     private tabs: TabsLimitService,
     private realtime: RealtimeService,
     @Optional() private guestHooks?: GuestHooks,
+    // Phase 6 R-B: CRM hooks (loyalty redeem, visit/earn on paid, refund reversal). Unbound without CrmModule.
+    @Optional() private crmHooks?: CrmHooks,
+    // Phase 6 R-C: reservation deposit validation and auto-complete. Absent: deposit lines are refused.
+    @Optional() private reservationHooks?: ReservationHooks,
   ) {}
 
   // ===========================================================================
@@ -109,7 +115,17 @@ export class PaymentsService {
 
     const tip = D(dto.tipAmount ?? 0);
     const cashIndex = dto.payments.findIndex((p) => p.method === PaymentMethod.CASH);
-    const tipIndex = cashIndex >= 0 ? cashIndex : 0;
+    // Phase 6 R-B: a points line never carries the tip.
+    const firstMoneyIndex = dto.payments.findIndex((p) => p.method !== PaymentMethod.LOYALTY);
+    const tipIndex = cashIndex >= 0 ? cashIndex : Math.max(firstMoneyIndex, 0);
+    // Phase 6 R-B: at most one LOYALTY line, and it must say how many points it pays with.
+    const loyaltyLines = dto.payments.filter((p) => p.method === PaymentMethod.LOYALTY);
+    if (loyaltyLines.length > 1) {
+      throw apiError(400, 'LOYALTY_OVER_LIMIT', 'Use a single points line per payment');
+    }
+    if (loyaltyLines.length === 1 && !loyaltyLines[0].points) {
+      throw apiError(400, 'LOYALTY_POINTS_MISMATCH', 'A points payment needs the number of points');
+    }
 
     let change = ZERO;
     const rows = dto.payments.map((p, i) => {
@@ -147,22 +163,43 @@ export class PaymentsService {
       }
     }
 
+    // Phase 6 R-C: a line with RESERVATION_DEPOSIT_REFERENCE must match a PAID deposit of the booking seated on
+    // this order's table; it is marked APPLIED here, in the same transaction as the payment.
+    for (const r of rows) {
+      if (r.line.reference !== RESERVATION_DEPOSIT_REFERENCE) continue;
+      if (!this.reservationHooks) {
+        throw apiError(409, 'RESERVATION_DEPOSIT_UNAVAILABLE', 'Reservation deposits are not available');
+      }
+      await this.reservationHooks.applyDeposit(tx, { orderId, outletId: b.order.outletId ?? auth.outletId, method: r.line.method, amount: r.amount });
+    }
+
     const created: Payment[] = [];
     for (const r of rows) {
-      created.push(
-        await this.repo.createPayment(tx, {
+      const payment = await this.repo.createPayment(tx, {
+        orderId,
+        amount: r.amount,
+        paymentMethod: r.line.method,
+        status: PaymentStatus.PAID,
+        seat: r.line.seat ?? null,
+        tipAmount: r.tipHere,
+        tendered: r.tendered,
+        changeGiven: r.changeGiven,
+        reference: r.line.reference ?? null,
+        createdById: auth.userId,
+      });
+      created.push(payment);
+      // Phase 6 R-B: points are spent in the same transaction (guarded debit + REDEEM ledger line).
+      if (r.line.method === PaymentMethod.LOYALTY) {
+        if (!this.crmHooks) throw apiError(400, 'LOYALTY_NO_CUSTOMER', 'Loyalty points are not available');
+        await this.crmHooks.redeem(tx, {
           orderId,
-          amount: r.amount,
-          paymentMethod: r.line.method,
-          status: PaymentStatus.PAID,
-          seat: r.line.seat ?? null,
-          tipAmount: r.tipHere,
-          tendered: r.tendered,
-          changeGiven: r.changeGiven,
-          reference: r.line.reference ?? null,
+          paymentId: payment.id,
+          points: r.line.points!,
+          amount: r.amount.toNumber(),
+          amountDue: dueNow.toNumber(),
           createdById: auth.userId,
-        }),
-      );
+        });
+      }
     }
 
     const paidNow = paidSoFar.add(requested);
@@ -196,6 +233,10 @@ export class PaymentsService {
       if (dineIn && b.order.tableId) await this.orders.setTableStatus(tx, b.order.tableId, 'CLEANING');
       // A bar tab on this order closes once the order is fully paid (PLAN 1.7 Orders integration).
       await this.tabs.onOrderPaid(tx, b.order.id, now);
+      // Phase 6 R-B: visit, spend, tier and points earned for the order's customer (no-op without one).
+      await this.crmHooks?.onOrderPaid(tx, b.order.id);
+      // Phase 6 R-C (D-9): a SEATED booking completes when every order on its tables is settled.
+      await this.reservationHooks?.onOrderPaid(tx, b.order.id);
     } else {
       await this.orders.updateOrder(tx, b.order.id, { tipTotal });
     }
@@ -207,7 +248,13 @@ export class PaymentsService {
       change,
       created,
       // A tab deposit was handed over when the tab opened, so applying it must not pop the drawer again.
-      hasCash: rows.some((r) => r.line.method === PaymentMethod.CASH && r.line.reference !== TAB_DEPOSIT_REFERENCE),
+      // Phase 6: LOYALTY lines (R-B) and deposits taken earlier (tab deposit, R-C reservation deposit) never open the drawer.
+      hasCash: rows.some(
+        (r) =>
+          r.line.method === PaymentMethod.CASH &&
+          r.line.reference !== TAB_DEPOSIT_REFERENCE &&
+          r.line.reference !== RESERVATION_DEPOSIT_REFERENCE,
+      ),
       grand,
       paid: paidNow,
     };
@@ -332,6 +379,20 @@ export class PaymentsService {
         if (last) method = last.paymentMethod;
       }
 
+      // Phase 6 R-B: refunded share of the original payments, before and after this refund (read before the new row).
+      let refundRatios: { before: number; after: number } | null = null;
+      if (this.crmHooks) {
+        const original = b.payments.reduce(
+          (sum, p) => (D(p.amount).greaterThan(0) && p.status !== PaymentStatus.REFUNDED ? sum.add(D(p.amount)) : sum),
+          ZERO,
+        );
+        const refundedBefore = b.payments.reduce((sum, p) => (D(p.amount).isNegative() ? sum.add(D(p.amount).neg()) : sum), ZERO);
+        if (original.greaterThan(0)) {
+          const ratio = (v: Prisma.Decimal) => Math.min(1, v.div(original).toNumber());
+          refundRatios = { before: ratio(refundedBefore), after: ratio(refundedBefore.add(requested)) };
+        }
+      }
+
       await this.repo.createPayment(tx, {
         orderId,
         amount: requested.neg(),
@@ -343,6 +404,8 @@ export class PaymentsService {
       if (paid.sub(requested).lessThanOrEqualTo(0)) {
         await this.orders.updateOrder(tx, b.order.id, { status: 'REFUNDED' });
       }
+      // Phase 6 R-B: reverse earned and redeemed points in proportion to the money refunded so far.
+      if (this.crmHooks && refundRatios) await this.crmHooks.onRefund(tx, orderId, refundRatios.after, refundRatios.before);
       await this.audit.record(tx, {
         tenantId: auth.tenantId,
         actorId: auth.userId,
