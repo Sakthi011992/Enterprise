@@ -133,3 +133,36 @@ export class FakeLedger {
     };
   }
 }
+
+/** AccountingHooks stand-in: `assertOpen` refuses the ledger's locked dates with DAY_LOCKED, like A-B's. */
+export const lockHooks = (ledger: FakeLedger): any => ({
+  assertOpen: async (_outletId: string, d: Date) => {
+    const iso = d.toISOString().slice(0, 10);
+    if (ledger.lockedDates.has(iso)) throw apiError(409, 'DAY_LOCKED', `${iso} is locked`);
+  },
+});
+
+/** 1 Dec 2026, 15:30 in Kolkata (business date 2026-12-01). */
+export const NOW = new Date('2026-12-01T10:00:00.000Z');
+export const FAKE_TIMER_OPTIONS = {
+  now: NOW,
+  doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'clearImmediate', 'queueMicrotask', 'performance', 'hrtime'],
+} as const;
+
+export const cashierAuth: any = {
+  ...auth,
+  userId: 'u2',
+  personaKey: 'cashier',
+  permissions: {
+    'accounting.expenses': { level: 'LIMITED', limit: null },
+    'accounting.receivables': { level: 'LIMITED', limit: null },
+  },
+};
+
+/** PermissionsService.check, over the grants on the user. */
+export const fakePermissions: any = {
+  check: (user: any, key: string, min: string) => {
+    const order = ['NONE', 'VIEW', 'REQUEST', 'LIMITED', 'APPROVE', 'EDIT'];
+    return order.indexOf(user.permissions?.[key]?.level ?? 'NONE') >= order.indexOf(min);
+  },
+};
