@@ -47,6 +47,7 @@ import { CrmConfigModule } from './modules/crm-config/crm-config.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { ReservationConfigModule } from './modules/reservation-config/reservation-config.module';
 import { AccountingConfigModule } from './modules/accounting-config/accounting-config.module';
+import { AccountingModule } from './modules/accounting/accounting.module';
 import { ReservationsModule } from './modules/reservations/reservations.module';
 import { QueueConfigModule } from './modules/queue-config/queue-config.module';
 import { QueueMessagingModule } from './modules/queue-messaging/queue-messaging.module';
@@ -116,6 +117,7 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     CrmConfigModule,
     ReservationConfigModule,
     AccountingConfigModule,
+    AccountingModule, // Phase 7 A-B: after AccountingConfigModule (literal GET /accounting/config first)
     // Phase 6 R-B: after the config modules (literal `crm/config` must win over any param route).
     CrmModule,
     ReservationsModule, // Phase 6 R-C: after the config modules
