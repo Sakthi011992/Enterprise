@@ -1,26 +1,11 @@
-import { auth, cashierAuth, codeOf, D, FAKE_TIMER_OPTIONS, FakeLedger, fakePermissions, lockHooks } from '../payables/accounting-test-kit';
+import { auth, cashierAuth, codeOf, D, FAKE_TIMER_OPTIONS, FakeCashRepo, FakeLedger, fakePermissions, lockHooks } from '../payables/accounting-test-kit';
 import { CashService } from './cash.service';
-
-class FakeRepo {
-  movements: any[] = [];
-  accounts = ['CASH', 'SUSPENSE', 'CUSTOMER_DEPOSITS', 'PETTY_CASH', 'SALES_OTHER'].map((k) => ({ id: `acc:${k}`, systemKey: k, isGroup: false, active: true }));
-  transaction = async <T>(fn: (tx: any) => Promise<T>) => fn({});
-  outletTimezone = async () => 'Asia/Kolkata';
-  findAccountByKey = async (k: string) => this.accounts.find((a) => a.systemKey === k) ?? null;
-  createMovement = async (_tx: unknown, data: any) => {
-    const row = { id: `m${this.movements.length + 1}`, createdAt: new Date(), ...data };
-    this.movements.push(row);
-    return row;
-  };
-  listForDate = async (outletId: string, d: Date) =>
-    this.movements.filter((m) => m.outletId === outletId && m.businessDate.getTime() === d.getTime());
-}
 
 const setup: any = { ensureChart: async () => undefined };
 
 function build() {
   const ledger = new FakeLedger();
-  const repo = new FakeRepo();
+  const repo = new FakeCashRepo();
   const svc = new CashService(repo as any, ledger as any, setup, fakePermissions, lockHooks(ledger));
   return { svc, repo, ledger };
 }
