@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { OrderDiscount, OrderItem, Payment, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { TenantContext } from '../../common/tenancy/tenant-context'; // Phase 7 A-C
+import { toDateOnly } from '../../common/pricing/business-date'; // Phase 7 A-C
 import { DayFacts } from './day-totals';
 
 /** Data access for the day-close reports: orders of a business window, their lines, and saved Z closes. */
@@ -30,7 +32,7 @@ export class DayCloseRepository {
   }
 
   /** Everything the totals need for a set of orders, loaded with scalar queries. */
-  async factsFor(tx: Prisma.TransactionClient, orders: { id: string; type: string; status: string; subtotal: Prisma.Decimal; discountTotal: Prisma.Decimal; serviceCharge: Prisma.Decimal; roundOff: Prisma.Decimal; grandTotal: Prisma.Decimal; taxBreakdown: Prisma.JsonValue | null }[], businessDate: string): Promise<DayFacts> {
+  async factsFor(tx: Prisma.TransactionClient, orders: { outletId?: string | null; id: string; type: string; status: string; subtotal: Prisma.Decimal; discountTotal: Prisma.Decimal; serviceCharge: Prisma.Decimal; roundOff: Prisma.Decimal; grandTotal: Prisma.Decimal; taxBreakdown: Prisma.JsonValue | null }[], businessDate: string, outletIdArg?: string): Promise<DayFacts> {
     const orderIds = orders.map((o) => o.id);
     const payments: Payment[] = orderIds.length ? await tx.payment.findMany({ where: { orderId: { in: orderIds } } }) : [];
     const items: OrderItem[] = orderIds.length ? await tx.orderItem.findMany({ where: { orderId: { in: orderIds } } }) : [];
@@ -71,6 +73,7 @@ export class DayCloseRepository {
         amount: p.amount,
         tipAmount: p.tipAmount,
         status: p.status,
+        reference: p.reference,
       })),
       items: items.map((i) => ({
         orderId: i.orderId,
@@ -83,6 +86,32 @@ export class DayCloseRepository {
       categoryOfProduct: new Map(products.map((p) => [p.id, p.categoryId])),
       categoryNames: new Map(categories.map((c) => [c.id, c.name])),
       userNames: new Map(users.map((u) => [u.id, u.displayName ?? u.username])),
+      ...(await this.drawerFacts(tx, outletIdArg ?? orders.find((o) => o.outletId)?.outletId ?? TenantContext.get()?.outletId, businessDate)),
+    };
+  }
+
+  /**
+   * Phase 7 A-C: paid-ins, paid-outs and cash-drawer expenses of the business date, for the expected cash.
+   * The outlet is the explicit argument, else the orders' outlet, else the request's outlet (so existing call sites
+   * do not change). No outlet known: no drawer facts (0).
+   */
+  private async drawerFacts(tx: Prisma.TransactionClient, outletId: string | undefined, businessDate: string) {
+    if (!outletId) return {};
+    const day = toDateOnly(businessDate);
+    const moves = await tx.cashMovement.groupBy({
+      by: ['type'],
+      where: { outletId, businessDate: day },
+      _sum: { amount: true },
+    });
+    const sumOf = (t: 'PAID_IN' | 'PAID_OUT') => moves.find((m) => m.type === t)?._sum.amount ?? new Prisma.Decimal(0);
+    const expenses = await tx.expense.aggregate({
+      where: { outletId, date: day, paidFrom: 'CASH_DRAWER', deletedAt: null },
+      _sum: { amount: true },
+    });
+    return {
+      paidIns: sumOf('PAID_IN'),
+      paidOuts: sumOf('PAID_OUT'),
+      drawerExpenses: expenses._sum.amount ?? new Prisma.Decimal(0),
     };
   }
 

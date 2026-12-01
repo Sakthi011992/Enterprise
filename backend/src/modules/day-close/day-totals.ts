@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { RESERVATION_DEPOSIT_REFERENCE } from '../payments/payment-references'; // Phase 7 A-C
 
 const D = (v: Prisma.Decimal | number | string) => new Prisma.Decimal(v);
 const money = (v: Prisma.Decimal) => v.toFixed(2);
@@ -25,6 +26,8 @@ export interface DayPayment {
   amount: Prisma.Decimal;
   tipAmount: Prisma.Decimal;
   status: string;
+  /** Phase 7 A-C: the line's reference, to tell a reservation deposit line from real cash. Optional for old callers. */
+  reference?: string | null;
 }
 
 export interface DayItem {
@@ -53,6 +56,13 @@ export interface DayFacts {
   categoryNames: Map<string, string>;
   /** userId -> display name */
   userNames: Map<string, string>;
+  // Phase 7 A-C: drawer movements of the business date (all optional: absent = 0, so old callers and specs are unchanged).
+  /** Sum of PAID_IN cash movements (reservation deposits, house settlements in cash, manual paid-ins). */
+  paidIns?: Prisma.Decimal;
+  /** Sum of PAID_OUT cash movements. */
+  paidOuts?: Prisma.Decimal;
+  /** Sum of expenses paid from the cash drawer. */
+  drawerExpenses?: Prisma.Decimal;
 }
 
 /** A payment row counts when it is a refund (negative) or a positive payment not marked REFUNDED. */
@@ -116,7 +126,11 @@ export function computeDayTotals(f: DayFacts) {
 
   const voidOrders = f.orders.filter((o) => o.status === 'VOID');
   const refundRows = f.payments.filter((p) => p.amount.isNegative());
-  const cashRows = f.payments.filter((p) => p.paymentMethod === 'CASH' && countsAsPaid(p));
+  // Phase 7 A-C: a CASH line that applies a reservation deposit is not drawer cash on this day: the cash came in
+  // when the deposit was taken (a paid-in), so counting the line again would double it.
+  const cashRows = f.payments.filter(
+    (p) => p.paymentMethod === 'CASH' && countsAsPaid(p) && p.reference !== RESERVATION_DEPOSIT_REFERENCE,
+  );
 
   const staffMap = new Map<string, { userId: string; name: string; amount: Prisma.Decimal }>();
   for (const d of f.discounts) {
@@ -130,7 +144,11 @@ export function computeDayTotals(f: DayFacts) {
   }
 
   const tips = sum(payingRows.map((p) => p.tipAmount));
-  const cashExpected = sum(cashRows.map((p) => p.amount.add(p.tipAmount)));
+  // Phase 7 A-C: expected cash = cash sales + paid-ins - paid-outs - expenses paid from the drawer.
+  const paidIns = D(f.paidIns ?? 0);
+  const paidOuts = D(f.paidOuts ?? 0);
+  const drawerExpenses = D(f.drawerExpenses ?? 0);
+  const cashExpected = sum(cashRows.map((p) => p.amount.add(p.tipAmount))).add(paidIns).sub(paidOuts).sub(drawerExpenses);
 
   return {
     businessDate: f.businessDate,
@@ -162,6 +180,10 @@ export function computeDayTotals(f: DayFacts) {
     },
     discountsByStaff: [...staffMap.values()].map((s) => ({ userId: s.userId, name: s.name, amount: money(s.amount) })),
     cashExpected: money(cashExpected),
+    // Phase 7 A-C: the parts of the expected cash that are not sales (A-D's z-preview shows them).
+    paidIns: money(paidIns),
+    paidOuts: money(paidOuts),
+    drawerExpenses: money(drawerExpenses),
   };
 }
 
