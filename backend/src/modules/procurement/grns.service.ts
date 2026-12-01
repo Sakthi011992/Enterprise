@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { GoodsReceipt, GoodsReceiptLine, Prisma, PurchaseOrder, PurchaseOrderLine, StockItem } from '@prisma/client';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { apiError } from '../../common/filters/api-error';
 import { round2 } from '../../common/utils/money.util';
 import { businessDateFor, toDateOnly } from '../../common/pricing/business-date';
 import { RealtimeService } from '../realtime/realtime.service';
+import { AccountingHooks } from '../accounting/accounting-hooks'; // Phase 7 A-B
 import { DocumentNumberRepository } from '../stock-core/document-number.repository';
 import { MovementInput, StockLedgerService } from '../stock-core/stock-ledger.service';
 import { nextDocNumber, toBase } from '../stock-core/stock-math';
@@ -55,6 +56,8 @@ export class GrnsService {
     private docs: DocumentNumberRepository,
     private ledger: StockLedgerService,
     private realtime: RealtimeService,
+    // Phase 7 A-B: vendor bill + BILL / DEBIT_NOTE journals on post. Absent: no bill is created.
+    @Optional() private accountingHooks?: AccountingHooks,
   ) {}
 
   async list(q: GrnsQueryDto, auth: AuthUser) {
@@ -234,9 +237,10 @@ export class GrnsService {
       }
 
       // Step 3: debit note for invoiced but not received.
+      let debitNoteId: string | null = null; // Phase 7 A-B
       if (calc.debitNoteAmount.gt(0)) {
         const n = await this.docs.next(tx, auth.tenantId, 'DN');
-        await this.repo.createDebitNote(tx, {
+        const debitNote = await this.repo.createDebitNote(tx, {
           tenantId: auth.tenantId,
           outletId: auth.outletId,
           number: nextDocNumber('DN', n),
@@ -246,6 +250,7 @@ export class GrnsService {
           reason: debitNoteReason(calc.shortLines),
           status: 'OPEN',
         });
+        debitNoteId = debitNote.id;
       }
 
       // Step 4: purchase order quantities and status.
@@ -273,6 +278,10 @@ export class GrnsService {
         postedById: auth.userId,
         postedAt: new Date(),
       });
+
+      // Phase 7 A-B: the vendor bill (taxable = invoice value) and its BILL journal, then the debit note against it.
+      await this.accountingHooks?.onGrnPosted(tx, id);
+      if (debitNoteId) await this.accountingHooks?.onDebitNote(tx, debitNoteId);
     });
     publishLedgerEvents(this.realtime, ctx.events);
     return this.get(id, auth);

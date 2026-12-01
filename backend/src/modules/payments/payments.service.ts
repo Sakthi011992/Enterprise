@@ -17,6 +17,7 @@ import { OrderPricingService } from '../orders/order-pricing.service';
 import { D, money, PAYABLE_STATUSES, ZERO } from '../orders/order-pricing';
 import { CrmHooks } from '../crm/crm-hooks'; // Phase 6 R-B
 import { ReservationHooks } from '../reservations/reservation-hooks'; // Phase 6 R-C
+import { AccountingHooks } from '../accounting/accounting-hooks'; // Phase 7 A-B
 import { RESERVATION_DEPOSIT_REFERENCE, TAB_DEPOSIT_REFERENCE } from './payment-references';
 import { buildShares, SplitShare } from './split';
 import { CreatePaymentDto, PayOrderDto, PaymentLineDto, RefundDto, SplitQueryDto } from './dto/payment.dto';
@@ -55,6 +56,8 @@ export class PaymentsService {
     @Optional() private crmHooks?: CrmHooks,
     // Phase 6 R-C: reservation deposit validation and auto-complete. Absent: deposit lines are refused.
     @Optional() private reservationHooks?: ReservationHooks,
+    // Phase 7 A-B: day lock. Absent: nothing is locked.
+    @Optional() private accountingHooks?: AccountingHooks,
   ) {}
 
   // ===========================================================================
@@ -99,6 +102,8 @@ export class PaymentsService {
     if (!PAYABLE_STATUSES.includes(loaded.order.status)) {
       throw apiError(409, 'ORDER_NOT_PAYABLE', 'This order cannot take payments', { status: loaded.order.status });
     }
+    // Phase 7 A-B: a locked business day takes no more payments (DAY_LOCKED 409), by the order's business date.
+    await this.accountingHooks?.assertOpenAt(loaded.order.outletId, loaded.order.createdAt);
 
     // Re-price first, so the due amount reflects every change made so far.
     const b = await this.pricing.recalc(tx, orderId);
@@ -353,6 +358,8 @@ export class PaymentsService {
       if (b.order.status !== 'PAID' && b.order.status !== 'CLOSED') {
         throw apiError(409, 'ORDER_NOT_PAID', 'Only a paid order can be refunded', { status: b.order.status });
       }
+      // Phase 7 A-B: refunds on a locked business day are refused (DAY_LOCKED 409).
+      await this.accountingHooks?.assertOpenAt(b.order.outletId, b.order.createdAt);
 
       const payload = { amount: dto.amount, paymentId: dto.paymentId ?? null, reason: dto.reason };
       if (!this.permissions.check(auth, 'sales.void', 'APPROVE')) {
@@ -425,6 +432,11 @@ export class PaymentsService {
     const payment = await this.repo.findPayment(paymentId);
     if (!payment) throw new NotFoundException('Payment not found');
     return this.repo.transaction(async (tx) => {
+      // Phase 7 A-B: the legacy refund is a refund too; refused on a locked business day.
+      if (this.accountingHooks) {
+        const b = await this.orders.loadBundle(tx, payment.orderId);
+        if (b) await this.accountingHooks.assertOpenAt(b.order.outletId, b.order.createdAt);
+      }
       const updated = await this.repo.markRefunded(tx, paymentId);
       await this.orders.updateOrder(tx, payment.orderId, { status: 'REFUNDED' });
       return updated;
