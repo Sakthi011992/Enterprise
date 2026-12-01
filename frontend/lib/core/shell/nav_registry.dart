@@ -309,6 +309,15 @@ const navItems = <NavItem>[
     group: 'Settings',
     permission: Perm.adminSettings,
   ),
+  // Phase 7 (A-F): tax class to revenue account mapping, expense categories, Tally names.
+  NavItem(
+    id: 'accounting-settings',
+    label: 'Accounting settings',
+    icon: Icons.account_balance_outlined,
+    route: '/settings/accounting',
+    group: 'Settings',
+    permission: Perm.accountingLedger,
+  ),
 ];
 
 /// Nav items the session may see, in registry order.

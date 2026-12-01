@@ -91,6 +91,8 @@ Map<String, PermissionGrant> adminMatrix() => {
         Perm.adminSettings,
         Perm.adminThemes,
         Perm.kdsBump,
+        // Phase 7 (A-F): Accounting settings.
+        Perm.accountingLedger,
       ])
         key: g(AccessLevel.edit),
     };
@@ -200,6 +202,16 @@ void main() {
     expect(visibleIds({Perm.reservations: g(AccessLevel.none)}), isNot(contains('customers')));
     expect(visibleIds(chefMatrix()), isNot(contains('customers')));
     expect(visibleIds(storekeeperMatrix()), isNot(contains('customers')));
+  });
+
+  test('Accounting settings needs accounting.ledger and has its own route', () {
+    final item = navItems.firstWhere((i) => i.id == 'accounting-settings');
+    expect(item.route, '/settings/accounting');
+    expect(item.permission, Perm.accountingLedger);
+    expect(visibleIds({Perm.accountingLedger: g(AccessLevel.view)}), contains('accounting-settings'));
+    expect(visibleIds({Perm.accountingView: g(AccessLevel.edit)}), isNot(contains('accounting-settings')));
+    expect(visibleIds(waiterMatrix()), isNot(contains('accounting-settings')));
+    expect(navItemForPath('/settings/accounting')?.id, 'accounting-settings');
   });
 
   test('stock count is a real page now, not a placeholder', () {
