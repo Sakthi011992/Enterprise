@@ -48,6 +48,10 @@ import { CrmModule } from './modules/crm/crm.module';
 import { ReservationConfigModule } from './modules/reservation-config/reservation-config.module';
 import { AccountingConfigModule } from './modules/accounting-config/accounting-config.module';
 import { ReservationsModule } from './modules/reservations/reservations.module';
+import { PayablesModule } from './modules/accounting/payables/payables.module'; // Phase 7 A-C
+import { ExpensesModule } from './modules/accounting/expenses/expenses.module'; // Phase 7 A-C
+import { CashModule } from './modules/accounting/cash/cash.module'; // Phase 7 A-C
+import { ReceivablesModule } from './modules/accounting/receivables/receivables.module'; // Phase 7 A-C
 import { QueueConfigModule } from './modules/queue-config/queue-config.module';
 import { QueueMessagingModule } from './modules/queue-messaging/queue-messaging.module';
 import { QueueModule } from './modules/queue/queue.module';
@@ -116,6 +120,11 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     CrmConfigModule,
     ReservationConfigModule,
     AccountingConfigModule,
+    // Phase 7 A-C: literal `accounting/...` paths; CashModule and ReceivablesModule are @Global (hook providers).
+    PayablesModule,
+    ExpensesModule,
+    CashModule,
+    ReceivablesModule,
     // Phase 6 R-B: after the config modules (literal `crm/config` must win over any param route).
     CrmModule,
     ReservationsModule, // Phase 6 R-C: after the config modules
