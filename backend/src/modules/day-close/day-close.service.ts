@@ -55,6 +55,9 @@ export class DayCloseService {
   /**
    * Z report: saves a DayClose for the business date, links the day's paid, closed, refunded and
    * voided orders to it, and prints. One Z per business date. Open orders block it unless forced.
+   *
+   * LEGACY (Phase 2) endpoint `POST /reports/z`, kept unchanged for current clients: it does not lock the day, count
+   * denominations or post to the ledger. A Z saved here is upgraded in place by `POST /day-close/z-lock` (ZLockService).
    */
   async zClose(auth: AuthUser, dto: ZCloseDto) {
     const now = new Date();
@@ -125,6 +128,8 @@ export class DayCloseService {
         cashCounted: r.cashCounted === null ? null : r.cashCounted.toFixed(2),
         cashExpected: r.cashExpected === null ? null : r.cashExpected.toFixed(2),
         createdAt: r.createdAt.toISOString(),
+        status: r.lockedAt ? 'LOCKED' : 'OPEN',
+        lockedAt: r.lockedAt ? r.lockedAt.toISOString() : null,
         totals: r.totals,
       })),
     };

@@ -47,6 +47,8 @@ import { CrmConfigModule } from './modules/crm-config/crm-config.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { ReservationConfigModule } from './modules/reservation-config/reservation-config.module';
 import { AccountingConfigModule } from './modules/accounting-config/accounting-config.module';
+import { BankModule } from './modules/accounting/bank/bank.module';
+import { ExportModule } from './modules/accounting/export/export.module';
 import { ReservationsModule } from './modules/reservations/reservations.module';
 import { QueueConfigModule } from './modules/queue-config/queue-config.module';
 import { QueueMessagingModule } from './modules/queue-messaging/queue-messaging.module';
@@ -116,6 +118,9 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     CrmConfigModule,
     ReservationConfigModule,
     AccountingConfigModule,
+    // Phase 7 A-D: literal /accounting/bank and /accounting/export paths (no /accounting/:id).
+    BankModule,
+    ExportModule,
     // Phase 6 R-B: after the config modules (literal `crm/config` must win over any param route).
     CrmModule,
     ReservationsModule, // Phase 6 R-C: after the config modules
