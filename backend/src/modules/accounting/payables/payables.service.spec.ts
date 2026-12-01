@@ -198,7 +198,7 @@ describe('PayablesService.update (edit re-post)', () => {
     const bill = await grnBill(repo, ledger); // 20 Nov, due 5 Dec = 15 days
     const res: any = await svc.update(bill.id, { billDate: '2026-11-22' }, auth);
     expect(res.dueDate).toBe('2026-12-07');
-    expect(ledger.entries.at(-1)!.date.toISOString().slice(0, 10)).toBe('2026-11-22');
+    expect(ledger.entries[ledger.entries.length - 1].date.toISOString().slice(0, 10)).toBe('2026-11-22');
   });
 
   it('refuses a total below what is paid (BILL_BELOW_PAID), counting debit notes', async () => {
