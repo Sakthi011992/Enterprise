@@ -31,6 +31,11 @@ export type PermissionKey =
   | 'crm.customers'
   | 'crm.loyalty'
   | 'reservations'
+  | 'accounting.view'
+  | 'accounting.expenses'
+  | 'accounting.payables'
+  | 'accounting.receivables'
+  | 'accounting.ledger'
   | 'reports.view'
   | 'admin.users'
   | 'admin.settings'
@@ -61,10 +66,15 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   { key: 'crm.customers', group: 'Guests & displays', label: 'Customers & loyalty', limitUnit: null, sortOrder: 14 },
   { key: 'crm.loyalty', group: 'Guests & displays', label: 'Adjust points & loyalty rules', limitUnit: null, sortOrder: 15 },
   { key: 'reservations', group: 'Guests & displays', label: 'Reservations', limitUnit: null, sortOrder: 16 },
-  { key: 'reports.view', group: 'Reports', label: 'Reports & day close', limitUnit: null, sortOrder: 17 },
-  { key: 'admin.users', group: 'Admin', label: 'Users, personas & permissions', limitUnit: null, sortOrder: 18 },
-  { key: 'admin.settings', group: 'Admin', label: 'Outlets, tax, devices & settings', limitUnit: null, sortOrder: 19 },
-  { key: 'admin.themes', group: 'Admin', label: 'Themes & branding', limitUnit: null, sortOrder: 20 },
+  { key: 'accounting.view', group: 'People & money', label: 'Accounting', limitUnit: null, sortOrder: 17 },
+  { key: 'accounting.expenses', group: 'People & money', label: 'Expenses & cash movements', limitUnit: null, sortOrder: 18 },
+  { key: 'accounting.payables', group: 'People & money', label: 'Vendor bills & payments', limitUnit: null, sortOrder: 19 },
+  { key: 'accounting.receivables', group: 'People & money', label: 'House accounts', limitUnit: null, sortOrder: 20 },
+  { key: 'accounting.ledger', group: 'People & money', label: 'Ledger, journals, bank & export', limitUnit: null, sortOrder: 21 },
+  { key: 'reports.view', group: 'Reports', label: 'Reports & day close', limitUnit: null, sortOrder: 22 },
+  { key: 'admin.users', group: 'Admin', label: 'Users, personas & permissions', limitUnit: null, sortOrder: 23 },
+  { key: 'admin.settings', group: 'Admin', label: 'Outlets, tax, devices & settings', limitUnit: null, sortOrder: 24 },
+  { key: 'admin.themes', group: 'Admin', label: 'Themes & branding', limitUnit: null, sortOrder: 25 },
 ];
 
 export type LoginMethodName = 'PASSWORD' | 'PIN';
@@ -113,6 +123,11 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'crm.customers': { level: 'EDIT' },
       'crm.loyalty': { level: 'EDIT' },
       'reservations': { level: 'EDIT' },
+      'accounting.view': { level: 'EDIT' },
+      'accounting.expenses': { level: 'EDIT' },
+      'accounting.payables': { level: 'EDIT' },
+      'accounting.receivables': { level: 'EDIT' },
+      'accounting.ledger': { level: 'EDIT' },
     },
   },
   {
@@ -141,6 +156,11 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'crm.customers': { level: 'EDIT' },
       'crm.loyalty': { level: 'EDIT' },
       'reservations': { level: 'EDIT' },
+      'accounting.view': { level: 'EDIT' },
+      'accounting.expenses': { level: 'EDIT' },
+      'accounting.payables': { level: 'EDIT' },
+      'accounting.receivables': { level: 'EDIT' },
+      'accounting.ledger': { level: 'EDIT' },
     },
   },
   {
@@ -163,6 +183,9 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'crm.customers': { level: 'EDIT' },
       'crm.loyalty': { level: 'VIEW' },
       'reservations': { level: 'EDIT' },
+      'accounting.view': { level: 'VIEW' },
+      'accounting.expenses': { level: 'LIMITED' }, // paid-in/out and expenses from the drawer only
+      'accounting.receivables': { level: 'LIMITED' }, // charge to an existing house account
     },
   },
   {
@@ -251,6 +274,25 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'stock.count': { level: 'EDIT' },
       'stock.purchaseOrders': { level: 'EDIT' },
       'reports.view': { level: 'LIMITED' },
+      'accounting.view': { level: 'VIEW' },
+      'accounting.payables': { level: 'VIEW' },
+    },
+  },
+  {
+    key: 'accountant',
+    name: 'Accountant',
+    loginMethod: 'PASSWORD',
+    homeRoute: '/accounting',
+    isSystem: false,
+    matrix: {
+      'accounting.view': { level: 'EDIT' },
+      'accounting.expenses': { level: 'EDIT' },
+      'accounting.payables': { level: 'EDIT' },
+      'accounting.receivables': { level: 'EDIT' },
+      'accounting.ledger': { level: 'EDIT' },
+      'reports.view': { level: 'VIEW' },
+      'stock.purchaseOrders': { level: 'VIEW' },
+      'crm.customers': { level: 'VIEW' },
     },
   },
   {
