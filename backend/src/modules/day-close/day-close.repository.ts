@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { OrderDiscount, OrderItem, Payment, Prisma } from '@prisma/client';
+import { JournalSource, OrderDiscount, OrderItem, Payment, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DayFacts } from './day-totals';
 
@@ -101,5 +101,77 @@ export class DayCloseRepository {
 
   listDayCloses(outletId: string, take: number) {
     return this.prisma.dayClose.findMany({ where: { outletId }, orderBy: { createdAt: 'desc' }, take });
+  }
+
+  // Phase 7: Z lock, unlock and the preview extras.
+
+  findDayCloseById(tx: Prisma.TransactionClient, id: string) {
+    return tx.dayClose.findFirst({ where: { id } });
+  }
+
+  updateDayClose(tx: Prisma.TransactionClient, id: string, data: Prisma.DayCloseUncheckedUpdateInput) {
+    return tx.dayClose.update({ where: { id }, data });
+  }
+
+  /** The most recent locked Z before a business date: its `openingFloat` is the float the next day starts with. */
+  previousLockedClose(tx: Prisma.TransactionClient, outletId: string, before: Date) {
+    return tx.dayClose.findFirst({
+      where: { outletId, kind: 'Z', lockedAt: { not: null }, businessDate: { lt: before } },
+      orderBy: { businessDate: 'desc' },
+    });
+  }
+
+  /** Users of an outlet with their persona, for the manager PIN match. Only active, non-deleted users. */
+  outletStaff(outletId: string) {
+    return this.prisma.userOutlet.findMany({
+      where: { outletId, user: { isActive: true, deletedAt: null } },
+      select: { userId: true, personaId: true },
+    });
+  }
+
+  /** Paid-in and paid-out cash movements of the business date (CashMovement, Phase 7 A-C writes them). */
+  async cashMovementSums(tx: Prisma.TransactionClient, outletId: string, businessDate: Date) {
+    const one = async (type: 'PAID_IN' | 'PAID_OUT') => {
+      const r = await tx.cashMovement.aggregate({
+        where: { outletId, businessDate, type },
+        _sum: { amount: true },
+        _count: { _all: true },
+      });
+      return { amount: r._sum.amount ?? new Prisma.Decimal(0), count: r._count._all };
+    };
+    return { paidIns: await one('PAID_IN'), paidOuts: await one('PAID_OUT') };
+  }
+
+  /** Expenses paid from the cash drawer on the business date (not deleted). */
+  async drawerExpenseSum(tx: Prisma.TransactionClient, outletId: string, businessDate: Date) {
+    const r = await tx.expense.aggregate({
+      where: { outletId, date: businessDate, paidFrom: 'CASH_DRAWER', deletedAt: null },
+      _sum: { amount: true },
+      _count: { _all: true },
+    });
+    return { amount: r._sum.amount ?? new Prisma.Decimal(0), count: r._count._all };
+  }
+
+  /** Journal entries posted for these source ids (the day close id) in these sources. */
+  journalEntriesFor(tx: Prisma.TransactionClient, sourceIds: string[], sources: JournalSource[]) {
+    return tx.journalEntry.findMany({
+      where: { sourceId: { in: sourceIds }, source: { in: sources } },
+      select: { id: true, source: true, sourceId: true, reversalOfId: true },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  /**
+   * Frees the (source, sourceId) idempotency key of an entry that was reversed by an unlock, so a re-lock can post a
+   * fresh set. Only the source id tag changes; dates, amounts and lines stay as posted.
+   */
+  retagJournalSourceId(tx: Prisma.TransactionClient, entryId: string, sourceId: string) {
+    return tx.journalEntry.update({ where: { id: entryId }, data: { sourceId } });
+  }
+
+  /** Id of the DAY_CLOSE journal of a day close, when posted. */
+  async dayCloseJournalId(tx: Prisma.TransactionClient, dayCloseId: string): Promise<string | null> {
+    const row = await tx.journalEntry.findFirst({ where: { source: 'DAY_CLOSE', sourceId: dayCloseId }, select: { id: true } });
+    return row?.id ?? null;
   }
 }
