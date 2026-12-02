@@ -40,9 +40,9 @@ void main() {
 
     expect(repo.lastExport!.format, ExportFormat.tally);
     expect(repo.lastExport!.from, '2026-11-01');
-    expect(saved.single.filename, 'tally-2026-11-01-to-2026-11-30.xml');
+    expect(saved.single.filename, 'tally-2026-11-01-2026-11-30.xml');
     expect(find.byKey(const ValueKey('export-run')), findsNothing);
-    expect(find.text('Exported tally-2026-11-01-to-2026-11-30.xml'), findsOneWidget);
+    expect(find.text('Exported tally-2026-11-01-2026-11-30.xml'), findsOneWidget);
   });
 
   testWidgets('CSV journal for a custom range', (tester) async {
@@ -56,7 +56,7 @@ void main() {
     await tapLedgerKey(tester, 'export-run');
 
     expect(repo.lastExport!.format, ExportFormat.csv);
-    expect(saved.single.filename, 'journals-2026-10-01-to-2026-10-31.csv');
+    expect(saved.single.filename, 'journals-2026-10-01-2026-10-31.csv');
   });
 
   testWidgets('refuses a wrong range without exporting', (tester) async {

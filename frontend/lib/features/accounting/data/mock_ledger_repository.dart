@@ -892,7 +892,7 @@ class MockLedgerRepository implements LedgerRepository {
       bytes: utf8.encode(tally
           ? '<ENVELOPE><!-- $from to $to --></ENVELOPE>'
           : 'date,number,source,account code,account name,debit,credit,party,narration\n'),
-      filename: tally ? 'tally-$from-to-$to.xml' : 'journals-$from-to-$to.csv',
+      filename: tally ? 'tally-$from-$to.xml' : 'journals-$from-$to.csv',
       mimeType: tally ? 'application/xml' : 'text/csv',
     );
   }

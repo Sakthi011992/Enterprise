@@ -263,7 +263,7 @@ class HttpLedgerRepository implements LedgerRepository {
         final named = RegExp(r'filename="?([^";]+)"?').firstMatch(disposition)?.group(1);
         return ExportFile(
           bytes: r.data ?? const <int>[],
-          filename: named ?? (isTally ? 'tally-$from-to-$to.xml' : 'journals-$from-to-$to.csv'),
+          filename: named ?? (isTally ? 'tally-$from-$to.xml' : 'journals-$from-$to.csv'),
           mimeType: r.headers.value('content-type') ?? (isTally ? 'application/xml' : 'text/csv'),
         );
       });
