@@ -10,6 +10,8 @@ import '../../../core/auth/permissions.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/realtime/realtime_client.dart';
 import '../../../core/ui/ui.dart';
+import '../../accounting/presentation/accounting_l10n.dart';
+import '../../accounting/presentation/cash_movement_dialog.dart';
 import '../../tabs/presentation/open_tab_dialog.dart';
 import '../data/offline_queue.dart';
 import '../data/pos_models.dart';
@@ -141,6 +143,12 @@ class _QuickStartState extends ConsumerState<_QuickStart> {
     if (mounted) setState(() => _busy = false);
   }
 
+  /// Paid-in / paid-out of the cash drawer (Phase 7).
+  Future<void> _cashInOut() async {
+    final done = await showCashMovementDialog(context);
+    if (done && mounted) showAppToast(context, context.accL10n.acc_cash_recorded);
+  }
+
   /// Opens a bar tab. The tab's BAR_COUNTER order is the one we go to.
   Future<void> _openTab() async {
     final tab = await showOpenTabDialog(context);
@@ -188,6 +196,15 @@ class _QuickStartState extends ConsumerState<_QuickStart> {
               Expanded(
                 child: Text('Start an order', style: Theme.of(context).textTheme.headlineSmall),
               ),
+              // Phase 7 (A-E): paid-in / paid-out of the cash drawer (cashier LIMITED).
+              if (can(ref, Perm.accountingExpenses, AccessLevel.limited))
+                AppButton(
+                  key: const ValueKey('pos-cash-in-out'),
+                  label: context.accL10n.acc_pos_cash_in_out,
+                  icon: Icons.swap_vert,
+                  variant: AppButtonVariant.ghost,
+                  onPressed: _cashInOut,
+                ),
               AppIconButton(
                 icon: Icons.refresh,
                 tooltip: 'Refresh tables',

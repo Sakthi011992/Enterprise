@@ -212,6 +212,17 @@ const navItems = <NavItem>[
     group: 'People & money',
     permission: Perm.adminUsers,
   ),
+  // Phase 7 (A-E): accounting and day close. Opens with accounting.view or
+  // reports.view (the X/Z key).
+  NavItem(
+    id: 'accounting',
+    label: 'Accounting',
+    icon: Icons.account_balance_outlined,
+    route: '/accounting',
+    group: 'People & money',
+    permission: Perm.accountingView,
+    alsoPermissions: [Perm.reportsView],
+  ),
   NavItem(
     id: 'outlets',
     label: 'Outlets',

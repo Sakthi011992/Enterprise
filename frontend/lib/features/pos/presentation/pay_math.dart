@@ -15,6 +15,7 @@ class TenderPlan {
     required this.changeToGive,
     this.loyaltyApplied = 0,
     this.depositApplied = 0,
+    this.houseApplied = 0,
   });
 
   /// The share's due, two decimals.
@@ -36,7 +37,12 @@ class TenderPlan {
   final double loyaltyApplied;
   final double depositApplied;
 
-  double get applied => loyaltyApplied + depositApplied + cashApplied + upiApplied + cardApplied;
+  /// Phase 7: rupees charged to the customer's house account. Comes off the
+  /// due after points and deposit, before cash, UPI and card.
+  final double houseApplied;
+
+  double get applied =>
+      loyaltyApplied + depositApplied + houseApplied + cashApplied + upiApplied + cardApplied;
 
   /// Still to pay on this share. Zero or below means covered.
   double get remaining => roundPaise(due - applied);
@@ -51,7 +57,8 @@ class TenderPlan {
 ///
 /// [loyalty] and [deposit] (Phase 6) are rupees already settled by points and
 /// by a reservation deposit; they come off the due first, points before the
-/// deposit. Cash goes next, up to what is left.
+/// deposit. [house] (Phase 7) is what goes on the customer's house account;
+/// it comes next. Cash goes after that, up to what is left.
 ///
 /// Cash goes first, up to the due. UPI takes what is left after cash, up to its
 /// amount. Card takes the rest when on. The change is cash minus cash applied minus
@@ -66,6 +73,7 @@ TenderPlan planTender({
   required bool useCard,
   double loyalty = 0,
   double deposit = 0,
+  double house = 0,
 }) {
   final dueRounded = roundPaise(due < 0 ? 0 : due);
   final tip = switch (tipChoice) {
@@ -77,7 +85,9 @@ TenderPlan planTender({
   final loyaltyApplied = roundPaise(loyalty <= 0 ? 0 : (loyalty < dueRounded ? loyalty : dueRounded));
   final afterLoyalty = roundPaise(dueRounded - loyaltyApplied);
   final depositApplied = roundPaise(deposit <= 0 ? 0 : (deposit < afterLoyalty ? deposit : afterLoyalty));
-  final tenderDue = roundPaise(afterLoyalty - depositApplied);
+  final afterDeposit = roundPaise(afterLoyalty - depositApplied);
+  final houseApplied = roundPaise(house <= 0 ? 0 : (house < afterDeposit ? house : afterDeposit));
+  final tenderDue = roundPaise(afterDeposit - houseApplied);
   final cashApplied = roundPaise(cash <= 0 ? 0 : (cash < tenderDue ? cash : tenderDue));
   final afterCash = roundPaise(tenderDue - cashApplied);
   final upiApplied = useUpi
@@ -94,6 +104,7 @@ TenderPlan planTender({
     changeToGive: change < 0 ? 0 : change,
     loyaltyApplied: loyaltyApplied,
     depositApplied: depositApplied,
+    houseApplied: houseApplied,
   );
 }
 
