@@ -15,15 +15,18 @@ export class ExportRepository {
     });
   }
 
-  accountsByIds(ids: string[]) {
-    return ids.length ? this.prisma.ledgerAccount.findMany({ where: { id: { in: ids } } }) : Promise.resolve([]);
+  async accountsByIds(ids: string[]) {
+    if (!ids.length) return [];
+    return this.prisma.ledgerAccount.findMany({ where: { id: { in: ids } }, select: { id: true, code: true, name: true, tallyName: true } });
   }
 
-  vendorNames(ids: string[]) {
-    return ids.length ? this.prisma.vendor.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }) : Promise.resolve([]);
+  async vendorNames(ids: string[]): Promise<{ id: string; name: string }[]> {
+    if (!ids.length) return [];
+    return this.prisma.vendor.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } });
   }
 
-  customerNames(ids: string[]) {
-    return ids.length ? this.prisma.customer.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }) : Promise.resolve([]);
+  async customerNames(ids: string[]): Promise<{ id: string; name: string }[]> {
+    if (!ids.length) return [];
+    return this.prisma.customer.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } });
   }
 }

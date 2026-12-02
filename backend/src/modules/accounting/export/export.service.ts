@@ -52,7 +52,9 @@ export class ExportService {
       this.repo.vendorNames([...vendorIds]),
       this.repo.customerNames([...customerIds]),
     ]);
-    const accounts: AccountLookup = new Map(accs.map((x) => [x.id, { code: x.code, name: x.name, tallyName: x.tallyName }]));
+    const accounts: AccountLookup = new Map(
+      accs.map((x): [string, { code: string; name: string; tallyName: string | null }] => [x.id, { code: x.code, name: x.name, tallyName: x.tallyName }]),
+    );
     const parties: PartyLookup = new Map([
       ...vendors.map((v): [string, string] => [partyKey('VENDOR', v.id), v.name]),
       ...customers.map((c): [string, string] => [partyKey('CUSTOMER', c.id), c.name]),

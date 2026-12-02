@@ -8,9 +8,18 @@ import { DayCloseFacts, DayOrderFact, DayPaymentFact, dayCloseLinesFrom } from '
 const D = (v: number | string) => new Prisma.Decimal(v);
 const tx = {} as any;
 
-const order = (id: string, o: Partial<DayOrderFact> & { items: [string | null, number][]; tax?: [string, number][] }): DayOrderFact => ({
+type OrderOpts = {
+  status?: string;
+  customerId?: string | null;
+  serviceCharge?: number;
+  roundOff?: number;
+  grandTotal?: number;
+  items: [string | null, number][];
+  tax?: [string, number][];
+};
+const order = (id: string, o: OrderOpts): DayOrderFact => ({
   id,
-  status: o.status ?? 'PAID',
+  status: (o.status ?? 'PAID') as DayOrderFact['status'],
   customerId: o.customerId ?? null,
   serviceCharge: D(o.serviceCharge ?? 0),
   roundOff: D(o.roundOff ?? 0),
@@ -18,12 +27,13 @@ const order = (id: string, o: Partial<DayOrderFact> & { items: [string | null, n
   tax: (o.tax ?? []).map(([name, amount]) => ({ name, amount: D(amount) })),
   itemsByClass: o.items.map(([taxClassId, net]) => ({ taxClassId, net: D(net) })),
 });
-const pay = (orderId: string, method: string, amount: number, extra: Partial<DayPaymentFact> & { tip?: number } = {}): DayPaymentFact => ({
+type PayOpts = { status?: string; reference?: string | null; tip?: number };
+const pay = (orderId: string, method: string, amount: number, extra: PayOpts = {}): DayPaymentFact => ({
   orderId,
   method,
   amount: D(amount),
   tip: D(extra.tip ?? 0),
-  status: extra.status ?? 'PAID',
+  status: (extra.status ?? 'PAID') as DayPaymentFact['status'],
   reference: extra.reference ?? null,
 });
 
