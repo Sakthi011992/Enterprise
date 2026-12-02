@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AccountingConfigModule } from '../../accounting-config/accounting-config.module';
+import { AccountingModule } from '../accounting.module';
 import { ExpensesController } from './expenses.controller';
 import { ExpensesRepository } from './expenses.repository';
 import { ExpensesService } from './expenses.service';
@@ -9,7 +10,7 @@ import { ExpensesService } from './expenses.service';
  * service (UploadsModule) and PermissionsService are global.
  */
 @Module({
-  imports: [AccountingConfigModule],
+  imports: [AccountingConfigModule, AccountingModule],
   controllers: [ExpensesController],
   providers: [ExpensesRepository, ExpensesService],
   exports: [ExpensesService],

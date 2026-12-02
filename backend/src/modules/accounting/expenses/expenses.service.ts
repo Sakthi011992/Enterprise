@@ -11,7 +11,6 @@ import { STORAGE_SERVICE, StorageService } from '../../uploads/storage.interface
 import { AccountingHooks } from '../accounting-hooks';
 import { isoDate, money, splitGstAmount } from '../accounting-math';
 import { LedgerService } from '../ledger.service';
-import { findJournalFamily } from '../payables/versioned-journal';
 import { CreateExpenseDto, ExpensePaidFrom, ExpenseQueryDto, UpdateExpenseDto } from './dto/expenses.dto';
 import { ExpensesRepository } from './expenses.repository';
 
@@ -39,8 +38,8 @@ export interface ExpenseView {
 
 /**
  * Expenses (PLAN 2.6). Journal (source EXPENSE): Dr the category account (net of GST) + Dr GST input (CGST/SGST
- * halves) / Cr CASH | PETTY_CASH | BANK. Edit = reverse + post under the next version sourceId (see
- * `payables/versioned-journal.ts`); delete = soft delete + reverse. A locked day refuses create, edit and delete
+ * halves) / Cr CASH | PETTY_CASH | BANK. Edit = `reverseBySource` + post under the same sourceId (the ledger retires
+ * the reversed pair); delete = soft delete + reverse. A locked day refuses create, edit and delete
  * (`DAY_LOCKED`, for the old and the new date). A cashier (accounting.expenses LIMITED) may only record, change or
  * delete their own expense paid from the cash drawer, dated today.
  */
@@ -121,7 +120,7 @@ export class ExpensesService {
         notes: dto.notes?.trim() || null,
         createdById: auth.userId,
       });
-      await this.post(tx, created, category, created.id, auth.tenantId);
+      await this.post(tx, created, category, created.id, auth.tenantId, auth.userId);
       return created;
     });
     return this.view(row, new Map(cfg.expenseCategories.map((c) => [c.key, c.name])));
@@ -170,9 +169,9 @@ export class ExpensesService {
       const financial =
         categoryKey !== old.category || !amount.eq(old.amount) || !gst.eq(old.gstAmount) || paidFrom !== old.paidFrom || date !== isoDate(old.date);
       if (financial) {
-        const fam = await findJournalFamily(tx, auth.tenantId, 'EXPENSE', id);
-        if (fam.live) await this.ledger.reverse(tx, fam.live.id, `Expense ${id} edited`);
-        await this.post(tx, next, category, fam.nextSourceId, auth.tenantId);
+        // Reverse the live journal (retires its sourceId), then post again under the same (EXPENSE, id).
+        await this.ledger.reverseBySource(tx, auth.tenantId, 'EXPENSE', id, `Expense ${id} edited`, { createdById: auth.userId });
+        await this.post(tx, next, category, id, auth.tenantId, auth.userId);
       }
       return next;
     });
@@ -190,8 +189,7 @@ export class ExpensesService {
       if (limited) this.assertLimited({ date: isoDate(old.date), paidFrom: old.paidFrom, createdById: old.createdById }, today, auth);
       await this.hooks?.assertOpen(old.outletId, old.date);
       await this.repo.update(tx, id, { deletedAt: new Date() });
-      const fam = await findJournalFamily(tx, auth.tenantId, 'EXPENSE', id);
-      if (fam.live) await this.ledger.reverse(tx, fam.live.id, `Expense ${id} deleted`);
+      await this.ledger.reverseBySource(tx, auth.tenantId, 'EXPENSE', id, `Expense ${id} deleted`, { createdById: auth.userId });
     });
     return { success: true };
   }
@@ -207,7 +205,7 @@ export class ExpensesService {
   // ===========================================================================
 
   /** Dr category (net) + GST input / Cr the paid-from account. */
-  private post(tx: Prisma.TransactionClient, e: Expense, category: { accountId: string; name: string }, sourceId: string, tenantId: string) {
+  private post(tx: Prisma.TransactionClient, e: Expense, category: { accountId: string; name: string }, sourceId: string, tenantId: string, userId: string) {
     const net = e.amount.minus(e.gstAmount);
     const g = splitGstAmount(e.gstAmount, false);
     const lines: { accountKey?: string; accountId?: string; debit?: Prisma.Decimal; credit?: Prisma.Decimal; memo?: string }[] = [
@@ -223,6 +221,7 @@ export class ExpensesService {
       source: 'EXPENSE',
       sourceId,
       narration: `Expense · ${e.paidTo} · ${category.name}`,
+      createdById: userId,
       lines,
     });
   }

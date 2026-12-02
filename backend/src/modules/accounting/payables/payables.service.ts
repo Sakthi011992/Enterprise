@@ -16,9 +16,9 @@ import {
   UpdateBillDto,
   VendorPaymentQueryDto,
 } from './dto/payables.dto';
-import { addDays, BaseLine, billOutstanding, billStatusFor, daysBetween, docNumber, scaleBase } from './payables-math';
+import { billStatus } from '../posting-rules';
+import { addDays, BaseLine, billOutstanding, daysBetween, scaleBase } from './payables-math';
 import { PayablesRepository } from './payables.repository';
-import { findJournalFamily } from './versioned-journal';
 
 const D = (v: Prisma.Decimal | number | string) => new Prisma.Decimal(v);
 
@@ -58,8 +58,8 @@ const sumBuckets = (a: AgeingBuckets) => a.current.plus(a.d1_30).plus(a.d31_60).
 /**
  * Vendor bills (edit, manual bills), vendor payments with allocation, and AP ageing (PLAN 2.6).
  * Bills from a GRN are created by A-B (`AccountingHooks.onGrnPosted`); this service owns everything after that.
- * Journals: BILL (manual bill and edit re-post), VENDOR_PAYMENT. Edits are reverse + post with the sourceId scheme
- * in `versioned-journal.ts`.
+ * Journals: BILL (manual bill and edit re-post), VENDOR_PAYMENT. An edit is reverse + post under the same sourceId
+ * (the ledger retires the reversed entry's sourceId).
  */
 @Injectable()
 export class PayablesService {
@@ -191,12 +191,12 @@ export class PayablesService {
     await this.hooks?.assertOpen(auth.outletId, billDate);
 
     const saved = await this.repo.transaction(async (tx) => {
-      const n = await this.repo.nextNumber(tx, auth.tenantId, 'BILL');
+      const number = await this.ledger.nextDocNumber(tx, auth.tenantId, 'BILL');
       const total = taxable.plus(gst);
       const bill = await this.repo.createBill(tx, {
         tenantId: auth.tenantId,
         outletId: auth.outletId,
-        number: docNumber('BILL', n),
+        number,
         vendorId: vendor.id,
         grnId: null,
         vendorInvoiceNo: invoiceNo,
@@ -225,7 +225,7 @@ export class PayablesService {
 
   /**
    * PATCH /accounting/bills/:id. Header fields change in place; when the taxable value, GST or bill date change the
-   * BILL journal is re-posted (reverse the live entry, post the new amounts under the next version sourceId).
+   * BILL journal is re-posted (reverse the live entry, post the new amounts under the same sourceId).
    * Refused when the new payable (total less debit notes) is below what is already paid (`BILL_BELOW_PAID`).
    */
   async update(id: string, dto: UpdateBillDto, auth: AuthUser) {
@@ -267,7 +267,7 @@ export class PayablesService {
         taxableValue: taxable,
         gstAmount: gst,
         total,
-        status: billStatusFor({ total, debitNotes: bill.debitNotes, paid: bill.paid }),
+        status: billStatus(total, bill.debitNotes, bill.paid),
         notes: dto.notes !== undefined ? dto.notes.trim() || null : undefined,
       });
 
@@ -277,14 +277,17 @@ export class PayablesService {
     return this.detail(updated.id, auth);
   }
 
-  /** Reverse the live BILL journal (if any) and post the bill's current amounts. */
+  /**
+   * Reverse the live BILL journal (if any) and post the bill's current amounts under the same (source, sourceId = bill
+   * id): `LedgerService.reverse` retires the old pair, so the new post creates a fresh entry.
+   */
   private async repost(tx: Prisma.TransactionClient, bill: VendorBill, interStateOverride: boolean | undefined, auth: AuthUser) {
-    const fam = await findJournalFamily(tx, auth.tenantId, 'BILL', bill.id);
+    const live = await this.ledger.findBySource(tx, auth.tenantId, 'BILL', bill.id);
     const base: BaseLine[] = [];
     let wasInterState = false;
-    if (fam.live) {
-      const accounts = new Map((await this.repo.accountsByIds(fam.live.lines.map((l) => l.accountId), tx)).map((a) => [a.id, a.systemKey ?? '']));
-      for (const l of fam.live.lines) {
+    if (live) {
+      const accounts = new Map((await this.repo.accountsByIds(live.lines.map((l) => l.accountId), tx)).map((a) => [a.id, a.systemKey ?? '']));
+      for (const l of live.lines) {
         if (!l.debit.gt(0)) continue;
         const key = accounts.get(l.accountId) ?? '';
         if (key.startsWith('GST_INPUT')) {
@@ -293,7 +296,7 @@ export class PayablesService {
         }
         base.push({ accountId: l.accountId, amount: l.debit });
       }
-      await this.ledger.reverse(tx, fam.live.id, `Bill ${bill.number} edited`);
+      await this.ledger.reverse(tx, live.id, `Bill ${bill.number} edited`);
     }
     const names = await this.repo.vendorNames([bill.vendorId]);
     const scaled = scaleBase(base, bill.taxableValue);
@@ -302,8 +305,9 @@ export class PayablesService {
       outletId: bill.outletId,
       date: bill.billDate,
       source: 'BILL',
-      sourceId: fam.nextSourceId,
+      sourceId: bill.id,
       narration: `Bill ${bill.number} · ${names.get(bill.vendorId) ?? ''} (edited)`,
+      createdById: auth.userId,
       lines: this.billLines({
         base: scaled,
         // No journal to learn the account from (bill never posted): inventory for a GRN bill, suspense otherwise.
@@ -379,10 +383,10 @@ export class PayablesService {
         open.map((b) => ({ id: b.id, outstanding: billOutstanding(b), dueDate: b.dueDate })),
         dto.allocations?.map((a) => ({ billId: a.billId, amount: a.amount })),
       );
-      const n = await this.repo.nextNumber(tx, auth.tenantId, 'VP');
+      const number = await this.ledger.nextDocNumber(tx, auth.tenantId, 'VP');
       const payment = await this.repo.createPayment(tx, {
         tenantId: auth.tenantId,
-        number: docNumber('VP', n),
+        number,
         vendorId: vendor.id,
         date,
         amount,
@@ -397,7 +401,7 @@ export class PayablesService {
       for (const a of allocations) {
         const b = byId.get(a.billId)!;
         const paid = b.paid.plus(a.amount);
-        await this.repo.updateBill(tx, b.id, { paid, status: billStatusFor({ total: b.total, debitNotes: b.debitNotes, paid }) });
+        await this.repo.updateBill(tx, b.id, { paid, status: billStatus(b.total, b.debitNotes, paid) });
       }
 
       await this.ledger.post(tx, {

@@ -9,7 +9,6 @@ class FakeRepo {
   payments: any[] = [];
   allocations: any[] = [];
   movements: any[] = [];
-  counters: Record<string, number> = {};
   vendors = [
     { id: 'v1', name: 'Sunrise Traders', gstin: '33AAAAA0000A1Z5', paymentTermsDays: 15 },
     { id: 'v2', name: 'Metro Spirits', gstin: null, paymentTermsDays: 30 },
@@ -22,7 +21,7 @@ class FakeRepo {
   locks: string[][] = [];
   constructor(private ledger: FakeLedger) {}
 
-  transaction = async <T>(fn: (tx: any) => Promise<T>) => fn(this.ledger.tx());
+  transaction = async <T>(fn: (tx: any) => Promise<T>) => fn({});
   outletTimezone = async () => 'Asia/Kolkata';
   findVendor = async (id: string) => this.vendors.find((v) => v.id === id) ?? null;
   vendorNames = async (ids: string[]) => new Map(this.vendors.filter((v) => ids.includes(v.id)).map((v) => [v.id, v.name]));
@@ -52,7 +51,6 @@ class FakeRepo {
     this.allocations.filter((a) => a.billId === billId).map((a) => ({ ...a, payment: this.payments.find((p) => p.id === a.paymentId) }));
   debitNotesOfGrn = async () => [];
   findGrn = async () => null;
-  nextNumber = async (_tx: unknown, _t: string, key: string) => (this.counters[key] = (this.counters[key] ?? 0) + 1);
   createPayment = async (_tx: unknown, data: any) => {
     const row = { id: `p${this.payments.length + 1}`, allocations: [], ...data };
     this.payments.push(row);
@@ -148,7 +146,7 @@ describe('PayablesService.createManual', () => {
 });
 
 describe('PayablesService.update (edit re-post)', () => {
-  it('enters GST from the paper invoice: reverses the GRN journal and re-posts under :v2 with the inventory split kept', async () => {
+  it('enters GST from the paper invoice: reverses the GRN journal and re-posts under the same sourceId with the inventory split kept', async () => {
     const { svc, repo, ledger } = build();
     const bill = await grnBill(repo, ledger);
     const res: any = await svc.update(bill.id, { gstAmount: 2124 }, auth);
@@ -158,7 +156,7 @@ describe('PayablesService.update (edit re-post)', () => {
     expect(ledger.entries).toHaveLength(3); // original, reversal, new
     expect(ledger.entries[1].reversalOfId).toBe(ledger.entries[0].id);
     const fresh = ledger.entries[2];
-    expect(fresh.sourceId).toBe(`${bill.id}:v2`);
+    expect(fresh.sourceId).toBe(bill.id);
     expect(fresh.lines.map((l) => [l.accountId, l.debit.toFixed(2), l.credit.toFixed(2)])).toEqual([
       ['acc:INVENTORY_LIQUOR', '8000.00', '0.00'],
       ['acc:INVENTORY_OTHER', '3800.00', '0.00'],
@@ -171,17 +169,17 @@ describe('PayablesService.update (edit re-post)', () => {
     expect(ledger.balance('GST_INPUT_CGST').plus(ledger.balance('GST_INPUT_SGST')).toFixed(2)).toBe('2124.00');
   });
 
-  it('scales a split inventory proportionally when the taxable value changes, and uses :v3 on the next edit', async () => {
+  it('scales a split inventory proportionally when the taxable value changes; repeated edits keep one live entry', async () => {
     const { svc, repo, ledger } = build();
     const bill = await grnBill(repo, ledger);
     await svc.update(bill.id, { taxableValue: 11000 }, auth);
     const v2 = ledger.entries[2];
-    expect(v2.sourceId).toBe(`${bill.id}:v2`);
+    expect(v2.sourceId).toBe(bill.id);
     const debits = v2.lines.filter((l) => l.debit.gt(0)).map((l) => l.debit.toFixed(2));
     expect(debits).toEqual(['7457.63', '3542.37']); // 11000 * 8000/11800 and 11000 * 3800/11800, rounded
     await svc.update(bill.id, { taxableValue: 12000 }, auth);
     expect(ledger.live('BILL')).toHaveLength(1);
-    expect(ledger.live('BILL')[0].sourceId).toBe(`${bill.id}:v3`);
+    expect(ledger.live('BILL')[0].sourceId).toBe(bill.id);
   });
 
   it('does not re-post for a notes or invoice-number change', async () => {

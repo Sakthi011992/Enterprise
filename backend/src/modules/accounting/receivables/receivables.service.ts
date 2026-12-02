@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { Customer, HouseAccountEntry, Prisma } from '@prisma/client';
 import { AuthUser } from '../../../common/decorators/current-user.decorator';
 import { apiError } from '../../../common/filters/api-error';
@@ -6,7 +6,7 @@ import { businessDateFor, toDateOnly } from '../../../common/pricing/business-da
 import { TenantContext } from '../../../common/tenancy/tenant-context';
 import { AuditTrailService } from '../../approvals/audit-trail.service';
 import { AccountingSetupService } from '../../accounting-config/accounting-setup.service';
-import { AccountingHooks, HouseAccountPoster } from '../accounting-hooks';
+import { AccountingHooks, HouseAccountPoster, HouseChargeArgs } from '../accounting-hooks';
 import { isoDate, money } from '../accounting-math';
 import { LedgerService } from '../ledger.service';
 import { HouseAccountDto, SettlementDto, StatementQueryDto } from './dto/receivables.dto';
@@ -41,14 +41,14 @@ const houseView = (c: Customer): HouseAccountView => ({
 
 /**
  * House accounts (accounts receivable on the customer, PLAN 2.6 / D-8).
- * - `charge` is the `HouseAccountPoster` A-B's `AccountingHooks.onHouseCharge` calls from the HOUSE_ACCOUNT payment:
+ * - `onHouseCharge` is the `HouseAccountPoster` method `AccountingHooks.onHouseCharge` delegates to (bound in `onModuleInit`) from the HOUSE_ACCOUNT payment:
  *   it takes the credit limit with one compare-and-set `updateMany` (concurrent charges cannot both pass) and writes
  *   the CHARGE entry. It posts no journal: the day close journal debits AR_HOUSE (A-B).
  * - `settle` takes a payment against the balance: SETTLEMENT entry + HOUSE_SETTLEMENT journal
  *   (Dr BANK / CASH / UPI_CLEARING / CARD_CLEARING, Cr AR_HOUSE, party CUSTOMER).
  */
 @Injectable()
-export class ReceivablesService implements HouseAccountPoster {
+export class ReceivablesService implements HouseAccountPoster, OnModuleInit {
   constructor(
     private repo: ReceivablesRepository,
     private ledger: LedgerService,
@@ -57,11 +57,16 @@ export class ReceivablesService implements HouseAccountPoster {
     @Optional() private hooks?: AccountingHooks,
   ) {}
 
+  /** Nest providers are not visible across modules, so register with the global AccountingHooks (A-B). */
+  onModuleInit(): void {
+    this.hooks?.bindHouseAccountPoster(this);
+  }
+
   // ===========================================================================
   // HouseAccountPoster
   // ===========================================================================
 
-  async charge(tx: Prisma.TransactionClient, args: { orderId: string; paymentId: string; customerId: string; amount: Prisma.Decimal }): Promise<void> {
+  async onHouseCharge(tx: Prisma.TransactionClient, args: HouseChargeArgs): Promise<void> {
     const amount = money(args.amount);
     const c = await this.repo.findCustomer(args.customerId, tx);
     if (!c || c.erasedAt) throw apiError(400, 'HOUSE_NO_CUSTOMER', 'Attach a customer with a house account to this order first');
@@ -203,6 +208,7 @@ export class ReceivablesService implements HouseAccountPoster {
         date,
         source: 'HOUSE_SETTLEMENT',
         sourceId: e.id,
+        createdById: auth.userId,
         narration: `House account settlement · ${c.name} · ${dto.mode}${dto.reference ? ` ${dto.reference}` : ''}`,
         lines: [
           { accountKey: DEBIT_KEY_BY_MODE[dto.mode], debit: amount },

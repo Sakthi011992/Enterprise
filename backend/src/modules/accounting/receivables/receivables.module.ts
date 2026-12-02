@@ -1,21 +1,20 @@
-import { Global, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { AccountingConfigModule } from '../../accounting-config/accounting-config.module';
 import { ApprovalsModule } from '../../approvals/approvals.module';
-import { HouseAccountPoster } from '../accounting-hooks';
+import { AccountingModule } from '../accounting.module';
 import { CustomerHouseAccountController, HouseAccountsController } from './receivables.controller';
 import { ReceivablesRepository } from './receivables.repository';
 import { ReceivablesService } from './receivables.service';
 
 /**
- * House accounts (Phase 7 A-C). Global because it provides A-B's `HouseAccountPoster` token (A-B's
- * `AccountingHooks.onHouseCharge` injects it `@Optional()`); the payments module reaches it only through
- * AccountingHooks. LedgerService / AccountingHooks come from A-B's global accounting module.
+ * House accounts (Phase 7 A-C). `ReceivablesService` registers itself as the HouseAccountPoster with the global
+ * AccountingHooks in `onModuleInit` (Nest providers are not visible across modules); the payments module reaches
+ * it only through `AccountingHooks.onHouseCharge`. LedgerService comes from AccountingModule.
  */
-@Global()
 @Module({
-  imports: [AccountingConfigModule, ApprovalsModule],
+  imports: [AccountingConfigModule, ApprovalsModule, AccountingModule],
   controllers: [HouseAccountsController, CustomerHouseAccountController],
-  providers: [ReceivablesRepository, ReceivablesService, { provide: HouseAccountPoster, useExisting: ReceivablesService }],
-  exports: [ReceivablesService, HouseAccountPoster],
+  providers: [ReceivablesRepository, ReceivablesService],
+  exports: [ReceivablesService],
 })
 export class ReceivablesModule {}

@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { AccountingConfigModule } from '../../accounting-config/accounting-config.module';
+import { AccountingModule } from '../accounting.module';
 import { CashController } from './cash.controller';
 import { CashRepository } from './cash.repository';
 import { CashService } from './cash.service';
@@ -12,7 +13,7 @@ import { ReservationCashHooks } from './reservation-cash-hooks';
  */
 @Global()
 @Module({
-  imports: [AccountingConfigModule],
+  imports: [AccountingConfigModule, AccountingModule],
   controllers: [CashController],
   providers: [CashRepository, CashService, { provide: ReservationCashHooks, useExisting: CashService }],
   exports: [CashService, ReservationCashHooks],

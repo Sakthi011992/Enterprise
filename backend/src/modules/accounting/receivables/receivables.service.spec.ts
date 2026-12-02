@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { auth, codeOf, D, dateOnly, FAKE_TIMER_OPTIONS, FakeLedger, lockHooks } from '../payables/accounting-test-kit';
+import { AccountingHooks } from '../accounting-hooks';
 import { ReceivablesService } from './receivables.service';
 
 class FakeRepo {
@@ -69,11 +70,25 @@ function build() {
 }
 
 const charge = (svc: ReceivablesService, amount: number, over: Record<string, any> = {}) =>
-  svc.charge({} as any, { orderId: 'ord1', paymentId: 'pay1', customerId: 'c1', amount: D(amount), ...over });
+  svc.onHouseCharge({} as any, { orderId: 'ord1', paymentId: 'pay1', customerId: 'c1', amount: D(amount), ...over });
 
 describe('ReceivablesService', () => {
   beforeAll(() => jest.useFakeTimers(FAKE_TIMER_OPTIONS as any));
   afterAll(() => jest.useRealTimers());
+
+  describe('hook wiring', () => {
+    it('registers as the house account poster on init, so AccountingHooks.onHouseCharge reaches the charge', async () => {
+      const { repo, ledger } = build();
+      const hooks = new AccountingHooks();
+      const svc = new ReceivablesService(repo as any, ledger as any, setup, { record: async () => undefined } as any, hooks);
+      await hooks.onHouseCharge({} as any, { orderId: 'ord1', paymentId: 'p0', customerId: 'c1', amount: D(100) }); // not bound: no-op
+      expect(repo.entries).toHaveLength(0);
+      svc.onModuleInit();
+      await hooks.onHouseCharge({} as any, { orderId: 'ord1', paymentId: 'p1', customerId: 'c1', amount: D(100) });
+      expect(repo.entries).toHaveLength(1);
+      expect(repo.customers[0].houseBalance.toFixed(2)).toBe('100.00');
+    });
+  });
 
   describe('charge (HouseAccountPoster)', () => {
     it('adds to the balance and writes a CHARGE entry linked to the order and payment, dated today', async () => {

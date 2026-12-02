@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AccountingConfigModule } from '../../accounting-config/accounting-config.module';
+import { AccountingModule } from '../accounting.module';
 import { PayablesController } from './payables.controller';
 import { PayablesRepository } from './payables.repository';
 import { PayablesService } from './payables.service';
@@ -9,7 +10,7 @@ import { PayablesService } from './payables.service';
  * come from A-B's global accounting module (hooks injected `@Optional()`).
  */
 @Module({
-  imports: [AccountingConfigModule],
+  imports: [AccountingConfigModule, AccountingModule],
   controllers: [PayablesController],
   providers: [PayablesRepository, PayablesService],
   exports: [PayablesService],

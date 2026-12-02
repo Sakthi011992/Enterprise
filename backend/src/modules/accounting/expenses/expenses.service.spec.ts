@@ -4,7 +4,7 @@ import { ExpensesService } from './expenses.service';
 class FakeRepo {
   rows: any[] = [];
   locks: string[] = [];
-  transaction = async <T>(fn: (tx: any) => Promise<T>) => fn(this.ledger.tx());
+  transaction = async <T>(fn: (tx: any) => Promise<T>) => fn({});
   constructor(private ledger: FakeLedger) {}
   outletTimezone = async () => 'Asia/Kolkata';
   list = async (w: any) =>
@@ -95,17 +95,17 @@ describe('ExpensesService', () => {
   });
 
   describe('edit and delete', () => {
-    it('an amount change reverses the live journal and posts :v2; the books show only the new amount', async () => {
+    it('an amount change reverses the live journal and posts again under the same sourceId; the books show only the new amount', async () => {
       const { svc, ledger, repo } = build();
       const v = await svc.create(ice, auth);
       const edited = await svc.update(v.id, { amount: 2000 }, auth);
       expect(edited.amount).toBe('2000.00');
-      expect(ledger.entries.map((e) => [e.sourceId, e.reversalOfId])).toEqual([['e1', null], [null, 'je1'], ['e1:v2', null]]);
+      expect(ledger.entries.map((e) => [e.sourceId, e.reversalOfId])).toEqual([['e1~reversed~je1', null], ['e1#rev', 'je1'], ['e1', null]]);
       expect(ledger.balance('CASH').toFixed(2)).toBe('-2000.00');
       expect(ledger.balance('EXP_PETTY_CASH').toFixed(2)).toBe('2000.00');
       await svc.update(v.id, { paidFrom: 'BANK' }, auth);
       expect(ledger.live('EXPENSE')).toHaveLength(1);
-      expect(ledger.live('EXPENSE')[0].sourceId).toBe('e1:v3');
+      expect(ledger.live('EXPENSE')[0].sourceId).toBe('e1');
       expect(ledger.balance('CASH').toFixed(2)).toBe('0.00');
       expect(ledger.balance('BANK').toFixed(2)).toBe('-2000.00');
       expect(repo.locks).toEqual(['e1', 'e1']);

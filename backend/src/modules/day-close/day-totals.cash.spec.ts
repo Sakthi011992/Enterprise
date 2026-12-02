@@ -50,6 +50,19 @@ describe('computeDayTotals: expected cash with drawer movements', () => {
     expect(t.byPayment.find((p) => p.method === 'CASH')).toMatchObject({ count: 2, amount: '40450.00' });
   });
 
+  it('booking paid-in 1,500 then applying the deposit on the bill adds 1,500 to expected cash once', () => {
+    const base = computeDayTotals(facts({ orders: [], payments: [] })).cashExpected;
+    const t = computeDayTotals(
+      facts({
+        orders: [order('o2', 1500)],
+        payments: [pay('o2', 'CASH', 1500, { reference: RESERVATION_DEPOSIT_REFERENCE })],
+        paidIns: D(1500),
+      }),
+    );
+    expect(base).toBe('0.00');
+    expect(t.cashExpected).toBe('1500.00');
+  });
+
   it('ordinary cash with another reference, and house account payments, behave as before', () => {
     const t = computeDayTotals(
       facts({

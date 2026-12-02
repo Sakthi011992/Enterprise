@@ -1,7 +1,6 @@
 /**
  * Shared fakes for the Phase 7 A-C specs: an in-memory stand-in for A-B's LedgerService (post/reverse with the same
- * idempotency, balance and lock rules the specs rely on) and a transaction object that serves the one query
- * `findJournalFamily` makes. Not a spec file; no jest API, so the production build can compile it.
+ * idempotency, balance and lock rules the specs rely on). Not a spec file; no jest API, so the production build can compile it.
  */
 import { Prisma } from '@prisma/client';
 import { apiError } from '../../../common/filters/api-error';
@@ -80,23 +79,38 @@ export class FakeLedger {
     return entry;
   };
 
-  reverse = async (_tx: unknown, entryId: string, reason: string): Promise<FakeEntry> => {
+  /** Like A-B's: the reversal keeps the source, the original's (source, sourceId) is retired so a new post works. */
+  reverse = async (_tx: unknown, entryId: string, reason: string, _opts?: unknown): Promise<FakeEntry> => {
     const orig = this.entries.find((e) => e.id === entryId);
     if (!orig) throw apiError(404, 'JOURNAL_NOT_FOUND', 'Journal not found');
+    if (orig.reversalOfId) throw apiError(409, 'JOURNAL_IS_REVERSAL', 'A reversal cannot be reversed');
     if (this.entries.some((e) => e.reversalOfId === entryId)) throw apiError(409, 'ALREADY_REVERSED', 'Already reversed');
+    if (this.lockedDates.has(orig.date.toISOString().slice(0, 10))) throw apiError(409, 'DAY_LOCKED', 'locked');
     this.seq += 1;
     const entry: FakeEntry = {
       ...orig,
       id: `je${this.seq}`,
       seq: this.seq,
-      sourceId: null,
+      sourceId: `${orig.sourceId ?? orig.id}#rev`,
       narration: `Reversal: ${reason}`,
       reversalOfId: entryId,
       lines: orig.lines.map((l) => ({ ...l, debit: l.credit, credit: l.debit })),
     };
+    if (orig.sourceId) orig.sourceId = `${orig.sourceId}~reversed~${orig.id}`;
     this.entries.push(entry);
     return entry;
   };
+
+  findBySource = async (_tx: unknown, _tenantId: string, source: string, sourceId: string): Promise<FakeEntry | null> =>
+    this.entries.find((e) => e.source === source && e.sourceId === sourceId) ?? null;
+
+  reverseBySource = async (tx: unknown, tenantId: string, source: string, sourceId: string, reason: string, opts?: unknown) => {
+    const e = await this.findBySource(tx, tenantId, source, sourceId);
+    return e ? this.reverse(tx, e.id, reason, opts) : null;
+  };
+
+  private counters: Record<string, number> = {};
+  nextDocNumber = async (_tx: unknown, _tenantId: string, key: string) => `${key}-${String((this.counters[key] = (this.counters[key] ?? 0) + 1)).padStart(4, '0')}`;
 
   /** Net balance (debit - credit) of an account key over all entries. */
   balance(key: string): Prisma.Decimal {
@@ -110,27 +124,6 @@ export class FakeLedger {
   live(source: string): FakeEntry[] {
     const reversed = new Set(this.entries.map((e) => e.reversalOfId).filter(Boolean));
     return this.entries.filter((e) => e.source === source && !e.reversalOfId && !reversed.has(e.id));
-  }
-
-  /** The transaction object: serves the journalEntry reads of `findJournalFamily`. */
-  tx(): any {
-    return {
-      journalEntry: {
-        findMany: async ({ where }: any) => {
-          if (where.reversalOfId && where.reversalOfId.in) {
-            return this.entries.filter((e) => e.reversalOfId && where.reversalOfId.in.includes(e.reversalOfId)).map((e) => ({ reversalOfId: e.reversalOfId }));
-          }
-          return this.entries
-            .filter(
-              (e) =>
-                e.source === where.source &&
-                e.reversalOfId === null &&
-                where.OR.some((c: any) => (c.sourceId !== undefined && c.sourceId === e.sourceId) || (c.sourceId?.startsWith && e.sourceId?.startsWith(c.sourceId.startsWith))),
-            )
-            .sort((a, b) => a.seq - b.seq);
-        },
-      },
-    };
   }
 }
 
