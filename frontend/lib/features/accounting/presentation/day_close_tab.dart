@@ -44,6 +44,8 @@ class _DayCloseTabState extends ConsumerState<DayCloseTab> {
   bool _floatSeeded = false;
   bool _busy = false;
   String? _error;
+  // Ledger warnings returned by the lock (for example UNBALANCED_TO_SUSPENSE).
+  List<String> _lockWarnings = const [];
 
   String get _key => _date ?? 'today';
 
@@ -132,7 +134,7 @@ class _DayCloseTabState extends ConsumerState<DayCloseTab> {
       _error = null;
     });
     try {
-      await ref.read(accountingRepositoryProvider).zLock(ZLockInput(
+      final locked = await ref.read(accountingRepositoryProvider).zLock(ZLockInput(
             date: p.date.isEmpty ? dateToWire(ref.read(accountingClockProvider)()) : p.date,
             denominations: _count.toWire(),
             differenceReason: buildDifferenceReason(_chip, _note.text),
@@ -144,6 +146,7 @@ class _DayCloseTabState extends ConsumerState<DayCloseTab> {
       ref.invalidate(expensesProvider);
       if (!mounted) return;
       _pin.clear();
+      setState(() => _lockWarnings = locked.warnings);
       showAppToast(context, l.acc_lock_done);
     } catch (e) {
       if (!mounted) return;
@@ -407,6 +410,14 @@ class _DayCloseTabState extends ConsumerState<DayCloseTab> {
             ),
             AccKeyValue(label: l.acc_dc_difference, value: accWire(cash?.difference)),
             AccKeyValue(label: l.acc_dc_opening_float, value: accWire(p.openingFloat)),
+            for (final w in _lockWarnings) ...[
+              SizedBox(height: t.spacing.sm),
+              InlineAlert(
+                key: const ValueKey('acc-lock-warning'),
+                message: accWarningMessage(l, w),
+                tone: StatusTone.warning,
+              ),
+            ],
           ],
         ),
       );

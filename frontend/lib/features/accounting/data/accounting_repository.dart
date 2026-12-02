@@ -110,7 +110,9 @@ class HttpAccountingRepository implements AccountingRepository {
         final r = await _dio.post<dynamic>('/day-close/z-lock', data: input.toJson());
         final body = asMap(r.data);
         // The lock may answer with the saved Z; the screen reloads the preview anyway.
-        return body.containsKey('rows') ? ZPreview.fromJson(body) : ZPreview(date: input.date, status: 'LOCKED');
+        // `warnings` carries ledger warnings such as UNBALANCED_TO_SUSPENSE.
+        if (body.containsKey('rows')) return ZPreview.fromJson(body);
+        return ZPreview(date: input.date, status: 'LOCKED', warnings: asStrings(body['warnings']));
       });
 
   @override

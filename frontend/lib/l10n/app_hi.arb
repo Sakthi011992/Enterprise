@@ -4986,5 +4986,9 @@
       }
     },
     "x-untranslated": true
+  },
+  "acc_warn_unbalanced": "Day locked, but the ledger entry was posted to suspense because it did not balance. Ask an accountant to review it.",
+  "@acc_warn_unbalanced": {
+    "x-untranslated": true
   }
 }

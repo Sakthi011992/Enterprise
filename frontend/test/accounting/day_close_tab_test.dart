@@ -256,6 +256,23 @@ void main() {
       expect(textOf(tester, 'acc-z-cash-diff'), '−₹330');
     });
 
+    testWidgets('ledger warnings from the lock are shown once the day is locked', (tester) async {
+      final repo = demoAccounting()..lockWarnings = const ['UNBALANCED_TO_SUSPENSE'];
+      await pumpTab(tester, repo);
+      await enterBoardCount(tester);
+      await tapVisible(tester, find.byKey(const ValueKey('acc-reason-0')));
+      await typeInto(tester, fieldIn('acc-pin'), '4321');
+      await tapVisible(tester, find.byKey(const ValueKey('acc-lock')));
+      await tester.tap(find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(AppButton, 'Lock day'),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('acc-lock-warning')), findsOneWidget);
+      expect(find.textContaining('posted to suspense'), findsOneWidget);
+    });
+
     testWidgets('a note after a chip is sent with it', (tester) async {
       final repo = demoAccounting();
       await pumpTab(tester, repo);

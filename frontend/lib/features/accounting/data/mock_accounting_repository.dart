@@ -54,6 +54,9 @@ class MockAccountingRepository implements AccountingRepository {
 
   /// What the screens sent, newest only.
   ZLockInput? lastLock;
+
+  /// Ledger warnings the lock answers with (A-D: `warnings: string[]`).
+  List<String> lockWarnings = const [];
   ExpenseInput? lastExpenseInput;
   String? lastExpenseId;
   String? lastDeletedExpense;
@@ -231,7 +234,14 @@ class MockAccountingRepository implements AccountingRepository {
     lastLock = input;
     _lockedDates.add(input.date);
     _lockedCounts[input.date] = count;
-    return zPreview(date: input.date);
+    final locked = await zPreview(date: input.date);
+    return ZPreview(
+      date: locked.date,
+      status: locked.status,
+      rows: locked.rows,
+      openingFloat: locked.openingFloat,
+      warnings: lockWarnings,
+    );
   }
 
   @override

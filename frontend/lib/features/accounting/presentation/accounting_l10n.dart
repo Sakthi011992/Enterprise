@@ -24,6 +24,15 @@ String accErrorMessage(AppLocalizations l, Object error) {
   return e.message.isEmpty ? l.acc_err_generic : e.message;
 }
 
+/// A ledger warning returned by the Z lock: known codes get a friendly line, others show as sent.
+String accWarningMessage(AppLocalizations l, String warning) {
+  switch (warning) {
+    case 'UNBALANCED_TO_SUSPENSE':
+      return l.acc_warn_unbalanced;
+  }
+  return warning;
+}
+
 /// Message for a known API error code, or null for an unknown one.
 String? accCodeMessage(AppLocalizations l, String? code) {
   switch (code) {
