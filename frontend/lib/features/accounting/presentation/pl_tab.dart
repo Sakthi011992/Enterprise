@@ -236,19 +236,19 @@ class _PlTable extends StatelessWidget {
 
   final PlReport report;
 
-  static const double _col = 118;
-
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final l = context.accLedgerL10n;
     final text = Theme.of(context).textTheme;
+    // Narrower amount columns on a phone so the labels keep some room.
+    final col = MediaQuery.of(context).size.width < 520 ? 100.0 : 118.0;
     final r = report;
     final c = r.comparison;
     final hasPrev = c != null;
 
     Widget cell(int? paise, {Key? key, bool bold = false}) => SizedBox(
-          width: _col,
+          width: col,
           child: paise == null
               ? null
               : Text(
@@ -326,12 +326,12 @@ class _PlTable extends StatelessWidget {
                   children: [
                     const Expanded(child: SizedBox.shrink()),
                     SizedBox(
-                      width: _col,
+                      width: col,
                       child: Text(l.acc_l_pl_this_period, textAlign: TextAlign.end, style: text.labelMedium),
                     ),
                     if (hasPrev)
                       SizedBox(
-                        width: _col,
+                        width: col,
                         child: Text(l.acc_l_pl_previous, textAlign: TextAlign.end, style: text.labelMedium),
                       ),
                   ],
