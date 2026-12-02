@@ -8,8 +8,8 @@ import { ReservationCashHooks } from './reservation-cash-hooks';
 
 /**
  * Drawer paid-in / paid-out. Global because it provides `ReservationCashHooks` (the reservations module injects the
- * abstract class `@Optional()` and never imports this module). LedgerService / AccountingHooks come from A-B's
- * global accounting module; PermissionsService is global.
+ * abstract class `@Optional()` and never imports this module). LedgerService comes from AccountingModule; AccountingHooks from the global
+ * AccountingHooksModule; PermissionsService is global.
  */
 @Global()
 @Module({

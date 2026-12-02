@@ -7,7 +7,7 @@ import { PayablesService } from './payables.service';
 
 /**
  * Vendor bills (edit, manual), vendor payments and AP ageing (Phase 7 A-C). LedgerService and AccountingHooks
- * come from A-B's global accounting module (hooks injected `@Optional()`).
+ * come from AccountingModule (LedgerService) and the global AccountingHooksModule (hooks injected `@Optional()`).
  */
 @Module({
   imports: [AccountingConfigModule, AccountingModule],

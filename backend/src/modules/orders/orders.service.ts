@@ -44,6 +44,7 @@ import { TabsLimitService } from '../tabs/tabs-limit.service';
 import { contextFromView, readTicketItems, toKdsTicket } from '../kds/kds-view';
 import { GuestHooks } from '../guest/guest-hooks.service';
 import { QueueHooks } from '../queue/queue-hooks';
+import { AccountingHooks } from '../accounting/accounting-hooks'; // Phase 7 A-B
 
 const json = (v: unknown) => v as Prisma.InputJsonValue;
 
@@ -77,6 +78,8 @@ export class OrdersService {
     private tabs: TabsLimitService,
     @Optional() private guestHooks?: GuestHooks,
     @Optional() private queueHooks?: QueueHooks,
+    // Phase 7 A-B: day lock for voids. Absent: nothing is locked.
+    @Optional() private accountingHooks?: AccountingHooks,
   ) {}
 
   // ===========================================================================
@@ -400,6 +403,8 @@ export class OrdersService {
     const now = new Date();
     const { view, after } = await this.mutateWithOutbox(orderId, auth, async (tx, b, box) => {
       this.assertEditable(b.order);
+      // Phase 7 A-B: voids on a locked business day are refused (DAY_LOCKED 409).
+      await this.accountingHooks?.assertOpenAt(b.order.outletId, b.order.createdAt);
       const targets = dto.itemIds.map((id) => {
         const item = b.items.find((i) => i.id === id);
         if (!item || item.status === 'VOIDED') throw apiError(400, 'ITEM_NOT_FOUND', 'Item not found on this order', { itemId: id });
@@ -447,6 +452,8 @@ export class OrdersService {
     let freedTableId: string | null = null;
     const { view, after } = await this.mutateWithOutbox(orderId, auth, async (tx, b, box) => {
       this.assertEditable(b.order);
+      // Phase 7 A-B: voids on a locked business day are refused (DAY_LOCKED 409).
+      await this.accountingHooks?.assertOpenAt(b.order.outletId, b.order.createdAt);
       if (b.payments.some((p) => !p.amount.isZero())) {
         throw apiError(409, 'ORDER_HAS_PAYMENTS', 'Refund the payments before voiding this order');
       }

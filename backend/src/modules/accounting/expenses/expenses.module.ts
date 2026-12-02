@@ -6,7 +6,7 @@ import { ExpensesRepository } from './expenses.repository';
 import { ExpensesService } from './expenses.service';
 
 /**
- * Expenses (Phase 7 A-C). LedgerService / AccountingHooks come from A-B's global accounting module; the storage
+ * Expenses (Phase 7 A-C). LedgerService comes from AccountingModule; AccountingHooks from the global AccountingHooksModule; the storage
  * service (UploadsModule) and PermissionsService are global.
  */
 @Module({
