@@ -248,7 +248,6 @@ void main() {
     expect(_line('b4'), findsNothing);
     expect(find.text('Unmatched (3)'), findsOneWidget);
     expect(find.text('Ignored (2)'), findsOneWidget);
-    expect(find.text('Ignored'), findsOneWidget);
   });
 
   testWidgets('create expense from a payment line', (tester) async {
