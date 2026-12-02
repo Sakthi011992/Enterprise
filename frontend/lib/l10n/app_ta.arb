@@ -3983,7 +3983,7 @@
   "@acc_dc_save_count": {
     "x-untranslated": true
   },
-  "acc_dc_lock": "Lock day & print Z-report",
+  "acc_dc_lock": "Lock day & print Z",
   "@acc_dc_lock": {
     "x-untranslated": true
   },

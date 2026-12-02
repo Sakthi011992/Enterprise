@@ -200,7 +200,7 @@ class _PayablesTabState extends ConsumerState<PayablesTab> {
         AppColumn(label: l.acc_bill_col_status, width: 120, cell: _statusBadge),
         AppColumn(
           label: l.acc_bill_col_actions,
-          width: 100,
+          width: 140,
           cell: (b) => AppButton(
             key: ValueKey('acc-bill-open-${b.id}'),
             label: l.acc_bill_view,

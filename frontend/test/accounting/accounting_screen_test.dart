@@ -24,7 +24,7 @@ Future<void> pumpScreen(
   await tester.pumpAndSettle();
 }
 
-Finder tabKey(AccountingTab t) => find.byKey(ValueKey('acc-tab-${t.name}'));
+Finder tabKey(AccountingTab t) => find.byKey(ValueKey('acc-tabbar-${t.name}'));
 
 /// Storekeeper: sees payables and expenses, no books.
 Session storekeeper() => accountingSession(permissions: {
