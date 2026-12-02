@@ -35,6 +35,8 @@ import '../../features/accounting/presentation/accounting_screen.dart';
 import '../../features/reservations/presentation/public/public_booking_screen.dart';
 import '../../features/reservations/presentation/public/public_booking_status_screen.dart';
 import '../../features/reservations/presentation/reservation_settings_screen.dart';
+// Phase 7 (A-F): accounting settings.
+import '../../features/accounting/presentation/accounting_settings_screen.dart';
 import '../../features/kds/presentation/kds_screen.dart';
 import '../../features/kds/presentation/ready_to_serve_screen.dart';
 import '../../features/menu/presentation/availability_screen.dart';
@@ -253,6 +255,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, state) => AccountingScreen(
               initialTab: AccountingScreen.tabFromQuery(state.uri.queryParameters['tab']),
             ),
+          ),
+          // Phase 7 (A-F): accounting settings.
+          GoRoute(
+            path: '/settings/accounting',
+            builder: (_, __) => const AccountingSettingsScreen(),
           ),
           GoRoute(path: '/menu/availability', builder: (_, __) => const AvailabilityScreen()),
           GoRoute(path: '/inventory', builder: (_, __) => const InventoryScreen()),

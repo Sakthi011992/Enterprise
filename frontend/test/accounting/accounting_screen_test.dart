@@ -43,7 +43,7 @@ void main() {
       expect(find.byKey(const ValueKey('acc-z-title')), findsOneWidget);
     });
 
-    testWidgets('A-F tabs show their placeholders', (tester) async {
+    testWidgets('the ledger, bank, chart and P&L tabs show their screens', (tester) async {
       await pumpScreen(tester, demoAccounting());
       for (final (tab, key) in [
         (AccountingTab.ledger, 'ledger'),
@@ -53,7 +53,7 @@ void main() {
       ]) {
         await tester.tap(tabKey(tab));
         await tester.pumpAndSettle();
-        expect(find.byKey(ValueKey('acc-placeholder-$key')), findsOneWidget, reason: key);
+        expect(find.byKey(ValueKey('acc-tab-$key')), findsOneWidget, reason: key);
       }
     });
 
@@ -88,7 +88,7 @@ void main() {
 
     testWidgets('a requested tab the user cannot see falls back', (tester) async {
       await pumpScreen(tester, demoAccounting(), session: storekeeper(), initialTab: AccountingTab.ledger);
-      expect(find.byKey(const ValueKey('acc-placeholder-ledger')), findsNothing);
+      expect(find.byKey(const ValueKey('acc-tab-ledger')), findsNothing);
       expect(find.byKey(const ValueKey('acc-exp-total')), findsOneWidget);
     });
 
@@ -131,11 +131,11 @@ void main() {
       expect(find.byKey(const ValueKey('acc-exp-save')), findsOneWidget);
     });
 
-    testWidgets('Export is a placeholder until A-F lands', (tester) async {
+    testWidgets('Export opens the export dialog', (tester) async {
       await pumpScreen(tester, demoAccounting());
       await tester.tap(find.byKey(const ValueKey('acc-export')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('acc-placeholder-export')), findsOneWidget);
+      expect(find.byKey(const ValueKey('export-run')), findsOneWidget);
     });
   });
 

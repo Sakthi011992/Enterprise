@@ -10,6 +10,9 @@ import 'package:pos_billing/features/accounting/data/accounting_providers.dart';
 import 'package:pos_billing/features/accounting/data/accounting_repository.dart';
 import 'package:pos_billing/features/accounting/data/mock_accounting_repository.dart';
 import 'package:pos_billing/l10n/app_localizations.dart';
+import 'package:pos_billing/features/accounting/data/ledger_providers.dart';
+import 'package:pos_billing/features/accounting/data/ledger_repository.dart';
+import 'package:pos_billing/features/accounting/data/mock_ledger_repository.dart';
 
 import '../guest_requests/guest_test_helpers.dart';
 import '../ui/test_harness.dart';
@@ -58,6 +61,9 @@ Widget accountingTestApp({
       sessionStoreProvider.overrideWithValue(FakeSessionStore(s)),
       accountingRepositoryProvider.overrideWithValue(repo),
       accountingClockProvider.overrideWithValue(() => boardNow),
+      // The ledger, bank, chart and P&L tabs (A-F) run on their mock repository.
+      ledgerRepositoryProvider.overrideWithValue(MockLedgerRepository()),
+      ledgerClockProvider.overrideWithValue(() => boardNow),
     ],
     child: TokenTheme(
       tokens: testTokens.forBrightness(Brightness.light),

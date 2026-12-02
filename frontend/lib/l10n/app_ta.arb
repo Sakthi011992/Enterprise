@@ -4990,5 +4990,1138 @@
   "acc_warn_unbalanced": "Day locked, but the ledger entry was posted to suspense because it did not balance. Ask an accountant to review it.",
   "@acc_warn_unbalanced": {
     "x-untranslated": true
+  },
+  "acc_l_apply": "Apply",
+  "@acc_l_apply": {
+    "x-untranslated": true
+  },
+  "acc_l_cancel": "Cancel",
+  "@acc_l_cancel": {
+    "x-untranslated": true
+  },
+  "acc_l_save": "Save",
+  "@acc_l_save": {
+    "x-untranslated": true
+  },
+  "acc_l_close": "Close",
+  "@acc_l_close": {
+    "x-untranslated": true
+  },
+  "acc_l_prev": "Previous",
+  "@acc_l_prev": {
+    "x-untranslated": true
+  },
+  "acc_l_next": "Next",
+  "@acc_l_next": {
+    "x-untranslated": true
+  },
+  "acc_l_from": "From",
+  "@acc_l_from": {
+    "x-untranslated": true
+  },
+  "acc_l_to": "To",
+  "@acc_l_to": {
+    "x-untranslated": true
+  },
+  "acc_l_total": "Total",
+  "@acc_l_total": {
+    "x-untranslated": true
+  },
+  "acc_l_date_hint": "YYYY-MM-DD",
+  "@acc_l_date_hint": {
+    "x-untranslated": true
+  },
+  "acc_l_date_invalid": "Enter a date as YYYY-MM-DD",
+  "@acc_l_date_invalid": {
+    "x-untranslated": true
+  },
+  "acc_l_range_order": "The start date is after the end date",
+  "@acc_l_range_order": {
+    "x-untranslated": true
+  },
+  "acc_l_pick_date": "Pick a date",
+  "@acc_l_pick_date": {
+    "x-untranslated": true
+  },
+  "acc_l_page_of": "Page {page} of {pages}",
+  "@acc_l_page_of": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_col_account": "Account",
+  "@acc_l_col_account": {
+    "x-untranslated": true
+  },
+  "acc_l_col_balance": "Balance",
+  "@acc_l_col_balance": {
+    "x-untranslated": true
+  },
+  "acc_l_col_credit": "Credit",
+  "@acc_l_col_credit": {
+    "x-untranslated": true
+  },
+  "acc_l_col_date": "Date",
+  "@acc_l_col_date": {
+    "x-untranslated": true
+  },
+  "acc_l_col_debit": "Debit",
+  "@acc_l_col_debit": {
+    "x-untranslated": true
+  },
+  "acc_l_col_journal": "Journal",
+  "@acc_l_col_journal": {
+    "x-untranslated": true
+  },
+  "acc_l_col_narration": "Narration",
+  "@acc_l_col_narration": {
+    "x-untranslated": true
+  },
+  "acc_l_col_party": "Party",
+  "@acc_l_col_party": {
+    "x-untranslated": true
+  },
+  "acc_l_card_balance": "Balance {amount}",
+  "@acc_l_card_balance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_card_credit": "Credit {amount}",
+  "@acc_l_card_credit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_card_debit": "Debit {amount}",
+  "@acc_l_card_debit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_err_generic": "Something went wrong. Try again.",
+  "@acc_l_err_generic": {
+    "x-untranslated": true
+  },
+  "acc_l_err_network": "Couldn’t reach the server. Check your connection.",
+  "@acc_l_err_network": {
+    "x-untranslated": true
+  },
+  "acc_l_err_forbidden": "You don’t have permission to do that",
+  "@acc_l_err_forbidden": {
+    "x-untranslated": true
+  },
+  "acc_l_err_unbalanced": "Debits and credits must be equal",
+  "@acc_l_err_unbalanced": {
+    "x-untranslated": true
+  },
+  "acc_l_err_day_locked": "That day is locked, so it can’t be changed",
+  "@acc_l_err_day_locked": {
+    "x-untranslated": true
+  },
+  "acc_l_err_code_exists": "That account code is already used",
+  "@acc_l_err_code_exists": {
+    "x-untranslated": true
+  },
+  "acc_l_err_system_account": "System accounts keep their type and can’t be deleted",
+  "@acc_l_err_system_account": {
+    "x-untranslated": true
+  },
+  "acc_l_err_has_postings": "An account with postings can’t change type",
+  "@acc_l_err_has_postings": {
+    "x-untranslated": true
+  },
+  "acc_l_err_has_balance": "An account with a balance can’t be switched off",
+  "@acc_l_err_has_balance": {
+    "x-untranslated": true
+  },
+  "acc_l_err_match_mismatch": "The selected lines don’t add up to the bank amount",
+  "@acc_l_err_match_mismatch": {
+    "x-untranslated": true
+  },
+  "acc_l_err_csv_unrecognised": "That file isn’t a bank statement CSV we recognise",
+  "@acc_l_err_csv_unrecognised": {
+    "x-untranslated": true
+  },
+  "acc_l_err_already_reversed": "This journal can’t be reversed again",
+  "@acc_l_err_already_reversed": {
+    "x-untranslated": true
+  },
+  "acc_l_type_asset": "Assets",
+  "@acc_l_type_asset": {
+    "x-untranslated": true
+  },
+  "acc_l_type_liability": "Liabilities",
+  "@acc_l_type_liability": {
+    "x-untranslated": true
+  },
+  "acc_l_type_equity": "Equity",
+  "@acc_l_type_equity": {
+    "x-untranslated": true
+  },
+  "acc_l_type_income": "Income",
+  "@acc_l_type_income": {
+    "x-untranslated": true
+  },
+  "acc_l_type_expense": "Expenses",
+  "@acc_l_type_expense": {
+    "x-untranslated": true
+  },
+  "acc_l_src_manual": "Manual",
+  "@acc_l_src_manual": {
+    "x-untranslated": true
+  },
+  "acc_l_src_day_close": "Day close",
+  "@acc_l_src_day_close": {
+    "x-untranslated": true
+  },
+  "acc_l_src_cogs": "Cost of goods",
+  "@acc_l_src_cogs": {
+    "x-untranslated": true
+  },
+  "acc_l_src_wastage": "Wastage",
+  "@acc_l_src_wastage": {
+    "x-untranslated": true
+  },
+  "acc_l_src_bill": "Vendor bill",
+  "@acc_l_src_bill": {
+    "x-untranslated": true
+  },
+  "acc_l_src_debit_note": "Debit note",
+  "@acc_l_src_debit_note": {
+    "x-untranslated": true
+  },
+  "acc_l_src_vendor_payment": "Vendor payment",
+  "@acc_l_src_vendor_payment": {
+    "x-untranslated": true
+  },
+  "acc_l_src_expense": "Expense",
+  "@acc_l_src_expense": {
+    "x-untranslated": true
+  },
+  "acc_l_src_cash_movement": "Cash in/out",
+  "@acc_l_src_cash_movement": {
+    "x-untranslated": true
+  },
+  "acc_l_src_house_settlement": "House account settlement",
+  "@acc_l_src_house_settlement": {
+    "x-untranslated": true
+  },
+  "acc_l_src_bank_match": "Bank settlement",
+  "@acc_l_src_bank_match": {
+    "x-untranslated": true
+  },
+  "acc_l_src_opening": "Opening balances",
+  "@acc_l_src_opening": {
+    "x-untranslated": true
+  },
+  "acc_l_ledger_account": "Account",
+  "@acc_l_ledger_account": {
+    "x-untranslated": true
+  },
+  "acc_l_ledger_party": "Party (vendor or customer ID)",
+  "@acc_l_ledger_party": {
+    "x-untranslated": true
+  },
+  "acc_l_ledger_new_journal": "New journal",
+  "@acc_l_ledger_new_journal": {
+    "x-untranslated": true
+  },
+  "acc_l_ledger_opening": "Opening balance",
+  "@acc_l_ledger_opening": {
+    "x-untranslated": true
+  },
+  "acc_l_ledger_closing": "Closing balance",
+  "@acc_l_ledger_closing": {
+    "x-untranslated": true
+  },
+  "acc_l_ledger_empty": "No postings in this period",
+  "@acc_l_ledger_empty": {
+    "x-untranslated": true
+  },
+  "acc_l_ledger_no_accounts": "No accounts yet",
+  "@acc_l_ledger_no_accounts": {
+    "x-untranslated": true
+  },
+  "acc_l_jr_reverse": "Reverse",
+  "@acc_l_jr_reverse": {
+    "x-untranslated": true
+  },
+  "acc_l_jr_reverse_title": "Reverse {number}",
+  "@acc_l_jr_reverse_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_jr_reverse_hint": "This posts a new journal with debits and credits swapped. The original stays on the books.",
+  "@acc_l_jr_reverse_hint": {
+    "x-untranslated": true
+  },
+  "acc_l_jr_reason": "Reason",
+  "@acc_l_jr_reason": {
+    "x-untranslated": true
+  },
+  "acc_l_jr_reason_short": "Enter a reason (at least 3 characters)",
+  "@acc_l_jr_reason_short": {
+    "x-untranslated": true
+  },
+  "acc_l_jr_reversal_of": "Reversal of {number}",
+  "@acc_l_jr_reversal_of": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_jr_reversed": "This journal has been reversed",
+  "@acc_l_jr_reversed": {
+    "x-untranslated": true
+  },
+  "acc_l_jr_reversed_toast": "{number} reversed",
+  "@acc_l_jr_reversed_toast": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_mj_title": "New manual journal",
+  "@acc_l_mj_title": {
+    "x-untranslated": true
+  },
+  "acc_l_mj_date": "Date",
+  "@acc_l_mj_date": {
+    "x-untranslated": true
+  },
+  "acc_l_mj_narration": "Narration",
+  "@acc_l_mj_narration": {
+    "x-untranslated": true
+  },
+  "acc_l_mj_post": "Post journal",
+  "@acc_l_mj_post": {
+    "x-untranslated": true
+  },
+  "acc_l_mj_add_line": "Add line",
+  "@acc_l_mj_add_line": {
+    "x-untranslated": true
+  },
+  "acc_l_mj_remove_line": "Remove line",
+  "@acc_l_mj_remove_line": {
+    "x-untranslated": true
+  },
+  "acc_l_mj_line_account": "Line {n} account",
+  "@acc_l_mj_line_account": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_mj_total_debit": "Total debit {amount}",
+  "@acc_l_mj_total_debit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_mj_total_credit": "Total credit {amount}",
+  "@acc_l_mj_total_credit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_mj_balanced": "Balanced",
+  "@acc_l_mj_balanced": {
+    "x-untranslated": true
+  },
+  "acc_l_mj_out_by": "Out by {amount}",
+  "@acc_l_mj_out_by": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_mj_posted": "Journal {number} posted",
+  "@acc_l_mj_posted": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_coa_empty": "No accounts yet",
+  "@acc_l_coa_empty": {
+    "x-untranslated": true
+  },
+  "acc_l_coa_system": "System",
+  "@acc_l_coa_system": {
+    "x-untranslated": true
+  },
+  "acc_l_coa_inactive": "Inactive",
+  "@acc_l_coa_inactive": {
+    "x-untranslated": true
+  },
+  "acc_l_coa_add_sub": "Add sub-account",
+  "@acc_l_coa_add_sub": {
+    "x-untranslated": true
+  },
+  "acc_l_coa_edit": "Edit account",
+  "@acc_l_coa_edit": {
+    "x-untranslated": true
+  },
+  "acc_l_coa_expand": "Expand",
+  "@acc_l_coa_expand": {
+    "x-untranslated": true
+  },
+  "acc_l_coa_collapse": "Collapse",
+  "@acc_l_coa_collapse": {
+    "x-untranslated": true
+  },
+  "acc_l_coa_add_title": "Add sub-account under {parent}",
+  "@acc_l_coa_add_title": {
+    "placeholders": {
+      "parent": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_coa_edit_title": "Edit account {code}",
+  "@acc_l_coa_edit_title": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_coa_code": "Account code",
+  "@acc_l_coa_code": {
+    "x-untranslated": true
+  },
+  "acc_l_coa_name": "Name",
+  "@acc_l_coa_name": {
+    "x-untranslated": true
+  },
+  "acc_l_coa_tally_name": "Tally ledger name",
+  "@acc_l_coa_tally_name": {
+    "x-untranslated": true
+  },
+  "acc_l_coa_tally_hint": "Leave empty to use the account name",
+  "@acc_l_coa_tally_hint": {
+    "x-untranslated": true
+  },
+  "acc_l_coa_tally_line": "Tally: {name}",
+  "@acc_l_coa_tally_line": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_coa_type": "Type",
+  "@acc_l_coa_type": {
+    "x-untranslated": true
+  },
+  "acc_l_coa_type_line": "Type: {type}",
+  "@acc_l_coa_type_line": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_coa_system_note": "This is a system account. You can rename it, but its type is fixed and it can’t be deleted.",
+  "@acc_l_coa_system_note": {
+    "x-untranslated": true
+  },
+  "acc_l_coa_active": "Active",
+  "@acc_l_coa_active": {
+    "x-untranslated": true
+  },
+  "acc_l_coa_has_balance_note": "An account with a balance can’t be switched off.",
+  "@acc_l_coa_has_balance_note": {
+    "x-untranslated": true
+  },
+  "acc_l_coa_code_required": "Enter a code without spaces",
+  "@acc_l_coa_code_required": {
+    "x-untranslated": true
+  },
+  "acc_l_coa_name_required": "Enter a name",
+  "@acc_l_coa_name_required": {
+    "x-untranslated": true
+  },
+  "acc_l_coa_added": "Added {name}",
+  "@acc_l_coa_added": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_coa_saved": "Saved {name}",
+  "@acc_l_coa_saved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_pl_view_pl": "Profit & loss",
+  "@acc_l_pl_view_pl": {
+    "x-untranslated": true
+  },
+  "acc_l_pl_view_trial": "Trial balance",
+  "@acc_l_pl_view_trial": {
+    "x-untranslated": true
+  },
+  "acc_l_pl_this_month": "This month",
+  "@acc_l_pl_this_month": {
+    "x-untranslated": true
+  },
+  "acc_l_pl_last_month": "Last month",
+  "@acc_l_pl_last_month": {
+    "x-untranslated": true
+  },
+  "acc_l_pl_fy_to_date": "Financial year to date",
+  "@acc_l_pl_fy_to_date": {
+    "x-untranslated": true
+  },
+  "acc_l_pl_custom": "Custom",
+  "@acc_l_pl_custom": {
+    "x-untranslated": true
+  },
+  "acc_l_pl_period": "{from} to {to}",
+  "@acc_l_pl_period": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_pl_compare": "Compared with {from} to {to}",
+  "@acc_l_pl_compare": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_pl_this_period": "This period",
+  "@acc_l_pl_this_period": {
+    "x-untranslated": true
+  },
+  "acc_l_pl_previous": "Previous period",
+  "@acc_l_pl_previous": {
+    "x-untranslated": true
+  },
+  "acc_l_pl_income": "Income",
+  "@acc_l_pl_income": {
+    "x-untranslated": true
+  },
+  "acc_l_pl_total_income": "Total income",
+  "@acc_l_pl_total_income": {
+    "x-untranslated": true
+  },
+  "acc_l_pl_cogs": "Cost of goods sold",
+  "@acc_l_pl_cogs": {
+    "x-untranslated": true
+  },
+  "acc_l_pl_total_cogs": "Total cost of goods sold",
+  "@acc_l_pl_total_cogs": {
+    "x-untranslated": true
+  },
+  "acc_l_pl_gross_profit": "Gross profit",
+  "@acc_l_pl_gross_profit": {
+    "x-untranslated": true
+  },
+  "acc_l_pl_margin": "Gross margin {pct}%",
+  "@acc_l_pl_margin": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_pl_margin_previous": "Previous {pct}%",
+  "@acc_l_pl_margin_previous": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_pl_expenses": "Expenses by category",
+  "@acc_l_pl_expenses": {
+    "x-untranslated": true
+  },
+  "acc_l_pl_total_expenses": "Total expenses",
+  "@acc_l_pl_total_expenses": {
+    "x-untranslated": true
+  },
+  "acc_l_pl_net_profit": "Net profit",
+  "@acc_l_pl_net_profit": {
+    "x-untranslated": true
+  },
+  "acc_l_pl_as_of": "As of",
+  "@acc_l_pl_as_of": {
+    "x-untranslated": true
+  },
+  "acc_l_tb_as_of": "Trial balance as of {date}",
+  "@acc_l_tb_as_of": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_tb_balanced": "Debits equal credits",
+  "@acc_l_tb_balanced": {
+    "x-untranslated": true
+  },
+  "acc_l_tb_out_by": "Out of balance by {amount}",
+  "@acc_l_tb_out_by": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_bank_import": "Import bank CSV",
+  "@acc_l_bank_import": {
+    "x-untranslated": true
+  },
+  "acc_l_bank_import_hint": "Import your bank statement as a CSV file. Lines are matched to the ledger automatically.",
+  "@acc_l_bank_import_hint": {
+    "x-untranslated": true
+  },
+  "acc_l_bank_import_result": "Imported {imported} lines, skipped {duplicates} duplicates.",
+  "@acc_l_bank_import_result": {
+    "placeholders": {
+      "imported": {
+        "type": "int"
+      },
+      "duplicates": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_bank_import_errors": "Rejected rows: {errors}.",
+  "@acc_l_bank_import_errors": {
+    "placeholders": {
+      "errors": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_bank_filter": "{label} ({count})",
+  "@acc_l_bank_filter": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_bank_unmatched": "Unmatched",
+  "@acc_l_bank_unmatched": {
+    "x-untranslated": true
+  },
+  "acc_l_bank_matched": "Matched",
+  "@acc_l_bank_matched": {
+    "x-untranslated": true
+  },
+  "acc_l_bank_ignored": "Ignored",
+  "@acc_l_bank_ignored": {
+    "x-untranslated": true
+  },
+  "acc_l_bank_all": "All",
+  "@acc_l_bank_all": {
+    "x-untranslated": true
+  },
+  "acc_l_bank_none": "No bank lines yet. Import a statement to start.",
+  "@acc_l_bank_none": {
+    "x-untranslated": true
+  },
+  "acc_l_bank_none_filter": "No lines here",
+  "@acc_l_bank_none_filter": {
+    "x-untranslated": true
+  },
+  "acc_l_bank_ref": "Ref {ref}",
+  "@acc_l_bank_ref": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_bank_money_in": "In {amount}",
+  "@acc_l_bank_money_in": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_bank_money_out": "Out {amount}",
+  "@acc_l_bank_money_out": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_bank_suggested": "Suggested: {narration} ({score}% match)",
+  "@acc_l_bank_suggested": {
+    "placeholders": {
+      "narration": {
+        "type": "String"
+      },
+      "score": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_bank_fee_line": "Settlement fee {fee} goes to Bank charges",
+  "@acc_l_bank_fee_line": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_bank_matched_to": "Matched to {summary}",
+  "@acc_l_bank_matched_to": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_bank_match": "Match",
+  "@acc_l_bank_match": {
+    "x-untranslated": true
+  },
+  "acc_l_bank_unmatch": "Unmatch",
+  "@acc_l_bank_unmatch": {
+    "x-untranslated": true
+  },
+  "acc_l_bank_ignore": "Ignore",
+  "@acc_l_bank_ignore": {
+    "x-untranslated": true
+  },
+  "acc_l_bank_create_expense": "Create expense",
+  "@acc_l_bank_create_expense": {
+    "x-untranslated": true
+  },
+  "acc_l_bank_matched_toast": "Matched",
+  "@acc_l_bank_matched_toast": {
+    "x-untranslated": true
+  },
+  "acc_l_bank_unmatched_toast": "Unmatched",
+  "@acc_l_bank_unmatched_toast": {
+    "x-untranslated": true
+  },
+  "acc_l_bank_ignored_toast": "Ignored",
+  "@acc_l_bank_ignored_toast": {
+    "x-untranslated": true
+  },
+  "acc_l_bank_expense_toast": "Expense created and matched",
+  "@acc_l_bank_expense_toast": {
+    "x-untranslated": true
+  },
+  "acc_l_match_title": "Match bank line",
+  "@acc_l_match_title": {
+    "x-untranslated": true
+  },
+  "acc_l_match_bank_amount": "Bank amount: {amount}",
+  "@acc_l_match_bank_amount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_match_pick": "Pick the ledger lines this bank line settles. Several lines must add up to the bank amount.",
+  "@acc_l_match_pick": {
+    "x-untranslated": true
+  },
+  "acc_l_match_none": "No ledger lines to match near this date",
+  "@acc_l_match_none": {
+    "x-untranslated": true
+  },
+  "acc_l_match_score": "{score}% match",
+  "@acc_l_match_score": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_match_selected": "Selected",
+  "@acc_l_match_selected": {
+    "x-untranslated": true
+  },
+  "acc_l_match_received": "Received in bank",
+  "@acc_l_match_received": {
+    "x-untranslated": true
+  },
+  "acc_l_match_fee_label": "Settlement fee",
+  "@acc_l_match_fee_label": {
+    "x-untranslated": true
+  },
+  "acc_l_match_select": "Select at least one line",
+  "@acc_l_match_select": {
+    "x-untranslated": true
+  },
+  "acc_l_match_exact": "Amounts match",
+  "@acc_l_match_exact": {
+    "x-untranslated": true
+  },
+  "acc_l_match_fee": "Settlement fee {fee} posts to Bank charges",
+  "@acc_l_match_fee": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_match_off_by": "Off by {amount}",
+  "@acc_l_match_off_by": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_expense_title": "Create expense from bank line",
+  "@acc_l_expense_title": {
+    "x-untranslated": true
+  },
+  "acc_l_expense_category": "Category",
+  "@acc_l_expense_category": {
+    "x-untranslated": true
+  },
+  "acc_l_expense_paid_to": "Paid to",
+  "@acc_l_expense_paid_to": {
+    "x-untranslated": true
+  },
+  "acc_l_expense_paid_to_required": "Enter who was paid",
+  "@acc_l_expense_paid_to_required": {
+    "x-untranslated": true
+  },
+  "acc_l_expense_create": "Create expense",
+  "@acc_l_expense_create": {
+    "x-untranslated": true
+  },
+  "acc_l_expense_summary": "{amount} paid on {date}. This books an expense paid from Bank and matches the line.",
+  "@acc_l_expense_summary": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_export_title": "Export to Tally / Xero",
+  "@acc_l_export_title": {
+    "x-untranslated": true
+  },
+  "acc_l_export_format": "Format",
+  "@acc_l_export_format": {
+    "x-untranslated": true
+  },
+  "acc_l_export_tally": "Tally XML",
+  "@acc_l_export_tally": {
+    "x-untranslated": true
+  },
+  "acc_l_export_csv": "CSV journal",
+  "@acc_l_export_csv": {
+    "x-untranslated": true
+  },
+  "acc_l_export_tally_hint": "Sales, Purchase, Payment, Receipt and Journal vouchers for import into Tally Prime.",
+  "@acc_l_export_tally_hint": {
+    "x-untranslated": true
+  },
+  "acc_l_export_csv_hint": "One row per journal line, for Xero, Zoho or a spreadsheet.",
+  "@acc_l_export_csv_hint": {
+    "x-untranslated": true
+  },
+  "acc_l_export_run": "Export",
+  "@acc_l_export_run": {
+    "x-untranslated": true
+  },
+  "acc_l_export_saved": "Exported {file}",
+  "@acc_l_export_saved": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_set_title": "Accounting settings",
+  "@acc_l_set_title": {
+    "x-untranslated": true
+  },
+  "acc_l_set_breadcrumb": "Settings",
+  "@acc_l_set_breadcrumb": {
+    "x-untranslated": true
+  },
+  "acc_l_set_no_access": "You can’t see accounting settings",
+  "@acc_l_set_no_access": {
+    "x-untranslated": true
+  },
+  "acc_l_set_saved": "Accounting settings saved",
+  "@acc_l_set_saved": {
+    "x-untranslated": true
+  },
+  "acc_l_set_rev_title": "Revenue accounts",
+  "@acc_l_set_rev_title": {
+    "x-untranslated": true
+  },
+  "acc_l_set_rev_hint": "Which income account each tax class posts its sales to.",
+  "@acc_l_set_rev_hint": {
+    "x-untranslated": true
+  },
+  "acc_l_set_rev_class": "Revenue account for {name}",
+  "@acc_l_set_rev_class": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_set_rev_default": "Default (Other sales)",
+  "@acc_l_set_rev_default": {
+    "x-untranslated": true
+  },
+  "acc_l_set_rev_none": "No tax classes yet. Add them under Tax settings.",
+  "@acc_l_set_rev_none": {
+    "x-untranslated": true
+  },
+  "acc_l_set_cat_title": "Expense categories",
+  "@acc_l_set_cat_title": {
+    "x-untranslated": true
+  },
+  "acc_l_set_cat_hint": "Each category posts its expenses to a ledger account. Existing expenses keep their category.",
+  "@acc_l_set_cat_hint": {
+    "x-untranslated": true
+  },
+  "acc_l_set_cat_name": "Category name",
+  "@acc_l_set_cat_name": {
+    "x-untranslated": true
+  },
+  "acc_l_set_cat_account": "Ledger account",
+  "@acc_l_set_cat_account": {
+    "x-untranslated": true
+  },
+  "acc_l_set_cat_add": "Add category",
+  "@acc_l_set_cat_add": {
+    "x-untranslated": true
+  },
+  "acc_l_set_cat_remove": "Remove category",
+  "@acc_l_set_cat_remove": {
+    "x-untranslated": true
+  },
+  "acc_l_set_general_title": "Payables, cash and year",
+  "@acc_l_set_general_title": {
+    "x-untranslated": true
+  },
+  "acc_l_set_fy": "Financial year starts in",
+  "@acc_l_set_fy": {
+    "x-untranslated": true
+  },
+  "acc_l_set_terms": "Default payment terms (days)",
+  "@acc_l_set_terms": {
+    "x-untranslated": true
+  },
+  "acc_l_set_terms_hint": "Used for vendor bills when the vendor has no terms.",
+  "@acc_l_set_terms_hint": {
+    "x-untranslated": true
+  },
+  "acc_l_set_tolerance": "Cash difference tolerance (₹)",
+  "@acc_l_set_tolerance": {
+    "x-untranslated": true
+  },
+  "acc_l_set_tolerance_hint": "A reason is needed at day close when the difference is more than this.",
+  "@acc_l_set_tolerance_hint": {
+    "x-untranslated": true
+  },
+  "acc_l_set_lock_pin": "Day lock needs a manager PIN",
+  "@acc_l_set_lock_pin": {
+    "x-untranslated": true
+  },
+  "acc_l_set_lock_pin_hint": "Ask for a PIN when locking a day.",
+  "@acc_l_set_lock_pin_hint": {
+    "x-untranslated": true
+  },
+  "acc_l_set_tally_title": "Tally export",
+  "@acc_l_set_tally_title": {
+    "x-untranslated": true
+  },
+  "acc_l_set_tally_hint": "Names used in the Tally XML.",
+  "@acc_l_set_tally_hint": {
+    "x-untranslated": true
+  },
+  "acc_l_set_tally_company": "Company name",
+  "@acc_l_set_tally_company": {
+    "x-untranslated": true
+  },
+  "acc_l_set_tally_company_hint": "Optional. Leave empty to import into the open company.",
+  "@acc_l_set_tally_company_hint": {
+    "x-untranslated": true
+  },
+  "acc_l_set_tally_sales": "Sales voucher type",
+  "@acc_l_set_tally_sales": {
+    "x-untranslated": true
+  },
+  "acc_l_set_tally_purchase": "Purchase voucher type",
+  "@acc_l_set_tally_purchase": {
+    "x-untranslated": true
+  },
+  "acc_l_set_err_range": "Enter a number from {min} to {max}",
+  "@acc_l_set_err_range": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "acc_l_set_err_tolerance": "Enter an amount of 0 or more",
+  "@acc_l_set_err_tolerance": {
+    "x-untranslated": true
+  },
+  "acc_l_set_err_required": "This is required",
+  "@acc_l_set_err_required": {
+    "x-untranslated": true
+  },
+  "acc_l_set_err_cat_name": "Enter a category name",
+  "@acc_l_set_err_cat_name": {
+    "x-untranslated": true
+  },
+  "acc_l_set_err_cat_duplicate": "Two categories can’t share a name",
+  "@acc_l_set_err_cat_duplicate": {
+    "x-untranslated": true
+  },
+  "acc_l_set_err_cat_account": "Pick a ledger account",
+  "@acc_l_set_err_cat_account": {
+    "x-untranslated": true
+  },
+  "acc_l_month_1": "January",
+  "@acc_l_month_1": {
+    "x-untranslated": true
+  },
+  "acc_l_month_2": "February",
+  "@acc_l_month_2": {
+    "x-untranslated": true
+  },
+  "acc_l_month_3": "March",
+  "@acc_l_month_3": {
+    "x-untranslated": true
+  },
+  "acc_l_month_4": "April",
+  "@acc_l_month_4": {
+    "x-untranslated": true
+  },
+  "acc_l_month_5": "May",
+  "@acc_l_month_5": {
+    "x-untranslated": true
+  },
+  "acc_l_month_6": "June",
+  "@acc_l_month_6": {
+    "x-untranslated": true
+  },
+  "acc_l_month_7": "July",
+  "@acc_l_month_7": {
+    "x-untranslated": true
+  },
+  "acc_l_month_8": "August",
+  "@acc_l_month_8": {
+    "x-untranslated": true
+  },
+  "acc_l_month_9": "September",
+  "@acc_l_month_9": {
+    "x-untranslated": true
+  },
+  "acc_l_month_10": "October",
+  "@acc_l_month_10": {
+    "x-untranslated": true
+  },
+  "acc_l_month_11": "November",
+  "@acc_l_month_11": {
+    "x-untranslated": true
+  },
+  "acc_l_month_12": "December",
+  "@acc_l_month_12": {
+    "x-untranslated": true
   }
 }

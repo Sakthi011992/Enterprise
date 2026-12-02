@@ -13,6 +13,11 @@ import 'expense_dialog.dart';
 import 'expenses_tab.dart';
 import 'payables_tab.dart';
 import 'receivables_tab.dart';
+import 'bank_recon_tab.dart';
+import 'chart_tab.dart';
+import 'export_dialog.dart';
+import 'ledger_tab.dart';
+import 'pl_tab.dart';
 import 'x_report_dialog.dart';
 
 /// The tabs of `/accounting`, in the board's order.
@@ -90,21 +95,7 @@ class _AccountingScreenState extends ConsumerState<AccountingScreen> {
     }
   }
 
-  // TODO(planner): open the Export dialog (date range, Tally XML or CSV) from A-F.
-  Future<void> _export() => showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          key: const ValueKey('acc-placeholder-export'),
-          title: Text(dialogContext.accL10n.acc_export_title),
-          content: Text(dialogContext.accL10n.acc_export_body),
-          actions: [
-            AppButton(
-              label: dialogContext.accL10n.acc_close,
-              onPressed: () => Navigator.of(dialogContext).pop(),
-            ),
-          ],
-        ),
-      );
+  Future<void> _export() => showAccountingExportDialog(context);
 
   @override
   Widget build(BuildContext context) {
@@ -164,14 +155,10 @@ class _AccountingScreenState extends ConsumerState<AccountingScreen> {
                 AccountingTab.expenses => const ExpensesTab(),
                 AccountingTab.payables => const PayablesTab(),
                 AccountingTab.receivables => const ReceivablesTab(),
-                // TODO(planner): replace with LedgerTab from A-F
-                AccountingTab.ledger => const _Placeholder(tabKey: 'ledger'),
-                // TODO(planner): replace with BankReconTab from A-F
-                AccountingTab.bank => const _Placeholder(tabKey: 'bank'),
-                // TODO(planner): replace with ChartOfAccountsTab from A-F
-                AccountingTab.chart => const _Placeholder(tabKey: 'chart'),
-                // TODO(planner): replace with ProfitLossTab from A-F
-                AccountingTab.pnl => const _Placeholder(tabKey: 'pl'),
+                AccountingTab.ledger => const KeyedSubtree(key: ValueKey('acc-tab-ledger'), child: LedgerTab()),
+                AccountingTab.bank => const KeyedSubtree(key: ValueKey('acc-tab-bank'), child: BankReconTab()),
+                AccountingTab.chart => const KeyedSubtree(key: ValueKey('acc-tab-chart'), child: ChartOfAccountsTab()),
+                AccountingTab.pnl => const KeyedSubtree(key: ValueKey('acc-tab-pl'), child: ProfitLossTab()),
               },
             ),
           ],
@@ -179,19 +166,4 @@ class _AccountingScreenState extends ConsumerState<AccountingScreen> {
       ),
     );
   }
-}
-
-/// Stands in for an A-F tab until it is merged.
-class _Placeholder extends StatelessWidget {
-  const _Placeholder({required this.tabKey});
-
-  final String tabKey;
-
-  @override
-  Widget build(BuildContext context) => EmptyState(
-        key: ValueKey('acc-placeholder-$tabKey'),
-        title: context.accL10n.acc_placeholder_title,
-        message: context.accL10n.acc_placeholder_body,
-        icon: Icons.construction_outlined,
-      );
 }
