@@ -139,6 +139,10 @@ abstract final class PaymentMethods {
   /// Phase 6: `reference` of a reservation deposit applied to the bill. The
   /// server never opens the drawer for it.
   static const reservationDepositReference = 'RESERVATION_DEPOSIT';
+
+  /// Phase 7: charged to the customer's house account (credit). The server
+  /// never opens the drawer for it.
+  static const houseAccount = 'HOUSE_ACCOUNT';
 }
 
 // --- menu (GET /menu/pos) ----------------------------------------------------
@@ -805,6 +809,7 @@ class OrderCustomerInfo {
     required this.name,
     this.tier,
     this.pointsBalance = 0,
+    this.houseAccount,
   });
 
   final String id;
@@ -814,8 +819,13 @@ class OrderCustomerInfo {
   final String? tier;
   final int pointsBalance;
 
+  /// Phase 7: the customer's house account, when the API includes it
+  /// (`customer.houseAccount: {enabled, creditLimit, balance}`).
+  final OrderHouseAccount? houseAccount;
+
   factory OrderCustomerInfo.fromJson(Map<String, dynamic> j) {
     final tier = j['tier'];
+    final house = j['houseAccount'];
     return OrderCustomerInfo(
       id: readString(j, 'id'),
       name: readString(j, 'name'),
@@ -823,8 +833,26 @@ class OrderCustomerInfo {
           ? (readStringOrNull(asMap(tier), 'name') ?? readStringOrNull(asMap(tier), 'key'))
           : tier?.toString(),
       pointsBalance: readInt(j, 'pointsBalance'),
+      houseAccount: house is Map ? OrderHouseAccount.fromJson(asMap(house)) : null,
     );
   }
+}
+
+/// `OrderView.customer.houseAccount` (Phase 7).
+class OrderHouseAccount {
+  const OrderHouseAccount({this.enabled = false, this.creditLimit, this.balance = '0.00'});
+
+  final bool enabled;
+
+  /// Null means no limit.
+  final String? creditLimit;
+  final String balance;
+
+  factory OrderHouseAccount.fromJson(Map<String, dynamic> j) => OrderHouseAccount(
+        enabled: readBool(j, 'enabled'),
+        creditLimit: readMoneyOrNull(j, 'creditLimit'),
+        balance: readMoney(j, 'balance'),
+      );
 }
 
 /// `OrderView.tab`: the tab a bar order belongs to, for the ticket header.

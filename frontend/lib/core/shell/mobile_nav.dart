@@ -20,6 +20,7 @@ const _personaTabs = <String, List<String>>{
   'waiter': ['floor', 'pos', 'guest-orders', 'ready'],
   'chef': ['kds', 'ready', 'availability', 'stock-count'],
   'storekeeper': ['stock-count', 'inventory', 'procurement', 'availability'],
+  'accountant': ['accounting', 'dashboard', 'procurement', 'customers'],
 };
 
 const _tabCount = 4;

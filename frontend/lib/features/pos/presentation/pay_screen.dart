@@ -11,6 +11,11 @@ import '../../crm/data/crm_providers.dart';
 import '../../crm/domain/pay_extras.dart';
 import '../../crm/presentation/crm_l10n.dart';
 import '../../crm/presentation/pay_crm_extras.dart';
+import '../../accounting/data/accounting_models.dart';
+import '../../accounting/data/accounting_providers.dart';
+import '../../accounting/domain/pay_house.dart';
+import '../../accounting/presentation/accounting_l10n.dart';
+import '../../accounting/presentation/pay_house_option.dart';
 import '../data/pos_models.dart';
 import '../data/pos_repository.dart';
 import 'dialogs/dialog_frame.dart';
@@ -60,6 +65,10 @@ class _PayScreenState extends ConsumerState<PayScreen> {
   final _pointsText = TextEditingController();
   bool _depositOn = false;
 
+  // Phase 7 (A-E): charge part of the share to the customer's house account.
+  bool _houseOn = false;
+  final _houseAmount = TextEditingController();
+
   bool _paying = false;
   String? _payError;
 
@@ -77,6 +86,7 @@ class _PayScreenState extends ConsumerState<PayScreen> {
     _upiAmount.dispose();
     _upiRef.dispose();
     _pointsText.dispose();
+    _houseAmount.dispose();
     super.dispose();
   }
 
@@ -164,6 +174,33 @@ class _PayScreenState extends ConsumerState<PayScreen> {
     _loyaltyOn = false;
     _depositOn = false;
     _pointsText.clear();
+    _houseOn = false;
+    _houseAmount.clear();
+  }
+
+  /// The order customer's house account: from the order if it carries one,
+  /// otherwise the lookup. Null when the customer has none.
+  HouseAccountInfo? get _houseInfo {
+    final customer = _order?.customer;
+    if (customer == null) return null;
+    final onOrder = customer.houseAccount;
+    if (onOrder != null) {
+      return HouseAccountInfo(
+        customerId: customer.id,
+        enabled: onOrder.enabled,
+        creditLimit: onOrder.creditLimit,
+        balance: onOrder.balance,
+      );
+    }
+    return ref.read(customerHouseAccountProvider(customer.id)).valueOrNull;
+  }
+
+  /// Rupees the toggle puts on the house account for the selected share.
+  double get _houseApplied {
+    final share = _share;
+    final extras = _extras;
+    final afterExtras = roundPaise((share?.dueValue.toDouble() ?? 0) - extras.loyaltyAmount - extras.depositAmount);
+    return resolveHouseAmount(due: afterExtras, info: _houseInfo, on: _houseOn, text: _houseAmount.text);
   }
 
   /// Points and deposit the toggles resolve to for the selected share.
@@ -185,6 +222,7 @@ class _PayScreenState extends ConsumerState<PayScreen> {
     return planTender(
       loyalty: extras.loyaltyAmount,
       deposit: extras.depositAmount,
+      house: _houseApplied,
       due: share?.dueValue.toDouble() ?? 0,
       tipChoice: _tipChoice,
       customTip: parseRupeeInput(_customTip.text),
@@ -244,6 +282,12 @@ class _PayScreenState extends ConsumerState<PayScreen> {
           reference: PaymentMethods.reservationDepositReference,
           seat: share.seat,
         ),
+      if (plan.houseApplied > 0)
+        PaymentInput(
+          method: PaymentMethods.houseAccount,
+          amount: wireMoney(plan.houseApplied),
+          seat: share.seat,
+        ),
       if (plan.cashApplied > 0)
         PaymentInput(
           method: PaymentMethods.cash,
@@ -280,6 +324,7 @@ class _PayScreenState extends ConsumerState<PayScreen> {
       ref.read(posOrderProvider(widget.orderId).notifier).replaceOrder(result.order);
       ref.invalidate(orderLoyaltyProvider(widget.orderId));
       ref.invalidate(reservationDepositProvider(widget.orderId));
+      ref.invalidate(customerHouseAccountProvider);
       setState(() {
         _paying = false;
         _resetTenders();
@@ -300,7 +345,9 @@ class _PayScreenState extends ConsumerState<PayScreen> {
         _paying = false;
         _payError = err.code == 'PAYMENT_EXCEEDS_DUE'
             ? 'That is more than is due. Check the amounts.'
-            : (crmCodeMessage(context.crmL10n, err.code) ?? err.message);
+            : (crmCodeMessage(context.crmL10n, err.code) ??
+                accCodeMessage(context.accL10n, err.code) ??
+                err.message);
       });
     }
   }
@@ -316,6 +363,10 @@ class _PayScreenState extends ConsumerState<PayScreen> {
     // Phase 6: keep the loyalty and deposit lookups alive while the screen is open.
     ref.watch(orderLoyaltyProvider(widget.orderId));
     ref.watch(reservationDepositProvider(widget.orderId));
+    // Phase 7: the house-account lookup follows the order's customer, which
+    // may arrive after the first frame.
+    final customerId = state.order?.customer?.id;
+    if (customerId != null) ref.watch(customerHouseAccountProvider(customerId));
     final order = state.order;
     final canPay = can(ref, Perm.salesPaymentsTake, AccessLevel.edit);
     return DensityScope(
@@ -387,7 +438,11 @@ class _PayScreenState extends ConsumerState<PayScreen> {
             _payError = null;
           }),
           onExact: () => setState(() {
-            final total = _plan.due - _plan.loyaltyApplied - _plan.depositApplied + _plan.tip;
+            final total = _plan.due -
+                _plan.loyaltyApplied -
+                _plan.depositApplied -
+                _plan.houseApplied +
+                _plan.tip;
             _cash = total == total.roundToDouble()
                 ? total.toStringAsFixed(0)
                 : total.toStringAsFixed(2);
@@ -416,6 +471,19 @@ class _PayScreenState extends ConsumerState<PayScreen> {
               _payError = null;
             }),
             onPointsChanged: () => setState(() => _payError = null),
+          ),
+          houseExtras: PayHouseOption(
+            info: _houseInfo,
+            due: roundPaise((_share?.dueValue.toDouble() ?? 0) - _extras.loyaltyAmount - _extras.depositAmount),
+            on: _houseOn,
+            amountController: _houseAmount,
+            applied: _houseApplied,
+            onToggle: () => setState(() {
+              _houseOn = !_houseOn;
+              _houseAmount.clear();
+              _payError = null;
+            }),
+            onAmountChanged: () => setState(() => _payError = null),
           ),
         );
         if (wide) {
@@ -691,10 +759,14 @@ class _TenderPane extends StatelessWidget {
     required this.onChanged,
     required this.onComplete,
     this.crmExtras,
+    this.houseExtras,
   });
 
   /// Phase 6: Redeem points and Reservation deposit chips.
   final Widget? crmExtras;
+
+  /// Phase 7: the House account option.
+  final Widget? houseExtras;
 
   final OrderView order;
   final SplitShare? share;
@@ -789,6 +861,7 @@ class _TenderPane extends StatelessWidget {
         ],
         SizedBox(height: t.spacing.lg),
         if (crmExtras != null) crmExtras!,
+        if (houseExtras != null) houseExtras!,
         Text('Payments', style: TextStyle(color: t.color.content.secondary)),
         SizedBox(height: t.spacing.xs),
         _TenderRow(
