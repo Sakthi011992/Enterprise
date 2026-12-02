@@ -216,7 +216,7 @@ class _ReceivablesTabState extends ConsumerState<ReceivablesTab> {
           ),
         ),
         AppColumn(label: l.acc_ar_col_oldest, width: 100, cell: (a) => Text(accDate(a.oldestUnpaid))),
-        AppColumn(label: l.acc_ar_col_ageing, width: 200, cell: (a) => Text(_ageingText(a))),
+        AppColumn(label: l.acc_ar_col_ageing, width: 200, cell: (a) => Text(_ageingText(a.ageing))),
         AppColumn(label: l.acc_ar_col_status, width: 110, cell: _statusBadge),
         AppColumn(label: l.acc_ar_col_actions, width: 250, cell: (a) => _actions(a, canEdit)),
       ],
@@ -252,7 +252,7 @@ class _ReceivablesTabState extends ConsumerState<ReceivablesTab> {
                   style: TextStyle(color: t.color.content.secondary, fontSize: 13),
                 ),
                 SizedBox(height: t.spacing.xs),
-                Text(_ageingText(a), style: TextStyle(color: t.color.content.secondary, fontSize: 13)),
+                Text(_ageingText(a.ageing), style: TextStyle(color: t.color.content.secondary, fontSize: 13)),
                 SizedBox(height: t.spacing.sm),
                 Wrap(
                   spacing: t.spacing.sm,

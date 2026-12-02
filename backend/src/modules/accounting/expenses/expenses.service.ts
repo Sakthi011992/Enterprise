@@ -153,6 +153,10 @@ export class ExpensesService {
       await this.hooks?.assertOpen(old.outletId, old.date);
       if (date !== isoDate(old.date)) await this.hooks?.assertOpen(old.outletId, toDateOnly(date));
 
+      // Decide before saving: the update may hand back (or mutate) the same row object.
+      const financial =
+        categoryKey !== old.category || !amount.eq(old.amount) || !gst.eq(old.gstAmount) || paidFrom !== old.paidFrom || date !== isoDate(old.date);
+
       const blank = (v: string | undefined) => (v === undefined ? undefined : v.trim() || null);
       const next = await this.repo.update(tx, id, {
         date: toDateOnly(date),
@@ -166,8 +170,6 @@ export class ExpensesService {
         notes: blank(dto.notes),
       });
 
-      const financial =
-        categoryKey !== old.category || !amount.eq(old.amount) || !gst.eq(old.gstAmount) || paidFrom !== old.paidFrom || date !== isoDate(old.date);
       if (financial) {
         // Reverse the live journal (retires its sourceId), then post again under the same (EXPENSE, id).
         await this.ledger.reverseBySource(tx, auth.tenantId, 'EXPENSE', id, `Expense ${id} edited`, { createdById: auth.userId });

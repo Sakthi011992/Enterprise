@@ -45,7 +45,7 @@ function build(grand: number, opts: { customerId?: string | null; canCharge?: bo
   const hooks =
     opts.hooks === null
       ? undefined
-      : opts.hooks ?? { onHouseCharge: jest.fn(async () => undefined), assertOpen: jest.fn(async () => undefined) };
+      : opts.hooks ?? { onHouseCharge: jest.fn(async () => undefined), assertOpen: jest.fn(async () => undefined), assertOpenAt: jest.fn(async () => undefined) };
   const print: any = { openDrawer: jest.fn(async () => null) };
   const permissions: any = { check: jest.fn((_u: unknown, key: string) => (key === 'accounting.receivables' ? opts.canCharge !== false : true)) };
   const svc = new PaymentsService(
@@ -98,7 +98,7 @@ describe('PaymentsService: HOUSE_ACCOUNT lines', () => {
 
   it('lets the credit limit error from the charge through (the real transaction rolls the payment back)', async () => {
     const limit = new HttpException({ statusCode: 409, code: 'HOUSE_LIMIT_EXCEEDED', message: 'x' }, 409);
-    const { svc } = build(500, { hooks: { onHouseCharge: jest.fn(async () => { throw limit; }) } });
+    const { svc } = build(500, { hooks: { onHouseCharge: jest.fn(async () => { throw limit; }), assertOpenAt: jest.fn(async () => undefined) } });
     expect(await codeOf(svc.pay('ord1', { payments: [{ method: 'HOUSE_ACCOUNT' as any, amount: 500 }] }, auth))).toEqual({ status: 409, code: 'HOUSE_LIMIT_EXCEEDED' });
   });
 });

@@ -6,6 +6,7 @@ import 'package:pos_billing/features/accounting/data/accounting_models.dart';
 import 'package:pos_billing/features/accounting/data/mock_accounting_repository.dart';
 import 'package:pos_billing/features/accounting/presentation/receivables_tab.dart';
 import 'package:pos_billing/features/crm/data/crm_providers.dart';
+import 'package:pos_billing/features/crm/data/crm_repository.dart';
 import 'package:pos_billing/features/crm/data/mock_crm_repository.dart';
 
 import '../guest_requests/guest_test_helpers.dart';
