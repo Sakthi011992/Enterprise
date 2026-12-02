@@ -65,7 +65,10 @@ void main() {
     final repo = demoAccounting();
     await pumpHost(tester, repo);
     await tapVisible(tester, find.byKey(const ValueKey('acc-cash-save')));
+    // One problem is shown at a time: the amount first, then the reason.
     expect(find.text('Enter an amount above zero.'), findsOneWidget);
+    await typeInto(tester, fieldIn('acc-cash-amount'), '100');
+    await tapVisible(tester, find.byKey(const ValueKey('acc-cash-save')));
     expect(find.text('Give a reason of at least 3 characters.'), findsOneWidget);
     expect(repo.lastCashMovement, isNull);
   });

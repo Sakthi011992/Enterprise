@@ -51,6 +51,9 @@ void main() {
         (AccountingTab.chart, 'chart'),
         (AccountingTab.pnl, 'pl'),
       ]) {
+        // The tab bar scrolls sideways: bring the tab into view first.
+        await tester.ensureVisible(tabKey(tab));
+        await tester.pumpAndSettle();
         await tester.tap(tabKey(tab));
         await tester.pumpAndSettle();
         expect(find.byKey(ValueKey('acc-tab-$key')), findsOneWidget, reason: key);

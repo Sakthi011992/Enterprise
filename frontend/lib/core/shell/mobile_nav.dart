@@ -20,7 +20,8 @@ const _personaTabs = <String, List<String>>{
   'waiter': ['floor', 'pos', 'guest-orders', 'ready'],
   'chef': ['kds', 'ready', 'availability', 'stock-count'],
   'storekeeper': ['stock-count', 'inventory', 'procurement', 'availability'],
-  'accountant': ['accounting', 'dashboard', 'procurement', 'customers'],
+  // Phase 7: the accountant's reports.view is VIEW, below the dashboard's LIMITED, so no dashboard tab.
+  'accountant': ['accounting', 'procurement', 'customers', 'accounting-settings'],
 };
 
 const _tabCount = 4;
