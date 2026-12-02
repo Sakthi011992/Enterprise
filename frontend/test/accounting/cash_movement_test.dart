@@ -14,7 +14,10 @@ Future<void> pumpHost(WidgetTester tester, MockAccountingRepository repo, {List<
       builder: (context) => Scaffold(
         body: Center(
           child: ElevatedButton(
-            onPressed: () async => results?.add(await showCashMovementDialog(context)),
+            onPressed: () async {
+              final saved = await showCashMovementDialog(context);
+              results?.add(saved);
+            },
             child: const Text('open'),
           ),
         ),

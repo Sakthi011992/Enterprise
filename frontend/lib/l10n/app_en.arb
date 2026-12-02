@@ -1813,7 +1813,7 @@
   "acc_dc_need_pin": "Enter the manager PIN to lock the day.",
   "acc_dc_view_only": "You can view the Z-report but not lock the day.",
   "acc_dc_save_count": "Save count",
-  "acc_dc_lock": "Lock day & print Z-report",
+  "acc_dc_lock": "Lock day & print Z",
   "acc_dc_count_saved": "Count saved on this device.",
   "acc_dc_locked_title": "Day locked",
   "acc_dc_locked_body": "This day is locked and can’t be edited. An admin can unlock it with a reason.",

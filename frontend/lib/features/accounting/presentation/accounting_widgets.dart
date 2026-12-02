@@ -130,7 +130,7 @@ class AccTabBar<T extends Enum> extends StatelessWidget {
                 selected: tab == selected,
                 label: label,
                 child: InkWell(
-                  key: ValueKey('acc-tab-${tab.name}'),
+                  key: ValueKey('acc-tabbar-${tab.name}'),
                   onTap: () => onSelect(tab),
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 44),

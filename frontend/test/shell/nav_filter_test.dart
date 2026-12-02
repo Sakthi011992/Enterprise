@@ -268,9 +268,8 @@ void main() {
       role: 'USER',
     );
     final tabs = mobileTabs(session, visibleNavItems(session)).map((i) => i.id).toList();
-    expect(tabs.first, 'accounting');
-    expect(tabs, containsAll(['dashboard', 'procurement', 'customers']));
-    expect(tabs.length, 4);
+    // The persona's four pages come first; the bar fills up from the rest.
+    expect(tabs.take(4).toList(), ['accounting', 'dashboard', 'procurement', 'customers']);
   });
 
   test('Accounting settings needs accounting.ledger and has its own route', () {

@@ -43,7 +43,7 @@ void main() {
     testWidgets('lists house accounts with balance and status', (tester) async {
       await pumpTab(tester, demoAccounting());
       expect(find.byKey(const ValueKey('acc-ar-table')), findsOneWidget);
-      expect(find.text('Hotel Grand'), findsOneWidget);
+      expect(find.text('Hotel Grand (corporate)'), findsOneWidget);
       expect(textOf(tester, 'acc-ar-balance-c-hotel'), '₹15,500');
       expect(textOf(tester, 'acc-ar-balance-c-sea'), '₹26,000');
       expect(find.descendant(of: find.byKey(const ValueKey('acc-ar-status-c-hotel')), matching: find.text('Active')),
