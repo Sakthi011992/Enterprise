@@ -46,6 +46,7 @@ import { GuestConfigModule } from './modules/guest-config/guest-config.module';
 import { CrmConfigModule } from './modules/crm-config/crm-config.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { HrConfigModule } from './modules/hr-config/hr-config.module';
+import { HrModule } from './modules/hr/hr.module'; // Phase 8 H-B
 import { ReservationConfigModule } from './modules/reservation-config/reservation-config.module';
 import { AccountingConfigModule } from './modules/accounting-config/accounting-config.module';
 import { AccountingModule } from './modules/accounting/accounting.module';
@@ -138,6 +139,7 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     ReservationsModule, // Phase 6 R-C: after the config modules
     // Phase 8 H-A: literal `hr/config`; H-B registers HrModule after this line.
     HrConfigModule,
+    HrModule, // Phase 8 H-B: after HrConfigModule (literal /hr/config first); no GET /hr/:id
   ],
   providers: [
     // Registration order is run order: authenticate, then @Can, then legacy @Roles.

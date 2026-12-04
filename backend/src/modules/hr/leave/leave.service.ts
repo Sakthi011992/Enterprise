@@ -235,7 +235,7 @@ export class LeaveService {
       });
       return row;
     });
-    return (await this.enrich([created], profile.outletId))[0];
+    return (await this.enrich([created], profile.outletId, false))[0];
   }
 
   /** POST /hr/me/leave/:id/cancel (PENDING only) */
@@ -244,13 +244,13 @@ export class LeaveService {
     if (!req || req.staffId !== profile.id) throw apiError(404, 'LEAVE_NOT_FOUND', 'Leave request not found');
     if (req.status !== 'PENDING') throw apiError(409, 'LEAVE_NOT_PENDING', 'Only a pending request can be cancelled');
     const updated = await this.support.transaction((tx) => this.repo.update(tx, id, { status: 'CANCELLED' }));
-    return (await this.enrich([updated], profile.outletId))[0];
+    return (await this.enrich([updated], profile.outletId, false))[0];
   }
 
   /** The staff member's own PENDING requests, as views (GET /hr/me). */
   async pendingFor(staffId: string, outletId: string): Promise<LeaveView[]> {
     const rows = await this.repo.list(outletId, { statuses: ['PENDING'], staffId });
-    return this.enrich(rows, outletId);
+    return this.enrich(rows, outletId, false);
   }
 
   // ===========================================================================
@@ -279,7 +279,7 @@ export class LeaveService {
   }
 
   /** Views with balance-after, clash and cover (the last two for PENDING requests only). */
-  private async enrich(rows: LeaveRequest[], outletId: string): Promise<LeaveView[]> {
+  private async enrich(rows: LeaveRequest[], outletId: string, withRoster = true): Promise<LeaveView[]> {
     if (!rows.length) return [];
     const cfg = await this.config.get(outletId);
     const records = await this.staff.profilesByOutlet(outletId, { includeInactive: true });
@@ -292,7 +292,8 @@ export class LeaveService {
     for (const y of years) lookups.set(y, await this.balanceLines(staffIds, y, cfg));
 
     // Roster context for the pending ones.
-    const pendingRows = rows.filter((r) => r.status === 'PENDING');
+    // Self-service passes withRoster = false: clash and cover name colleagues, which staff must not see.
+    const pendingRows = withRoster ? rows.filter((r) => r.status === 'PENDING') : [];
     let shifts: Shift[] = [];
     let leaves: { staffId: string; fromDate: string; toDate: string; status: string }[] = [];
     if (pendingRows.length) {
@@ -317,7 +318,7 @@ export class LeaveService {
       }
       let clash: LeaveView['clash'] = null;
       let cover: LeaveView['cover'] = null;
-      if (r.status === 'PENDING' && st) {
+      if (r.status === 'PENDING' && st && withRoster) {
         clash = clashFor({ staffId: r.staffId, fromDate: from, toDate: to }, coverShifts, leaves, records, cfg.roles);
         const first = shifts.filter((s) => s.staffId === r.staffId && isoOf(s.date) >= from && isoOf(s.date) <= to)[0];
         if (first) {
