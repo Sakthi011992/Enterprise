@@ -10,7 +10,7 @@ import { addDays } from '../reservations/reservation-time';
  */
 
 const D = Prisma.Decimal;
-type DecimalValue = Prisma.Decimal.Value;
+type DecimalValue = Prisma.Decimal | string | number;
 
 const MIN_MS = 60_000;
 const HOUR_MIN = 60;
