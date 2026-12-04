@@ -79,8 +79,8 @@ Blocked, with a "Fix attendance" link, while clock-outs are missing.
 3. Fri 7 pm: Meera clocks in at 6:52 pm by PIN on the POS → "On shift". Arun at 7:14 pm → "Late 14 min". Ravi
    doesn't → "Absent" at 4:15 pm (shift start + 15 min grace). Find cover for Ravi suggests Lena (cashier, not
    rostered, under 48 h) → assign.
-4. Meera starts and ends a 30 min break. She clocks out at 2:05 am: 7 h 13 m worked, 0 overtime (daily limit
-   9 h).
+4. Meera starts and ends a 30 min break. She clocks out at 2:05 am: 7 h 13 m on site, **6 h 43 m worked**
+   (breaks taken are not paid time; D-14), 0 overtime (daily limit 9 h).
 5. Leave:
    - Meera requests casual leave Sun 30 Nov. The manager sees "Match night · 1 bartender left" (fewer than the
      configured minimum of 2 bartenders) and approves anyway. Balance 6 → 5.
@@ -615,4 +615,5 @@ overnight, template:{id,name}|null, station:{id,name}|null, breakMinutes, note, 
 | D-10 | The roster is published per week; staff are notified on WhatsApp (consent) through the Phase 5 outbox, and in the app. Changes after publishing are re-sent on the next publish. |
 | D-11 | Labour cost % = scheduled hours × hourly cost ÷ forecast net sales (same weekday average over the last 4 weeks). Staff without a cost are excluded and counted. |
 | D-12 | New **hr** persona. Self-service needs only a staff profile at the outlet. |
+| D-14 | **Worked time = clocked span minus breaks actually taken** (`workedFromEvents(..., {deductBreaks: true})`). Payroll hours, overtime and the tips split all use worked time. |
 | D-13 | Out of scope: salary/statutory payroll (PF, ESI, PT, TDS), biometric or face clock-in (the Pegs & Bottles face-detection door is separate), performance reviews, recruitment, multi-outlet rosters (Multi-outlet phase). |
