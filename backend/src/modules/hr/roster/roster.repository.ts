@@ -14,6 +14,10 @@ export class RosterRepository {
     return db.shift.findFirst({ where: { id, outletId } });
   }
 
+  shiftsByIds(ids: string[], db: Db = this.prisma) {
+    return ids.length ? db.shift.findMany({ where: { id: { in: ids } } }) : Promise.resolve([]);
+  }
+
   /**
    * H-C export: non-cancelled shifts of the outlet whose `date` is in [fromDate, toDate] (inclusive,
    * "YYYY-MM-DD"), ordered by start.

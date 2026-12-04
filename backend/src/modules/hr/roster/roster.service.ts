@@ -472,7 +472,7 @@ export class RosterService {
    * ON_LEAVE, SHIFT_OVERLAP and OVER_WEEKLY_HOURS (409). Only the hours rule can be forced (needs hr.roster EDIT);
    * `forced` then carries what was overridden, for the audit trail.
    */
-  private async checkRules(
+  async checkRules(
     profile: { id: string; maxWeeklyHours: number },
     date: string,
     r: Pick<Resolved, 'startAt' | 'endAt' | 'breakMinutes'>,
@@ -494,7 +494,7 @@ export class RosterService {
     return { forced: { rule: 'OVER_WEEKLY_HOURS', scheduledMinutes, limitMinutes } };
   }
 
-  private auditForce(tx: Prisma.TransactionClient, shift: Shift, forced: { rule: string; scheduledMinutes: number; limitMinutes: number }, auth: AuthUser) {
+  auditForce(tx: Prisma.TransactionClient, shift: Shift, forced: { rule: string; scheduledMinutes: number; limitMinutes: number }, auth: AuthUser) {
     return this.support.createAudit(tx, {
       tenantId: auth.tenantId,
       actorId: auth.userId,
