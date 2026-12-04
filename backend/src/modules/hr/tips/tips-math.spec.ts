@@ -5,10 +5,10 @@ import { poolFigures, tipPayoutLines, weekWindow } from './tips-math';
 const sumOf = (lines: any[], side: 'debit' | 'credit') => lines.reduce((a, l) => a.plus(l[side] ?? 0), new Prisma.Decimal(0)).toNumber();
 
 describe('poolFigures', () => {
-  it('the exit test: tips 31,200 + service 12,540, house keeps 20% of the service = pool 43,732', () => {
+  it('the exit test: tips 31,200 + service 12,540, house keeps 20% of the service = pool 41,232', () => {
     const f = poolFigures(31200, 12540, 20);
     expect(f.houseShare.toNumber()).toBe(2508);
-    expect(f.pool.toNumber()).toBe(43732);
+    expect(f.pool.toNumber()).toBe(41232);
   });
 
   it('rounds the house share to the paisa, half up', () => {
@@ -31,7 +31,7 @@ describe('tipPayoutLines', () => {
     expect(lines.map((l) => [l.accountKey, l.debit ? 'Dr' : 'Cr', Number(l.debit ?? l.credit)])).toEqual([
       ['TIPS_PAYABLE', 'Dr', 31200],
       ['SERVICE_CHARGE', 'Dr', 12540],
-      ['PAYROLL_PAYABLE', 'Cr', 43732],
+      ['PAYROLL_PAYABLE', 'Cr', 41232],
       ['SERVICE_CHARGE_INCOME', 'Cr', 2508],
     ]);
     expect(() => assertBalanced(lines as any)).not.toThrow();
@@ -39,7 +39,7 @@ describe('tipPayoutLines', () => {
 
   it('a positive adjustment is funded by the house: Dr service charge income, more payable', () => {
     const lines = tipPayoutLines({ figures: f, adjustments: [100, 0] });
-    expect(Number(lines.find((l) => l.accountKey === 'PAYROLL_PAYABLE')!.credit)).toBe(43832);
+    expect(Number(lines.find((l) => l.accountKey === 'PAYROLL_PAYABLE')!.credit)).toBe(41332);
     expect(Number(lines.find((l) => l.accountKey === 'SERVICE_CHARGE_INCOME' && l.debit)!.debit)).toBe(100);
     expect(sumOf(lines, 'debit')).toBe(sumOf(lines, 'credit'));
     expect(() => assertBalanced(lines as any)).not.toThrow();
@@ -47,7 +47,7 @@ describe('tipPayoutLines', () => {
 
   it('a negative adjustment goes back to the house: Cr service charge income, less payable', () => {
     const lines = tipPayoutLines({ figures: f, adjustments: [-50] });
-    expect(Number(lines.find((l) => l.accountKey === 'PAYROLL_PAYABLE')!.credit)).toBe(43682);
+    expect(Number(lines.find((l) => l.accountKey === 'PAYROLL_PAYABLE')!.credit)).toBe(41182);
     expect(sumOf(lines, 'debit')).toBe(sumOf(lines, 'credit'));
   });
 
