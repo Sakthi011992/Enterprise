@@ -346,6 +346,20 @@ void main() {
     expect(navItemForPath('/settings/accounting')?.id, 'accounting-settings');
   });
 
+  // Phase 8 (H-E): My shifts is the staff app, no longer a placeholder.
+  test('My shifts is a real page for anyone who can take orders', () {
+    final item = navItems.firstWhere((i) => i.id == 'my-shifts');
+    expect(item.route, '/my-shifts');
+    expect(item.group, 'People & money');
+    expect(item.placeholder, isFalse);
+    // The nav model can't say "has a staff profile", so it follows sales.orders.take.
+    expect(item.permission, Perm.salesOrdersTake);
+    expect(visibleIds(waiterMatrix()), contains('my-shifts'));
+    expect(visibleIds(bartenderMatrix()), contains('my-shifts'));
+    expect(visibleIds(chefMatrix()), isNot(contains('my-shifts')));
+    expect(navItemForPath('/my-shifts')?.id, 'my-shifts');
+  });
+
   test('stock count is a real page now, not a placeholder', () {
     final item = navItems.firstWhere((i) => i.id == 'stock-count');
     expect(item.placeholder, isFalse);

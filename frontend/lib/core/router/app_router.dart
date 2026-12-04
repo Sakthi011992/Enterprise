@@ -17,6 +17,7 @@ import '../../features/devices/presentation/devices_screen.dart';
 import '../../features/kiosk/presentation/kiosk_admin_screen.dart';
 import '../../features/guest_requests/presentation/guest_orders_screen.dart';
 import '../../features/hardware/presentation/hardware_screen.dart';
+import '../../features/hr/presentation/me/my_shifts_screen.dart';
 import '../../features/settings/presentation/guest_ordering_settings_screen.dart';
 import '../../features/inventory/presentation/inventory_screen.dart';
 import '../../features/inventory/presentation/stock_count_screen.dart';
@@ -73,7 +74,6 @@ import '../../features/users/presentation/users_screen.dart';
 import '../auth/session_controller.dart';
 import '../shell/app_shell.dart';
 import '../shell/nav_registry.dart';
-import '../shell/placeholder_screen.dart';
 
 /// Reachable without a session.
 const _publicPaths = {'/login', '/forgot-password', '/reset-password', '/pin'};
@@ -297,10 +297,8 @@ final routerProvider = Provider<GoRouter>((ref) {
               poId: state.uri.queryParameters['poId'],
             ),
           ),
-          GoRoute(
-            path: '/my-shifts',
-            builder: (_, __) => const PlaceholderScreen(title: 'My shifts'),
-          ),
+          // Phase 8 (H-E): the staff app.
+          GoRoute(path: '/my-shifts', builder: (_, __) => const MyShiftsScreen()),
           GoRoute(path: '/users', builder: (_, __) => const UsersScreen()),
           GoRoute(path: '/settings/general', builder: (_, __) => const SettingsScreen()),
           GoRoute(path: '/settings/personas', builder: (_, __) => const PersonasScreen()),
