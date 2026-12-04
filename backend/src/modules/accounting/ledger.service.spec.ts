@@ -67,13 +67,13 @@ describe('LedgerService.post', () => {
     expect(await codeOf(ledger.post(tx, base({ lines: lines('CASH', 'a-1010') })))).toBe('JOURNAL_LINE_ACCOUNT');
   });
 
-  it('refuses locked dates for every source except DAY_CLOSE, COGS, WASTAGE and BANK_MATCH', async () => {
+  it('refuses locked dates for every source except DAY_CLOSE, COGS, WASTAGE, BANK_MATCH and TIP_PAYOUT', async () => {
     const { ledger, repo, base } = make();
     repo.lock(OUTLET, '2026-11-20');
     for (const source of ['MANUAL', 'BILL', 'DEBIT_NOTE', 'VENDOR_PAYMENT', 'EXPENSE', 'CASH_MOVEMENT', 'HOUSE_SETTLEMENT', 'OPENING'] as const) {
       expect(await codeOf(ledger.post(tx, base({ source, sourceId: `s-${source}` })))).toBe('DAY_LOCKED');
     }
-    for (const source of ['DAY_CLOSE', 'COGS', 'WASTAGE', 'BANK_MATCH'] as const) {
+    for (const source of ['DAY_CLOSE', 'COGS', 'WASTAGE', 'BANK_MATCH', 'TIP_PAYOUT'] as const) {
       expect(await codeOf(ledger.post(tx, base({ source, sourceId: `s-${source}` })))).toBeNull();
     }
     // another day is open
