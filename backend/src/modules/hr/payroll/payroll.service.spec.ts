@@ -137,7 +137,9 @@ describe('export', () => {
       expect(f.filename).toBe('payroll-2026-11-16-to-2026-11-22.xlsx');
       expect(f.contentType).toContain('spreadsheetml');
       const wb = new ExcelJS.Workbook();
-      await wb.xlsx.load(f.body as Buffer);
+      // exceljs types its Buffer differently from @types/node; pass the bytes as an ArrayBuffer.
+      const bytes = f.body as Buffer;
+      await wb.xlsx.load(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
       const ws = wb.getWorksheet('Payroll')!;
       expect(ws.getRow(1).values).toEqual(expect.arrayContaining(['Name', 'Hours worked', 'Overtime hours', 'Tips & service share']));
       expect(ws.rowCount).toBe(5);
