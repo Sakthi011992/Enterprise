@@ -45,6 +45,7 @@ import { RealtimeModule } from './modules/realtime/realtime.module';
 import { GuestConfigModule } from './modules/guest-config/guest-config.module';
 import { CrmConfigModule } from './modules/crm-config/crm-config.module';
 import { CrmModule } from './modules/crm/crm.module';
+import { HrConfigModule } from './modules/hr-config/hr-config.module';
 import { ReservationConfigModule } from './modules/reservation-config/reservation-config.module';
 import { AccountingConfigModule } from './modules/accounting-config/accounting-config.module';
 import { AccountingModule } from './modules/accounting/accounting.module';
@@ -135,6 +136,8 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     // Phase 6 R-B: after the config modules (literal `crm/config` must win over any param route).
     CrmModule,
     ReservationsModule, // Phase 6 R-C: after the config modules
+    // Phase 8 H-A: literal `hr/config`; H-B registers HrModule after this line.
+    HrConfigModule,
   ],
   providers: [
     // Registration order is run order: authenticate, then @Can, then legacy @Roles.
