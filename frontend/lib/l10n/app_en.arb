@@ -2804,5 +2804,331 @@
   "acc_l_month_9": "September",
   "acc_l_month_10": "October",
   "acc_l_month_11": "November",
-  "acc_l_month_12": "December"
+  "acc_l_month_12": "December",
+  "hr_me_title": "My shifts",
+  "hr_me_greeting": "Hi {name}",
+  "@hr_me_greeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_today_at": "Today · {station}",
+  "@hr_me_today_at": {
+    "placeholders": {
+      "station": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_today": "Today",
+  "hr_me_no_shift_today": "No shift today",
+  "hr_me_off": "Off",
+  "hr_me_status_scheduled": "Not clocked in yet",
+  "hr_me_status_clocked_in": "Clocked in {time} · on time",
+  "@hr_me_status_clocked_in": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_status_clocked_in_late": "Clocked in {time} · late {minutes} min",
+  "@hr_me_status_clocked_in_late": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "hr_me_status_on_break": "On break",
+  "hr_me_status_waiting_late": "Late {minutes} min · not clocked in",
+  "@hr_me_status_waiting_late": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "hr_me_status_absent": "Marked absent",
+  "hr_me_status_done": "Shift done · clocked out",
+  "hr_me_status_missing_out": "Clock-out missing",
+  "hr_me_status_on_leave": "On leave",
+  "hr_me_clock_button": "Clock in / out",
+  "hr_me_upcoming": "Next shifts",
+  "hr_me_upcoming_empty": "No shifts in the next two weeks",
+  "hr_me_day_shift": "{day} · {shift}",
+  "@hr_me_day_shift": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "shift": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_wd_1": "Mon",
+  "hr_me_wd_2": "Tue",
+  "hr_me_wd_3": "Wed",
+  "hr_me_wd_4": "Thu",
+  "hr_me_wd_5": "Fri",
+  "hr_me_wd_6": "Sat",
+  "hr_me_wd_7": "Sun",
+  "hr_me_swap_requested": "Swap requested",
+  "hr_me_swap_accepted": "Swap accepted · manager to approve",
+  "hr_me_time_range": "{start} – {end}",
+  "@hr_me_time_range": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_tips_title": "Tips this week",
+  "hr_me_tips_note": "Added to payroll once the week is locked",
+  "hr_me_leave_title": "Leave balance",
+  "hr_me_days_one": "1 day",
+  "hr_me_days_other": "{days} days",
+  "@hr_me_days_other": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_leave_row": "{type} · {days}",
+  "@hr_me_leave_row": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_leave_pending_title": "Pending requests",
+  "hr_me_leave_pending_row": "{type} · {from} to {to} · {days}",
+  "@hr_me_leave_pending_row": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_cancel": "Cancel request",
+  "hr_me_cancelled_toast": "Leave request cancelled",
+  "hr_me_request_leave": "Request leave",
+  "hr_me_swap_shift": "Swap a shift",
+  "hr_me_incoming_title": "Swap offers for you",
+  "hr_me_incoming_row": "{name} offers {shift}",
+  "@hr_me_incoming_row": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "shift": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_incoming_note": "“{note}”",
+  "@hr_me_incoming_note": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_accept": "Accept",
+  "hr_me_decline": "Decline",
+  "hr_me_accepted_toast": "Accepted. Your manager approves the swap next.",
+  "hr_me_declined_toast": "Offer declined",
+  "hr_me_no_profile_title": "No staff profile",
+  "hr_me_no_profile_body": "You aren't set up as staff at this outlet. Ask your manager to add you.",
+  "hr_me_load_error": "Couldn't load your shifts",
+  "hr_me_leave_sheet_title": "Request leave",
+  "hr_me_leave_type": "Leave type",
+  "hr_me_leave_from": "First day (YYYY-MM-DD)",
+  "hr_me_leave_to": "Last day (YYYY-MM-DD)",
+  "hr_me_leave_to_hint": "Same day if empty",
+  "hr_me_leave_pick_date": "Pick a date",
+  "hr_me_leave_half": "Half day",
+  "hr_me_leave_reason": "Reason (optional)",
+  "hr_me_leave_balance_line": "Balance: {days}",
+  "@hr_me_leave_balance_line": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_leave_calc": "This request: {request} · {left} left",
+  "@hr_me_leave_calc": {
+    "placeholders": {
+      "request": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_leave_send": "Send request",
+  "hr_me_leave_sent": "Leave request sent",
+  "hr_me_leave_err_type": "Pick a leave type",
+  "hr_me_leave_err_from": "Enter the first day",
+  "hr_me_leave_err_date": "Use a real date like 2026-11-30",
+  "hr_me_leave_err_range": "The last day is before the first day",
+  "hr_me_leave_err_half": "A half day is a single day",
+  "hr_me_leave_err_balance": "Not enough balance. You have {days}.",
+  "@hr_me_leave_err_balance": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_err_insufficient": "Not enough leave balance for this request.",
+  "hr_me_err_overlap": "You already have leave on some of these days.",
+  "hr_me_swap_sheet_title": "Swap a shift",
+  "hr_me_swap_pick_shift": "Which shift?",
+  "hr_me_swap_pick_colleague": "Offer it to",
+  "hr_me_swap_note": "Note (optional)",
+  "hr_me_swap_send": "Send offer",
+  "hr_me_swap_sent": "Offer sent to {name}",
+  "@hr_me_swap_sent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_swap_no_shifts": "You have no upcoming shifts to swap",
+  "hr_me_swap_err_shift": "Choose a shift",
+  "hr_me_swap_err_colleague": "Choose a colleague",
+  "hr_me_clock_title": "Clock in / out",
+  "hr_me_clock_for_me": "For me",
+  "hr_me_clock_for_other": "Someone else (PIN)",
+  "hr_me_clock_state_notin": "You're not clocked in",
+  "hr_me_clock_state_in": "Clocked in since {time}",
+  "@hr_me_clock_state_in": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_clock_state_break": "You are on a break",
+  "hr_me_clock_pin_prompt": "Choose what to do, then enter the 4-digit PIN",
+  "hr_me_clock_pick_first": "Choose an action first",
+  "hr_me_clock_close": "Close",
+  "hr_me_action_in": "Clock in",
+  "hr_me_action_break_start": "Start break",
+  "hr_me_action_break_end": "End break",
+  "hr_me_action_out": "Clock out",
+  "hr_me_toast_in_ok": "{name} clocked in · On time",
+  "@hr_me_toast_in_ok": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_toast_in_late": "{name} clocked in · Late {minutes} min",
+  "@hr_me_toast_in_late": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "hr_me_toast_break_start": "{name} is on a break",
+  "@hr_me_toast_break_start": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_toast_break_end": "{name} is back from the break",
+  "@hr_me_toast_break_end": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_toast_out": "{name} clocked out · Worked {worked}",
+  "@hr_me_toast_out": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "worked": {
+        "type": "String"
+      }
+    }
+  },
+  "hr_me_worked_hm": "{hours} h {minutes} m",
+  "@hr_me_worked_hm": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "hr_me_worked_m": "{minutes} m",
+  "@hr_me_worked_m": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "hr_me_err_sequence": "That isn't possible right now. The order is clock in, breaks, clock out.",
+  "hr_me_err_pin_invalid": "Wrong PIN.",
+  "hr_me_err_pin_attempts": "{count, plural, =1{Wrong PIN. 1 attempt left.} other{Wrong PIN. {count} attempts left.}}",
+  "@hr_me_err_pin_attempts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hr_me_err_pin_locked": "Too many wrong PINs. Try again in {minutes} min.",
+  "@hr_me_err_pin_locked": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "hr_me_err_pin_locked_plain": "Too many wrong PINs. Try again later.",
+  "hr_me_err_network": "Couldn't reach the server. Check your connection.",
+  "hr_me_err_forbidden": "You can't do that.",
+  "hr_me_err_generic": "Something went wrong. Try again."
 }
