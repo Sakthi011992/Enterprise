@@ -136,6 +136,12 @@ Map<String, PermissionGrant> adminMatrix() => {
         Perm.kdsBump,
         // Phase 7 (A-F): Accounting settings.
         Perm.accountingLedger,
+        // Phase 8 (H-D): Staff & shifts and HR settings.
+        Perm.hrRoster,
+        Perm.hrAttendance,
+        Perm.hrLeave,
+        Perm.hrTips,
+        Perm.hrPayroll,
       ])
         key: g(AccessLevel.edit),
     };
@@ -282,7 +288,7 @@ void main() {
     expect(tabs, ['accounting', 'procurement', 'customers', 'accounting-settings']);
   });
 
-  test('the hr persona footer bar lists only pages it can open ("staff" arrives with H-D)', () {
+  test('the hr persona footer bar opens Staff & shifts first, then the pages it can open', () {
     final session = Session(
       user: const SessionUser(id: 'u', username: 'lena', displayName: 'Lena'),
       tenant: const NamedRef(id: 't', name: 'Default venue'),
@@ -293,9 +299,41 @@ void main() {
       role: 'USER',
     );
     final tabs = mobileTabs(session, visibleNavItems(session)).map((i) => i.id).toList();
-    expect(tabs.where((id) => id != 'staff').toList(), ['accounting', 'users', 'personas']);
+    expect(tabs, ['staff', 'accounting', 'users', 'personas']);
     expect(tabs, isNot(contains('dashboard')));
     expect(tabs, isNot(contains('pos')));
+  });
+
+  test('Staff & shifts shows for any hr.* key at VIEW, under People & money', () {
+    final item = navItems.firstWhere((i) => i.id == 'staff');
+    expect(item.route, '/staff');
+    expect(item.group, 'People & money');
+    expect(item.placeholder, isFalse);
+    expect(item.min, AccessLevel.view);
+    for (final key in [Perm.hrRoster, Perm.hrAttendance, Perm.hrLeave, Perm.hrTips, Perm.hrPayroll]) {
+      expect(visibleIds({key: g(AccessLevel.view)}), contains('staff'), reason: key);
+      expect(visibleIds({key: g(AccessLevel.none)}), isNot(contains('staff')), reason: key);
+    }
+    expect(visibleIds(hrMatrix()), contains('staff'));
+    // The accountant's catalog grants: hr.tips VIEW and hr.payroll EDIT.
+    expect(visibleIds({Perm.hrTips: g(AccessLevel.view), Perm.hrPayroll: g(AccessLevel.edit)}), contains('staff'));
+    expect(visibleIds(adminMatrix(), role: 'ADMIN'), contains('staff'));
+    for (final none in [bartenderMatrix(), chefMatrix(), waiterMatrix(), storekeeperMatrix()]) {
+      expect(visibleIds(none), isNot(contains('staff')));
+    }
+    expect(navItemForPath('/staff')?.id, 'staff');
+  });
+
+  test('HR settings needs hr.roster and has its own route', () {
+    final item = navItems.firstWhere((i) => i.id == 'hr-settings');
+    expect(item.route, '/settings/hr');
+    expect(item.group, 'Settings');
+    expect(item.permission, Perm.hrRoster);
+    expect(visibleIds({Perm.hrRoster: g(AccessLevel.view)}), contains('hr-settings'));
+    expect(visibleIds({Perm.hrTips: g(AccessLevel.edit)}), isNot(contains('hr-settings')));
+    expect(visibleIds(hrMatrix()), contains('hr-settings'));
+    expect(visibleIds(waiterMatrix()), isNot(contains('hr-settings')));
+    expect(navItemForPath('/settings/hr')?.id, 'hr-settings');
   });
 
   test('Accounting settings needs accounting.ledger and has its own route', () {

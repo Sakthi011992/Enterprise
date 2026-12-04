@@ -37,6 +37,9 @@ import '../../features/reservations/presentation/public/public_booking_status_sc
 import '../../features/reservations/presentation/reservation_settings_screen.dart';
 // Phase 7 (A-F): accounting settings.
 import '../../features/accounting/presentation/accounting_settings_screen.dart';
+// Phase 8 (H-D): Staff & shifts and HR settings.
+import '../../features/hr/presentation/hr_settings_screen.dart';
+import '../../features/hr/presentation/staff_screen.dart';
 import '../../features/kds/presentation/kds_screen.dart';
 import '../../features/kds/presentation/ready_to_serve_screen.dart';
 import '../../features/menu/presentation/availability_screen.dart';
@@ -261,6 +264,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/settings/accounting',
             builder: (_, __) => const AccountingSettingsScreen(),
           ),
+          // Phase 8 (H-D): Staff & shifts (`?tab=` picks the first tab) and HR settings.
+          GoRoute(
+            path: '/staff',
+            builder: (_, state) => StaffScreen(
+              initialTab: StaffScreen.tabFromQuery(state.uri.queryParameters['tab']),
+            ),
+          ),
+          GoRoute(path: '/settings/hr', builder: (_, __) => const HrSettingsScreen()),
           GoRoute(path: '/menu/availability', builder: (_, __) => const AvailabilityScreen()),
           GoRoute(path: '/inventory', builder: (_, __) => const InventoryScreen()),
           GoRoute(
