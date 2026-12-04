@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Station, ShiftTemplate } from '@prisma/client';
+import { Prisma, ShiftTemplate, Station } from '@prisma/client';
 import { AuthUser } from '../../../common/decorators/current-user.decorator';
 import { apiError } from '../../../common/filters/api-error';
 import { parseHHMM } from '../../../common/pricing/business-date';
@@ -76,7 +76,7 @@ export class CatalogService {
     const current = await this.repo.findTemplate(id, auth.outletId);
     if (!current) throw apiError(404, 'TEMPLATE_NOT_FOUND', 'Shift template not found');
     this.checkTimes(dto.startTime ?? current.startTime, dto.endTime ?? current.endTime);
-    const data: Record<string, unknown> = {};
+    const data: Prisma.ShiftTemplateUncheckedUpdateInput = {};
     if (dto.name !== undefined) {
       const name = dto.name.trim();
       if (!name) throw apiError(400, 'NAME_REQUIRED', 'Enter a name');
