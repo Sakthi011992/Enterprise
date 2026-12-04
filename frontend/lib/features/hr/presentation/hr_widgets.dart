@@ -348,3 +348,34 @@ class HrTable extends StatelessWidget {
     });
   }
 }
+
+/// A label with a switch, for dialogs and the settings form.
+class HrSwitchRow extends StatelessWidget {
+  const HrSwitchRow({super.key, required this.label, required this.value, required this.onChanged, this.hint, this.switchKey});
+
+  final String label;
+  final String? hint;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final Key? switchKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final hint = this.hint;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label),
+              if (hint != null) Text(hint, style: TextStyle(fontSize: 13, color: t.color.content.secondary)),
+            ],
+          ),
+        ),
+        Switch(key: switchKey, value: value, onChanged: onChanged),
+      ],
+    );
+  }
+}

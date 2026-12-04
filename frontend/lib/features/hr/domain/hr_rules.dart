@@ -194,3 +194,18 @@ List<HrStaffProfile> notifiable(List<HrStaffProfile> profiles, HrRoster roster) 
       if (p.active && p.whatsappConsent && rostered.contains(p.id) && (p.phone ?? '').isNotEmpty) p,
   ];
 }
+
+const _monthNames = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+/// "November 2026" when [from] to [to] is a whole month, else "1–15 Nov".
+String periodLabel(String from, String to) {
+  final a = wireToDate(from);
+  final b = wireToDate(to);
+  if (a == null || b == null) return '$from – $to';
+  final (first, last) = monthBounds(a);
+  if (from == first && to == last) return '${_monthNames[a.month - 1]} ${a.year}';
+  return hrDateRange(from, to);
+}
