@@ -193,8 +193,10 @@ const navItems = <NavItem>[
     icon: Icons.schedule_outlined,
     route: '/my-shifts',
     group: 'People & money',
+    // Phase 8 (H-E): the staff app is real now. The nav model can't say "has a
+    // staff profile", so it stays on sales.orders.take; a user without a profile
+    // sees an explanation on the page itself.
     permission: Perm.salesOrdersTake,
-    placeholder: true,
   ),
   NavItem(
     id: 'users',

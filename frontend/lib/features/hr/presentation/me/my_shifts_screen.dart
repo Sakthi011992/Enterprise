@@ -9,7 +9,6 @@ import '../../../pos/presentation/pos_format.dart';
 import '../../data/my_hr_repository.dart';
 import '../clock/clock_dialog.dart';
 import 'hr_me_l10n.dart';
-import 'my_hr_rules.dart';
 import 'request_leave_sheet.dart';
 import 'swap_shift_sheet.dart';
 
