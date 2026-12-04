@@ -277,7 +277,7 @@ export class TipsService {
       const entry = await this.ledger.post(tx, {
         tenantId: auth.tenantId,
         outletId: auth.outletId,
-        date: c.weekEnd,
+        date: new Date(`${c.weekEnd}T00:00:00.000Z`),
         source: 'TIP_PAYOUT',
         sourceId: poolId,
         narration: `Tips and service charge payout, week of ${weekStart}`,

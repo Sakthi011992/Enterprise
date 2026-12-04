@@ -11,7 +11,8 @@ const LOOK_BACK_MS = 6 * 60 * MIN_MS;
 
 /** "4:00 pm" in the outlet's time zone. */
 export function localTimeLabel(at: Date, tz: string): string {
-  return new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true }).format(at).toLowerCase();
+  // Newer ICU puts a narrow no-break space before AM/PM: normalise it to a plain space.
+  return new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true }).format(at).replace(/\s+/g, ' ').toLowerCase();
 }
 
 /**
