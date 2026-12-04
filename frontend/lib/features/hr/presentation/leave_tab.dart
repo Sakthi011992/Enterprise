@@ -507,10 +507,10 @@ class _SwapsSectionState extends ConsumerState<_SwapsSection> {
                       Text(
                         l.hr_swap_line(
                           s.fromName,
-                          s.toName,
                           s.shift == null
                               ? ''
                               : '${hrDayTitle(s.shift!.date)} ${s.shift!.templateName ?? timeRangeLabel(s.shift!.startTime, s.shift!.endTime)}',
+                          s.toName,
                         ),
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),

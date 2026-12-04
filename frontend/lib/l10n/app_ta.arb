@@ -6123,5 +6123,1423 @@
   "acc_l_month_12": "December",
   "@acc_l_month_12": {
     "x-untranslated": true
+  },
+  "hr_title": "Staff & shifts",
+  "@hr_title": {
+    "x-untranslated": true
+  },
+  "hr_breadcrumb": "People & money",
+  "@hr_breadcrumb": {
+    "x-untranslated": true
+  },
+  "hr_no_access": "You can’t see staff and shifts on this device.",
+  "@hr_no_access": {
+    "x-untranslated": true
+  },
+  "hr_tab_roster": "Roster",
+  "@hr_tab_roster": {
+    "x-untranslated": true
+  },
+  "hr_tab_attendance": "Attendance",
+  "@hr_tab_attendance": {
+    "x-untranslated": true
+  },
+  "hr_tab_leave": "Leave",
+  "@hr_tab_leave": {
+    "x-untranslated": true
+  },
+  "hr_tab_templates": "Shift templates",
+  "@hr_tab_templates": {
+    "x-untranslated": true
+  },
+  "hr_tab_tips": "Tips & service charge",
+  "@hr_tab_tips": {
+    "x-untranslated": true
+  },
+  "hr_tab_payroll": "Payroll export",
+  "@hr_tab_payroll": {
+    "x-untranslated": true
+  },
+  "hr_copy_last_week": "Copy last week",
+  "@hr_copy_last_week": {
+    "x-untranslated": true
+  },
+  "hr_publish_roster": "Publish roster",
+  "@hr_publish_roster": {
+    "x-untranslated": true
+  },
+  "hr_add_shift": "Add shift",
+  "@hr_add_shift": {
+    "x-untranslated": true
+  },
+  "hr_cancel": "Cancel",
+  "@hr_cancel": {
+    "x-untranslated": true
+  },
+  "hr_save": "Save",
+  "@hr_save": {
+    "x-untranslated": true
+  },
+  "hr_close": "Close",
+  "@hr_close": {
+    "x-untranslated": true
+  },
+  "hr_edit": "Edit",
+  "@hr_edit": {
+    "x-untranslated": true
+  },
+  "hr_apply": "Apply",
+  "@hr_apply": {
+    "x-untranslated": true
+  },
+  "hr_remove": "Remove",
+  "@hr_remove": {
+    "x-untranslated": true
+  },
+  "hr_active": "Active",
+  "@hr_active": {
+    "x-untranslated": true
+  },
+  "hr_inactive": "Inactive",
+  "@hr_inactive": {
+    "x-untranslated": true
+  },
+  "hr_activate": "Activate",
+  "@hr_activate": {
+    "x-untranslated": true
+  },
+  "hr_deactivate": "Deactivate",
+  "@hr_deactivate": {
+    "x-untranslated": true
+  },
+  "hr_from": "From",
+  "@hr_from": {
+    "x-untranslated": true
+  },
+  "hr_to": "To",
+  "@hr_to": {
+    "x-untranslated": true
+  },
+  "hr_off": "Off",
+  "@hr_off": {
+    "x-untranslated": true
+  },
+  "hr_col_staff": "Staff",
+  "@hr_col_staff": {
+    "x-untranslated": true
+  },
+  "hr_col_hours": "Hours",
+  "@hr_col_hours": {
+    "x-untranslated": true
+  },
+  "hr_col_actions": "Actions",
+  "@hr_col_actions": {
+    "x-untranslated": true
+  },
+  "hr_col_status": "Status",
+  "@hr_col_status": {
+    "x-untranslated": true
+  },
+  "hr_minutes_short": "{minutes} min",
+  "@hr_minutes_short": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_err_generic": "Something went wrong. Please try again.",
+  "@hr_err_generic": {
+    "x-untranslated": true
+  },
+  "hr_err_network": "Couldn’t reach the server. Check your connection.",
+  "@hr_err_network": {
+    "x-untranslated": true
+  },
+  "hr_err_forbidden": "You don’t have permission to do that.",
+  "@hr_err_forbidden": {
+    "x-untranslated": true
+  },
+  "hr_err_shift_overlap": "This overlaps another shift for the same person.",
+  "@hr_err_shift_overlap": {
+    "x-untranslated": true
+  },
+  "hr_err_on_leave": "This person is on approved leave that day.",
+  "@hr_err_on_leave": {
+    "x-untranslated": true
+  },
+  "hr_err_over_weekly_hours": "This takes the person over their weekly hours limit.",
+  "@hr_err_over_weekly_hours": {
+    "x-untranslated": true
+  },
+  "hr_err_tip_unallocated": "Nobody has worked hours this week, so the pool can’t be split yet. Check Attendance first.",
+  "@hr_err_tip_unallocated": {
+    "x-untranslated": true
+  },
+  "hr_err_tip_locked": "This week is already locked and can’t be changed.",
+  "@hr_err_tip_locked": {
+    "x-untranslated": true
+  },
+  "hr_err_payroll_blocked": "Payroll can’t be exported while clock-outs are missing. Fix them in Attendance first.",
+  "@hr_err_payroll_blocked": {
+    "x-untranslated": true
+  },
+  "hr_err_staff_exists": "This user already has a staff profile at this outlet.",
+  "@hr_err_staff_exists": {
+    "x-untranslated": true
+  },
+  "hr_err_reason_required": "Enter a reason",
+  "@hr_err_reason_required": {
+    "x-untranslated": true
+  },
+  "hr_err_insufficient_balance": "There isn’t enough leave balance for this.",
+  "@hr_err_insufficient_balance": {
+    "x-untranslated": true
+  },
+  "hr_err_leave_overlap": "This overlaps other leave for the same person.",
+  "@hr_err_leave_overlap": {
+    "x-untranslated": true
+  },
+  "hr_err_config_invalid": "These HR settings aren’t valid. Check the fields and try again.",
+  "@hr_err_config_invalid": {
+    "x-untranslated": true
+  },
+  "hr_err_date_invalid": "Enter a date as YYYY-MM-DD",
+  "@hr_err_date_invalid": {
+    "x-untranslated": true
+  },
+  "hr_err_range_order": "The start date is after the end date",
+  "@hr_err_range_order": {
+    "x-untranslated": true
+  },
+  "hr_err_number": "Enter a valid number",
+  "@hr_err_number": {
+    "x-untranslated": true
+  },
+  "hr_err_required": "This is required",
+  "@hr_err_required": {
+    "x-untranslated": true
+  },
+  "hr_roster_week": "Week of {range}",
+  "@hr_roster_week": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_week_prev": "Previous week",
+  "@hr_week_prev": {
+    "x-untranslated": true
+  },
+  "hr_week_next": "Next week",
+  "@hr_week_next": {
+    "x-untranslated": true
+  },
+  "hr_week_this": "This week",
+  "@hr_week_this": {
+    "x-untranslated": true
+  },
+  "hr_roster_draft": "Draft changes",
+  "@hr_roster_draft": {
+    "x-untranslated": true
+  },
+  "hr_roster_published": "Published",
+  "@hr_roster_published": {
+    "x-untranslated": true
+  },
+  "hr_roster_empty_badge": "No shifts yet",
+  "@hr_roster_empty_badge": {
+    "x-untranslated": true
+  },
+  "hr_roster_labour": "Labour cost {percent}% of sales",
+  "@hr_roster_labour": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_roster_labour_none": "Labour cost: no sales forecast yet",
+  "@hr_roster_labour_none": {
+    "x-untranslated": true
+  },
+  "hr_roster_uncosted": "{count, plural, =1{1 staff member without an hourly cost is left out.} other{{count} staff without an hourly cost are left out.}}",
+  "@hr_roster_uncosted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_roster_no_staff": "No staff profiles yet",
+  "@hr_roster_no_staff": {
+    "x-untranslated": true
+  },
+  "hr_roster_no_staff_hint": "Add staff profiles under Shift templates, then build the week here.",
+  "@hr_roster_no_staff_hint": {
+    "x-untranslated": true
+  },
+  "hr_roster_hours_short": "{hours} h",
+  "@hr_roster_hours_short": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_shift_add_title": "Add shift",
+  "@hr_shift_add_title": {
+    "x-untranslated": true
+  },
+  "hr_shift_edit_title": "Edit shift",
+  "@hr_shift_edit_title": {
+    "x-untranslated": true
+  },
+  "hr_shift_staff": "Staff",
+  "@hr_shift_staff": {
+    "x-untranslated": true
+  },
+  "hr_shift_date": "Date",
+  "@hr_shift_date": {
+    "x-untranslated": true
+  },
+  "hr_shift_template": "Shift",
+  "@hr_shift_template": {
+    "x-untranslated": true
+  },
+  "hr_shift_custom": "Custom times",
+  "@hr_shift_custom": {
+    "x-untranslated": true
+  },
+  "hr_shift_station": "Station",
+  "@hr_shift_station": {
+    "x-untranslated": true
+  },
+  "hr_shift_no_station": "No station",
+  "@hr_shift_no_station": {
+    "x-untranslated": true
+  },
+  "hr_shift_start": "Start",
+  "@hr_shift_start": {
+    "x-untranslated": true
+  },
+  "hr_shift_end": "End",
+  "@hr_shift_end": {
+    "x-untranslated": true
+  },
+  "hr_shift_break": "Break",
+  "@hr_shift_break": {
+    "x-untranslated": true
+  },
+  "hr_shift_break_minutes": "{minutes} min",
+  "@hr_shift_break_minutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_shift_overtime": "Overtime after",
+  "@hr_shift_overtime": {
+    "x-untranslated": true
+  },
+  "hr_shift_overtime_hours": "{hours} hours",
+  "@hr_shift_overtime_hours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_shift_overtime_hint": "Set in HR settings",
+  "@hr_shift_overtime_hint": {
+    "x-untranslated": true
+  },
+  "hr_shift_note": "Note for staff",
+  "@hr_shift_note": {
+    "x-untranslated": true
+  },
+  "hr_shift_note_hint": "e.g. Match night, extra cover",
+  "@hr_shift_note_hint": {
+    "x-untranslated": true
+  },
+  "hr_shift_delete": "Delete shift",
+  "@hr_shift_delete": {
+    "x-untranslated": true
+  },
+  "hr_shift_delete_title": "Delete this shift?",
+  "@hr_shift_delete_title": {
+    "x-untranslated": true
+  },
+  "hr_shift_delete_message": "Delete the shift of {name} on {date}?",
+  "@hr_shift_delete_message": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_shift_delete_confirm": "Delete",
+  "@hr_shift_delete_confirm": {
+    "x-untranslated": true
+  },
+  "hr_shift_deleted": "Shift deleted",
+  "@hr_shift_deleted": {
+    "x-untranslated": true
+  },
+  "hr_shift_saved": "Shift saved",
+  "@hr_shift_saved": {
+    "x-untranslated": true
+  },
+  "hr_shift_save_anyway": "Save anyway",
+  "@hr_shift_save_anyway": {
+    "x-untranslated": true
+  },
+  "hr_shift_err_staff": "Pick a staff member",
+  "@hr_shift_err_staff": {
+    "x-untranslated": true
+  },
+  "hr_shift_err_time": "Enter a time as HH:mm",
+  "@hr_shift_err_time": {
+    "x-untranslated": true
+  },
+  "hr_shift_footer": "Staff get the published roster on WhatsApp and in the app.",
+  "@hr_shift_footer": {
+    "x-untranslated": true
+  },
+  "hr_copy_title": "Copy last week",
+  "@hr_copy_title": {
+    "x-untranslated": true
+  },
+  "hr_copy_created": "{count, plural, =0{No shifts were copied.} =1{1 shift copied as a draft.} other{{count} shifts copied as drafts.}}",
+  "@hr_copy_created": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_copy_skipped": "{count, plural, =1{1 shift was skipped:} other{{count} shifts were skipped:}}",
+  "@hr_copy_skipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_copy_skip_on_leave": "on approved leave",
+  "@hr_copy_skip_on_leave": {
+    "x-untranslated": true
+  },
+  "hr_copy_skip_inactive": "no longer active",
+  "@hr_copy_skip_inactive": {
+    "x-untranslated": true
+  },
+  "hr_publish_title": "Publish the week of {week}?",
+  "@hr_publish_title": {
+    "placeholders": {
+      "week": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_publish_confirm": "Publish",
+  "@hr_publish_confirm": {
+    "x-untranslated": true
+  },
+  "hr_publish_notified": "{count, plural, =1{1 person gets their week on WhatsApp and in the app: {names}.} other{{count} people get their week on WhatsApp and in the app: {names}.}}",
+  "@hr_publish_notified": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_publish_nobody": "Nobody gets a WhatsApp message. Staff see the roster in the app.",
+  "@hr_publish_nobody": {
+    "x-untranslated": true
+  },
+  "hr_publish_app_only": "{count, plural, =1{1 person has no WhatsApp consent or number and sees the roster in the app only.} other{{count} people have no WhatsApp consent or number and see the roster in the app only.}}",
+  "@hr_publish_app_only": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_publish_done": "Published {published} shifts · {notified} notified",
+  "@hr_publish_done": {
+    "placeholders": {
+      "published": {
+        "type": "int"
+      },
+      "notified": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_att_today_title": "Today’s attendance",
+  "@hr_att_today_title": {
+    "x-untranslated": true
+  },
+  "hr_att_today_hint": "Clock-in by PIN on the POS",
+  "@hr_att_today_hint": {
+    "x-untranslated": true
+  },
+  "hr_att_today_empty": "Nobody is rostered today.",
+  "@hr_att_today_empty": {
+    "x-untranslated": true
+  },
+  "hr_att_col_scheduled": "Scheduled",
+  "@hr_att_col_scheduled": {
+    "x-untranslated": true
+  },
+  "hr_att_col_in": "Clocked in",
+  "@hr_att_col_in": {
+    "x-untranslated": true
+  },
+  "hr_att_col_out": "Clocked out",
+  "@hr_att_col_out": {
+    "x-untranslated": true
+  },
+  "hr_att_col_break": "Break",
+  "@hr_att_col_break": {
+    "x-untranslated": true
+  },
+  "hr_att_col_status": "Status",
+  "@hr_att_col_status": {
+    "x-untranslated": true
+  },
+  "hr_att_col_date": "Date",
+  "@hr_att_col_date": {
+    "x-untranslated": true
+  },
+  "hr_att_col_worked": "Worked",
+  "@hr_att_col_worked": {
+    "x-untranslated": true
+  },
+  "hr_att_col_overtime": "Overtime",
+  "@hr_att_col_overtime": {
+    "x-untranslated": true
+  },
+  "hr_att_col_flags": "Flags",
+  "@hr_att_col_flags": {
+    "x-untranslated": true
+  },
+  "hr_staff_col_name": "Name",
+  "@hr_staff_col_name": {
+    "x-untranslated": true
+  },
+  "hr_att_scheduled": "Scheduled",
+  "@hr_att_scheduled": {
+    "x-untranslated": true
+  },
+  "hr_att_on_shift": "On shift",
+  "@hr_att_on_shift": {
+    "x-untranslated": true
+  },
+  "hr_att_on_break": "On break",
+  "@hr_att_on_break": {
+    "x-untranslated": true
+  },
+  "hr_att_late": "Late {minutes} min",
+  "@hr_att_late": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_att_absent": "Absent",
+  "@hr_att_absent": {
+    "x-untranslated": true
+  },
+  "hr_att_done": "Done",
+  "@hr_att_done": {
+    "x-untranslated": true
+  },
+  "hr_att_missing_out": "Missing clock-out",
+  "@hr_att_missing_out": {
+    "x-untranslated": true
+  },
+  "hr_att_on_leave": "On leave",
+  "@hr_att_on_leave": {
+    "x-untranslated": true
+  },
+  "hr_att_mark_leave": "Mark leave",
+  "@hr_att_mark_leave": {
+    "x-untranslated": true
+  },
+  "hr_att_find_cover": "Find cover",
+  "@hr_att_find_cover": {
+    "x-untranslated": true
+  },
+  "hr_att_range_title": "Attendance by date",
+  "@hr_att_range_title": {
+    "x-untranslated": true
+  },
+  "hr_att_range_empty": "No attendance in this range.",
+  "@hr_att_range_empty": {
+    "x-untranslated": true
+  },
+  "hr_att_staff_filter": "Staff",
+  "@hr_att_staff_filter": {
+    "x-untranslated": true
+  },
+  "hr_att_everyone": "Everyone",
+  "@hr_att_everyone": {
+    "x-untranslated": true
+  },
+  "hr_flag_missing_out": "Missing clock-out",
+  "@hr_flag_missing_out": {
+    "x-untranslated": true
+  },
+  "hr_flag_late": "Late",
+  "@hr_flag_late": {
+    "x-untranslated": true
+  },
+  "hr_flag_absent": "Absent",
+  "@hr_flag_absent": {
+    "x-untranslated": true
+  },
+  "hr_flag_edited": "Edited",
+  "@hr_flag_edited": {
+    "x-untranslated": true
+  },
+  "hr_events_title": "{name} · {date}",
+  "@hr_events_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_events_add": "Add event",
+  "@hr_events_add": {
+    "x-untranslated": true
+  },
+  "hr_events_empty": "No clock events this day.",
+  "@hr_events_empty": {
+    "x-untranslated": true
+  },
+  "hr_event_in": "Clock in",
+  "@hr_event_in": {
+    "x-untranslated": true
+  },
+  "hr_event_break_start": "Break start",
+  "@hr_event_break_start": {
+    "x-untranslated": true
+  },
+  "hr_event_break_end": "Break end",
+  "@hr_event_break_end": {
+    "x-untranslated": true
+  },
+  "hr_event_out": "Clock out",
+  "@hr_event_out": {
+    "x-untranslated": true
+  },
+  "hr_event_voided": "Replaced",
+  "@hr_event_voided": {
+    "x-untranslated": true
+  },
+  "hr_event_type": "Event",
+  "@hr_event_type": {
+    "x-untranslated": true
+  },
+  "hr_event_time": "Time",
+  "@hr_event_time": {
+    "x-untranslated": true
+  },
+  "hr_event_reason": "Reason",
+  "@hr_event_reason": {
+    "x-untranslated": true
+  },
+  "hr_event_add_title": "Add clock event",
+  "@hr_event_add_title": {
+    "x-untranslated": true
+  },
+  "hr_event_edit_title": "Edit clock event",
+  "@hr_event_edit_title": {
+    "x-untranslated": true
+  },
+  "hr_event_saved": "Saved. The change is kept in the audit trail.",
+  "@hr_event_saved": {
+    "x-untranslated": true
+  },
+  "hr_markleave_title": "Mark {name} on leave",
+  "@hr_markleave_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_markleave_confirm": "Mark on leave",
+  "@hr_markleave_confirm": {
+    "x-untranslated": true
+  },
+  "hr_markleave_done": "{name} marked on leave",
+  "@hr_markleave_done": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_cover_title": "Cover for {name}",
+  "@hr_cover_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_cover_none": "No one is free: same role, not rostered, not on leave and under the hours limit.",
+  "@hr_cover_none": {
+    "x-untranslated": true
+  },
+  "hr_cover_hours": "{hours} h this week",
+  "@hr_cover_hours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_cover_assign": "Assign",
+  "@hr_cover_assign": {
+    "x-untranslated": true
+  },
+  "hr_cover_assigned": "{name} now covers the {time} shift",
+  "@hr_cover_assigned": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_leave_title": "Leave requests",
+  "@hr_leave_title": {
+    "x-untranslated": true
+  },
+  "hr_leave_title_waiting": "Leave requests · {count} waiting",
+  "@hr_leave_title_waiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_leave_policy": "Leave policy",
+  "@hr_leave_policy": {
+    "x-untranslated": true
+  },
+  "hr_leave_filter_pending": "Waiting",
+  "@hr_leave_filter_pending": {
+    "x-untranslated": true
+  },
+  "hr_leave_filter_approved": "Approved",
+  "@hr_leave_filter_approved": {
+    "x-untranslated": true
+  },
+  "hr_leave_filter_declined": "Declined",
+  "@hr_leave_filter_declined": {
+    "x-untranslated": true
+  },
+  "hr_leave_filter_all": "All",
+  "@hr_leave_filter_all": {
+    "x-untranslated": true
+  },
+  "hr_leave_empty": "No leave requests here.",
+  "@hr_leave_empty": {
+    "x-untranslated": true
+  },
+  "hr_leave_col_type": "Type",
+  "@hr_leave_col_type": {
+    "x-untranslated": true
+  },
+  "hr_leave_col_dates": "Dates",
+  "@hr_leave_col_dates": {
+    "x-untranslated": true
+  },
+  "hr_leave_col_days": "Days",
+  "@hr_leave_col_days": {
+    "x-untranslated": true
+  },
+  "hr_leave_col_balance": "Balance after",
+  "@hr_leave_col_balance": {
+    "x-untranslated": true
+  },
+  "hr_leave_col_clash": "Clash",
+  "@hr_leave_col_clash": {
+    "x-untranslated": true
+  },
+  "hr_leave_clash_left": "{remaining} {role} left",
+  "@hr_leave_clash_left": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "role": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_leave_cover_found": "Cover found: {names}",
+  "@hr_leave_cover_found": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_leave_no_clash": "No clash",
+  "@hr_leave_no_clash": {
+    "x-untranslated": true
+  },
+  "hr_leave_approve": "Approve",
+  "@hr_leave_approve": {
+    "x-untranslated": true
+  },
+  "hr_leave_decline": "Decline",
+  "@hr_leave_decline": {
+    "x-untranslated": true
+  },
+  "hr_leave_approved": "Leave approved for {name}",
+  "@hr_leave_approved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_leave_declined": "Leave declined for {name}",
+  "@hr_leave_declined": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_leave_cancelled_shifts": "{count, plural, =1{1 shift was cancelled. Find cover for it?} other{{count} shifts were cancelled. Find cover for them?}}",
+  "@hr_leave_cancelled_shifts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_bal_title": "Leave balances",
+  "@hr_bal_title": {
+    "x-untranslated": true
+  },
+  "hr_bal_empty": "No leave balances yet.",
+  "@hr_bal_empty": {
+    "x-untranslated": true
+  },
+  "hr_bal_cell": "{available} of {total}",
+  "@hr_bal_cell": {
+    "placeholders": {
+      "available": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_bal_adjust": "Adjust",
+  "@hr_bal_adjust": {
+    "x-untranslated": true
+  },
+  "hr_bal_adjust_title": "Adjust balance · {name}",
+  "@hr_bal_adjust_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_bal_adjust_amount": "Manual adjustment (days)",
+  "@hr_bal_adjust_amount": {
+    "x-untranslated": true
+  },
+  "hr_bal_adjust_hint": "Use a minus to take days away. This replaces the earlier adjustment.",
+  "@hr_bal_adjust_hint": {
+    "x-untranslated": true
+  },
+  "hr_bal_saved": "Balance updated for {name}",
+  "@hr_bal_saved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_swap_title": "Shift swaps",
+  "@hr_swap_title": {
+    "x-untranslated": true
+  },
+  "hr_swap_empty": "No swaps waiting.",
+  "@hr_swap_empty": {
+    "x-untranslated": true
+  },
+  "hr_swap_line": "{from} offers {shift} to {to}",
+  "@hr_swap_line": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "shift": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_swap_accepted": "Accepted by the colleague, waiting for you",
+  "@hr_swap_accepted": {
+    "x-untranslated": true
+  },
+  "hr_swap_offered": "Offered, waiting for the colleague",
+  "@hr_swap_offered": {
+    "x-untranslated": true
+  },
+  "hr_swap_approved": "Swap approved. The roster is updated.",
+  "@hr_swap_approved": {
+    "x-untranslated": true
+  },
+  "hr_swap_declined": "Swap declined",
+  "@hr_swap_declined": {
+    "x-untranslated": true
+  },
+  "hr_tpl_title": "Shift templates",
+  "@hr_tpl_title": {
+    "x-untranslated": true
+  },
+  "hr_tpl_add": "Add template",
+  "@hr_tpl_add": {
+    "x-untranslated": true
+  },
+  "hr_tpl_edit": "Edit template",
+  "@hr_tpl_edit": {
+    "x-untranslated": true
+  },
+  "hr_tpl_empty": "No shift templates yet.",
+  "@hr_tpl_empty": {
+    "x-untranslated": true
+  },
+  "hr_tpl_col_name": "Name",
+  "@hr_tpl_col_name": {
+    "x-untranslated": true
+  },
+  "hr_tpl_col_times": "Times",
+  "@hr_tpl_col_times": {
+    "x-untranslated": true
+  },
+  "hr_tpl_col_break": "Break (min)",
+  "@hr_tpl_col_break": {
+    "x-untranslated": true
+  },
+  "hr_tpl_col_colour": "Colour",
+  "@hr_tpl_col_colour": {
+    "x-untranslated": true
+  },
+  "hr_tpl_next_day": "(next day)",
+  "@hr_tpl_next_day": {
+    "x-untranslated": true
+  },
+  "hr_tpl_overnight_hint": "The shift ends the next day and belongs to its start date.",
+  "@hr_tpl_overnight_hint": {
+    "x-untranslated": true
+  },
+  "hr_tpl_saved": "Template saved",
+  "@hr_tpl_saved": {
+    "x-untranslated": true
+  },
+  "hr_station_title": "Stations",
+  "@hr_station_title": {
+    "x-untranslated": true
+  },
+  "hr_station_empty": "No stations yet.",
+  "@hr_station_empty": {
+    "x-untranslated": true
+  },
+  "hr_station_new": "New station",
+  "@hr_station_new": {
+    "x-untranslated": true
+  },
+  "hr_station_add": "Add station",
+  "@hr_station_add": {
+    "x-untranslated": true
+  },
+  "hr_staff_title": "Staff profiles",
+  "@hr_staff_title": {
+    "x-untranslated": true
+  },
+  "hr_staff_add": "Add staff profile",
+  "@hr_staff_add": {
+    "x-untranslated": true
+  },
+  "hr_staff_edit": "Edit staff profile",
+  "@hr_staff_edit": {
+    "x-untranslated": true
+  },
+  "hr_staff_empty": "No staff profiles yet.",
+  "@hr_staff_empty": {
+    "x-untranslated": true
+  },
+  "hr_staff_user": "User",
+  "@hr_staff_user": {
+    "x-untranslated": true
+  },
+  "hr_staff_col_role": "Role",
+  "@hr_staff_col_role": {
+    "x-untranslated": true
+  },
+  "hr_staff_col_station": "Default station",
+  "@hr_staff_col_station": {
+    "x-untranslated": true
+  },
+  "hr_staff_col_cost": "Hourly cost (₹)",
+  "@hr_staff_col_cost": {
+    "x-untranslated": true
+  },
+  "hr_staff_cost_hint": "Only for the labour cost estimate, not salary.",
+  "@hr_staff_cost_hint": {
+    "x-untranslated": true
+  },
+  "hr_staff_col_max": "Max hours a week",
+  "@hr_staff_col_max": {
+    "x-untranslated": true
+  },
+  "hr_staff_col_whatsapp": "WhatsApp",
+  "@hr_staff_col_whatsapp": {
+    "x-untranslated": true
+  },
+  "hr_staff_designation": "Designation",
+  "@hr_staff_designation": {
+    "x-untranslated": true
+  },
+  "hr_staff_joined": "Joined on",
+  "@hr_staff_joined": {
+    "x-untranslated": true
+  },
+  "hr_staff_whatsapp": "WhatsApp consent",
+  "@hr_staff_whatsapp": {
+    "x-untranslated": true
+  },
+  "hr_staff_whatsapp_hint": "Send this person their published roster on WhatsApp.",
+  "@hr_staff_whatsapp_hint": {
+    "x-untranslated": true
+  },
+  "hr_staff_consent_yes": "Consent given",
+  "@hr_staff_consent_yes": {
+    "x-untranslated": true
+  },
+  "hr_staff_consent_no": "No consent",
+  "@hr_staff_consent_no": {
+    "x-untranslated": true
+  },
+  "hr_staff_saved": "Staff profile saved",
+  "@hr_staff_saved": {
+    "x-untranslated": true
+  },
+  "hr_tips_week": "Week of {week}",
+  "@hr_tips_week": {
+    "placeholders": {
+      "week": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_tips_title": "Tips & service charge · {week}",
+  "@hr_tips_title": {
+    "placeholders": {
+      "week": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_tips_status_draft": "Not paid out yet",
+  "@hr_tips_status_draft": {
+    "x-untranslated": true
+  },
+  "hr_tips_status_locked": "Locked and added to payroll",
+  "@hr_tips_status_locked": {
+    "x-untranslated": true
+  },
+  "hr_tips_pool": "Pool this week",
+  "@hr_tips_pool": {
+    "x-untranslated": true
+  },
+  "hr_tips_tips": "Tips",
+  "@hr_tips_tips": {
+    "x-untranslated": true
+  },
+  "hr_tips_service": "Service charge",
+  "@hr_tips_service": {
+    "x-untranslated": true
+  },
+  "hr_tips_house": "House keeps",
+  "@hr_tips_house": {
+    "x-untranslated": true
+  },
+  "hr_tips_split_by": "Split by",
+  "@hr_tips_split_by": {
+    "x-untranslated": true
+  },
+  "hr_tips_method_points": "Hours worked × role points",
+  "@hr_tips_method_points": {
+    "x-untranslated": true
+  },
+  "hr_tips_method_equal": "Equal shares",
+  "@hr_tips_method_equal": {
+    "x-untranslated": true
+  },
+  "hr_tips_method_hours": "Hours only",
+  "@hr_tips_method_hours": {
+    "x-untranslated": true
+  },
+  "hr_tips_empty": "No worked hours this week yet.",
+  "@hr_tips_empty": {
+    "x-untranslated": true
+  },
+  "hr_tips_col_points": "Role points",
+  "@hr_tips_col_points": {
+    "x-untranslated": true
+  },
+  "hr_tips_col_share": "Share",
+  "@hr_tips_col_share": {
+    "x-untranslated": true
+  },
+  "hr_tips_col_amount": "Amount",
+  "@hr_tips_col_amount": {
+    "x-untranslated": true
+  },
+  "hr_tips_col_adjust": "Adjustment",
+  "@hr_tips_col_adjust": {
+    "x-untranslated": true
+  },
+  "hr_tips_adjust": "Adjust",
+  "@hr_tips_adjust": {
+    "x-untranslated": true
+  },
+  "hr_tips_adjust_title": "Adjust · {name}",
+  "@hr_tips_adjust_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_tips_adjust_amount": "Adjustment (₹)",
+  "@hr_tips_adjust_amount": {
+    "x-untranslated": true
+  },
+  "hr_tips_adjust_hint": "Use a minus to take money away. A reason is kept with the line.",
+  "@hr_tips_adjust_hint": {
+    "x-untranslated": true
+  },
+  "hr_tips_adjusted": "Adjustment saved for {name}",
+  "@hr_tips_adjusted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_tips_lock": "Lock & add to payroll",
+  "@hr_tips_lock": {
+    "x-untranslated": true
+  },
+  "hr_tips_lock_title": "Lock {week} and add to payroll?",
+  "@hr_tips_lock_title": {
+    "placeholders": {
+      "week": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_tips_lock_message": "This adds payout lines for {amount} to payroll and posts the journal. The week can’t be changed after that.",
+  "@hr_tips_lock_message": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_tips_locked_toast": "Locked and added to payroll",
+  "@hr_tips_locked_toast": {
+    "x-untranslated": true
+  },
+  "hr_tips_locked_note": "This week is locked. Its payout lines went to payroll.",
+  "@hr_tips_locked_note": {
+    "x-untranslated": true
+  },
+  "hr_pay_title": "Payroll export · {period}",
+  "@hr_pay_title": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_pay_format": "Format",
+  "@hr_pay_format": {
+    "x-untranslated": true
+  },
+  "hr_pay_format_xlsx": "Excel (generic)",
+  "@hr_pay_format_xlsx": {
+    "x-untranslated": true
+  },
+  "hr_pay_format_tally": "Tally payroll",
+  "@hr_pay_format_tally": {
+    "x-untranslated": true
+  },
+  "hr_pay_format_zoho": "Zoho Payroll",
+  "@hr_pay_format_zoho": {
+    "x-untranslated": true
+  },
+  "hr_pay_outlets": "Outlet",
+  "@hr_pay_outlets": {
+    "x-untranslated": true
+  },
+  "hr_pay_staff": "Staff",
+  "@hr_pay_staff": {
+    "x-untranslated": true
+  },
+  "hr_pay_hours": "Hours · overtime",
+  "@hr_pay_hours": {
+    "x-untranslated": true
+  },
+  "hr_pay_tips": "Tips & service to pay",
+  "@hr_pay_tips": {
+    "x-untranslated": true
+  },
+  "hr_pay_blocked": "{count, plural, =1{1 staff member has a missing clock-out ({names}). Fix it in Attendance before exporting.} other{{count} staff have missing clock-outs ({names}). Fix them in Attendance before exporting.}}",
+  "@hr_pay_blocked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_pay_fix": "Fix attendance",
+  "@hr_pay_fix": {
+    "x-untranslated": true
+  },
+  "hr_pay_export": "Export",
+  "@hr_pay_export": {
+    "x-untranslated": true
+  },
+  "hr_pay_saved": "Exported {filename}",
+  "@hr_pay_saved": {
+    "placeholders": {
+      "filename": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "hr_pay_boundary": "Bank account and salary details stay in your payroll software. This app sends hours, overtime and tips only.",
+  "@hr_pay_boundary": {
+    "x-untranslated": true
+  },
+  "hr_set_title": "HR settings",
+  "@hr_set_title": {
+    "x-untranslated": true
+  },
+  "hr_set_breadcrumb": "Settings",
+  "@hr_set_breadcrumb": {
+    "x-untranslated": true
+  },
+  "hr_set_no_access": "You can’t see HR settings on this device.",
+  "@hr_set_no_access": {
+    "x-untranslated": true
+  },
+  "hr_set_view_only": "You can view these settings but not change them.",
+  "@hr_set_view_only": {
+    "x-untranslated": true
+  },
+  "hr_set_saved": "HR settings saved",
+  "@hr_set_saved": {
+    "x-untranslated": true
+  },
+  "hr_set_err_fix": "Fix the highlighted fields first.",
+  "@hr_set_err_fix": {
+    "x-untranslated": true
+  },
+  "hr_set_roles_title": "Roles",
+  "@hr_set_roles_title": {
+    "x-untranslated": true
+  },
+  "hr_set_roles_hint": "Points weigh the tips split. The minimum is how many people of that role must work each day before leave raises a clash.",
+  "@hr_set_roles_hint": {
+    "x-untranslated": true
+  },
+  "hr_set_role_name": "Role",
+  "@hr_set_role_name": {
+    "x-untranslated": true
+  },
+  "hr_set_role_points": "Role points",
+  "@hr_set_role_points": {
+    "x-untranslated": true
+  },
+  "hr_set_role_min": "Minimum per day",
+  "@hr_set_role_min": {
+    "x-untranslated": true
+  },
+  "hr_set_role_add": "Add role",
+  "@hr_set_role_add": {
+    "x-untranslated": true
+  },
+  "hr_set_leave_title": "Leave types",
+  "@hr_set_leave_title": {
+    "x-untranslated": true
+  },
+  "hr_set_leave_name": "Leave type",
+  "@hr_set_leave_name": {
+    "x-untranslated": true
+  },
+  "hr_set_leave_days": "Days a year",
+  "@hr_set_leave_days": {
+    "x-untranslated": true
+  },
+  "hr_set_leave_paid": "Paid",
+  "@hr_set_leave_paid": {
+    "x-untranslated": true
+  },
+  "hr_set_leave_add": "Add leave type",
+  "@hr_set_leave_add": {
+    "x-untranslated": true
+  },
+  "hr_set_year_start": "Leave year starts in",
+  "@hr_set_year_start": {
+    "x-untranslated": true
+  },
+  "hr_set_att_title": "Attendance and overtime",
+  "@hr_set_att_title": {
+    "x-untranslated": true
+  },
+  "hr_set_late": "Late after (min)",
+  "@hr_set_late": {
+    "x-untranslated": true
+  },
+  "hr_set_late_hint": "A clock-in after this is shown as late.",
+  "@hr_set_late_hint": {
+    "x-untranslated": true
+  },
+  "hr_set_absent": "Absent after (min)",
+  "@hr_set_absent": {
+    "x-untranslated": true
+  },
+  "hr_set_absent_hint": "No clock-in by then raises an absent alert.",
+  "@hr_set_absent_hint": {
+    "x-untranslated": true
+  },
+  "hr_set_daily_ot": "Daily overtime after (hours)",
+  "@hr_set_daily_ot": {
+    "x-untranslated": true
+  },
+  "hr_set_daily_ot_hint": "Worked time beyond this in a day is overtime.",
+  "@hr_set_daily_ot_hint": {
+    "x-untranslated": true
+  },
+  "hr_set_weekly_ot": "Weekly overtime after (hours)",
+  "@hr_set_weekly_ot": {
+    "x-untranslated": true
+  },
+  "hr_set_weekly_ot_hint": "Counted as the greater of daily and weekly, never both.",
+  "@hr_set_weekly_ot_hint": {
+    "x-untranslated": true
+  },
+  "hr_set_tips_title": "Tips and service charge",
+  "@hr_set_tips_title": {
+    "x-untranslated": true
+  },
+  "hr_set_house": "House keeps (% of service charge)",
+  "@hr_set_house": {
+    "x-untranslated": true
+  },
+  "hr_set_house_hint": "The rest of the service charge joins the tips pool.",
+  "@hr_set_house_hint": {
+    "x-untranslated": true
+  },
+  "hr_set_cash_tips": "Include cash tips",
+  "@hr_set_cash_tips": {
+    "x-untranslated": true
+  },
+  "hr_set_cash_tips_hint": "Cash tips recorded on payments join the pool.",
+  "@hr_set_cash_tips_hint": {
+    "x-untranslated": true
+  },
+  "hr_set_publish_title": "Publishing",
+  "@hr_set_publish_title": {
+    "x-untranslated": true
+  },
+  "hr_set_whatsapp": "Send the roster on WhatsApp",
+  "@hr_set_whatsapp": {
+    "x-untranslated": true
+  },
+  "hr_set_whatsapp_hint": "Only people with WhatsApp consent and a number get a message.",
+  "@hr_set_whatsapp_hint": {
+    "x-untranslated": true
   }
 }
