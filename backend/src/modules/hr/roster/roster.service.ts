@@ -258,10 +258,11 @@ export class RosterService {
     if (shift.status === 'CANCELLED') return this.views.view(shift, auth.outletId);
     const tz = await this.views.timezone(auth.outletId);
     const holder = (await this.staff.profilesByIds([shift.staffId]))[0];
+    const wasPublished = shift.status === 'PUBLISHED';
     const row = await this.support.transaction(async (tx) => {
       const updated = await this.repo.updateShift(tx, shift.id, { status: 'CANCELLED' });
       await this.swaps.cancelOpenForShifts(tx, [shift.id]);
-      if (shift.status === 'PUBLISHED' && holder) await this.notifyCancelled(tx, shift, holder.userId, auth, tz, 'cancelled');
+      if (wasPublished && holder) await this.notifyCancelled(tx, shift, holder.userId, auth, tz, 'cancelled');
       return updated;
     });
     return this.views.view(row, auth.outletId);

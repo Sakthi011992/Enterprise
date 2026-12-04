@@ -169,3 +169,24 @@ describe('QueueSenderService', () => {
     expect(s.repo.releaseStuck).toHaveBeenCalledWith(new Date(now.getTime() - STUCK_AFTER_MS));
   });
 });
+
+// Phase 8 H-B
+describe('QueueSenderService staff roster rows', () => {
+  const staffRow = (over: any = {}) => row({ entryId: null, reservationId: null, kind: 'STAFF_ROSTER', body: 'Your week\nFri 20 Nov 19:00-02:00', ...over });
+
+  it('sends the stored body as a session text with no entry or booking to rebuild variables from', async () => {
+    const s = setup([staffRow()]);
+    expect(await s.svc.runOnce(now)).toBe(1);
+    expect(s.repo.findEntry).not.toHaveBeenCalled();
+    expect(s.wa.send).toHaveBeenCalledWith('+919876543210', 'Your week\nFri 20 Nov 19:00-02:00', { kind: 'STAFF_ROSTER', locale: 'en', vars: {} });
+    expect(s.repo.markSent).toHaveBeenCalledWith('m1', 'wamid.1');
+  });
+
+  it('gives up quietly after the final failure: no SMS copy for a row without an entry or booking', async () => {
+    const s = setup([staffRow({ attempts: 2 })], { smsFallback: true });
+    s.wa.send.mockRejectedValue(new Error('boom'));
+    await s.svc.runOnce(now);
+    expect(s.repo.markFailed).toHaveBeenCalled();
+    expect(s.repo.createMessage).not.toHaveBeenCalled();
+  });
+});

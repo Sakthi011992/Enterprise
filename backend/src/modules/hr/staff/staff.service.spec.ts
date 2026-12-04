@@ -13,7 +13,7 @@ describe('StaffService', () => {
     const s = build();
     const edit = (await s.staff.list(auth)).data;
     expect(edit).toHaveLength(7);
-    expect(edit[0]).toMatchObject({ name: 'Meera', roleKey: 'bartender', hourlyCost: 260, phone: '+91*******01' });
+    expect(edit[0]).toMatchObject({ name: 'Meera', roleKey: 'bartender', hourlyCost: 260, phone: '+91********01' });
     const view = (await s.staff.list(viewOnly)).data;
     expect('hourlyCost' in view[0]).toBe(false);
     expect(edit.find((x) => x.name === 'Lena')!.hourlyCost).toBeNull();

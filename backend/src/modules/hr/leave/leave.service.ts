@@ -162,6 +162,7 @@ export class LeaveService {
     const year = dto.year ?? leaveYearOf(businessDateFor(new Date(), tz, '05:00'), cfg.leaveYearStartMonth);
     const before = await this.repo.findBalance(staffId, type.key, year);
     const after = new Prisma.Decimal(dto.adjusted);
+    const beforeAdjusted = num(before?.adjusted ?? 0);
     await this.support.transaction(async (tx) => {
       await this.repo.upsertBalance(tx, {
         tenantId: auth.tenantId,
@@ -177,7 +178,7 @@ export class LeaveService {
         action: 'hr.leave.adjust',
         entity: 'LeaveBalance',
         entityId: staffId,
-        metadata: { staffId, typeKey: type.key, year, before: num(before?.adjusted ?? 0), after: num(after), reason },
+        metadata: { staffId, typeKey: type.key, year, before: beforeAdjusted, after: num(after), reason },
       });
     });
     return (await this.balanceLines([staffId], year, cfg))(staffId, type.key);
