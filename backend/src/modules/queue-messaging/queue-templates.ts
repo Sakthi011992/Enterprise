@@ -23,6 +23,8 @@ const EN: Record<QueueMessageKind, string> = {
   RES_CANCELLED: 'Your booking at {outlet} for {date}, {time} is cancelled. We hope to see you another time.',
   RES_NO_SHOW: "We held your table at {outlet} for {time} but couldn't reach you, so the booking was released.",
   RES_CONFIRM_ACK: 'Thanks {name}, your booking at {outlet} for {date}, {time} is confirmed.',
+  // Phase 8 (H-B refines): the staff member's published week. Variables: {name} {outlet} {week} {shifts}.
+  STAFF_ROSTER: 'Hi {name}, your shifts at {outlet} for the week of {week}: {shifts}',
 };
 
 export const QUEUE_TEMPLATES: Record<TemplateLocale, Record<QueueMessageKind, string>> = {
