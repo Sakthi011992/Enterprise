@@ -16,19 +16,15 @@ import '../me/my_hr_rules.dart';
 /// result toast ("On time" or "Late 14 min", worked time on clock out) on the
 /// screen it was opened from. Returns the result, or null when closed.
 Future<ClockResult?> showClockDialog(BuildContext context) async {
-  final messenger = ScaffoldMessenger.maybeOf(context);
   final l = context.hrMeL10n;
   final result = await showDialog<ClockResult>(
     context: context,
     builder: (_) => const ClockDialog(),
   );
-  if (result != null && messenger != null) {
-    // The dialog is gone; the messenger outlives it.
-    messenger.showSnackBar(SnackBar(
-      key: const ValueKey('hr-clock-toast'),
-      behavior: SnackBarBehavior.floating,
-      content: Text(hrMeClockToast(l, result)),
-    ));
+  if (result != null && context.mounted) {
+    // The newest clock action wins; two taps in a row don't queue toasts.
+    ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
+    showAppToast(context, hrMeClockToast(l, result));
   }
   return result;
 }

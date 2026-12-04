@@ -137,10 +137,27 @@ class _RequestLeaveSheetState extends ConsumerState<RequestLeaveSheet> {
     final to = _to.text.trim().isEmpty ? from : parseStrictDate(_to.text);
     final days = (from != null && to != null && !to.isBefore(from)) ? leaveDaysOf(from, to, halfDay: _half) : null;
 
-    LeaveProblem? at(Set<LeaveProblem> these) => (_tried && p != null && these.contains(p)) ? p : null;
-    final typeError = _problemText(l, at({LeaveProblem.typeMissing}));
-    final fromError = _problemText(l, at({LeaveProblem.fromMissing, LeaveProblem.invalidDate}));
-    final toError = _problemText(l, at({LeaveProblem.rangeInvalid, LeaveProblem.halfDayRange}));
+    // Each field reports its own problem once the user has tried to send.
+    String? typeError;
+    String? fromError;
+    String? toError;
+    if (_tried) {
+      if (_type == null) typeError = l.hr_me_leave_err_type;
+      if (_from.text.trim().isEmpty) {
+        fromError = l.hr_me_leave_err_from;
+      } else if (from == null) {
+        fromError = l.hr_me_leave_err_date;
+      }
+      if (_to.text.trim().isNotEmpty && to == null) {
+        toError = l.hr_me_leave_err_date;
+      } else if (from != null && to != null) {
+        if (to.isBefore(from)) {
+          toError = l.hr_me_leave_err_range;
+        } else if (_half && to != from) {
+          toError = l.hr_me_leave_err_half;
+        }
+      }
+    }
     // The balance problem shows as soon as it can be worked out.
     final balanceError = p == LeaveProblem.insufficient ? _problemText(l, p) : null;
 

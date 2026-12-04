@@ -58,7 +58,7 @@ void main() {
       final repo = demoMyHr()..failNext = const ApiError(status: 500, message: 'Boom');
       await pumpScreen(tester, repo);
       expect(find.byKey(const ValueKey('hr-me-error')), findsOneWidget);
-      await tester.tap(find.text('Retry'));
+      await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('hr-me-greeting')), findsOneWidget);
     });
