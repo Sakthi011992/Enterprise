@@ -686,6 +686,8 @@ class _StaffDialogState extends ConsumerState<_StaffDialog> {
             items: [
               AppSelectItem<String>('', l.hr_shift_no_station),
               for (final s in stations) AppSelectItem<String>(s.id, s.name),
+              if (_station.isNotEmpty && !stations.any((s) => s.id == _station))
+                AppSelectItem<String>(_station, _station),
             ],
             onChanged: (v) => setState(() => _station = v ?? ''),
           ),

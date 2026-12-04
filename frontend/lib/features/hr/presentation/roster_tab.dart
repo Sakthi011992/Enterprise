@@ -106,7 +106,7 @@ class _RosterTabState extends ConsumerState<RosterTab> {
 
     return LayoutBuilder(builder: (context, c) {
       final inline = _inline;
-      final showDrawer = inline != null && _wide;
+      final wide = _wide;
       final body = roster.when(
         loading: () => const HrLoading(),
         error: (e, _) => ErrorState(
@@ -125,7 +125,7 @@ class _RosterTabState extends ConsumerState<RosterTab> {
         children: [
           _WeekBar(week: week, roster: roster.valueOrNull, templates: templates),
           SizedBox(height: t.spacing.md),
-          if (showDrawer)
+          if (inline != null && wide)
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
