@@ -84,4 +84,35 @@ export class QueueMessagingService {
       locale: cfg.defaultLocale,
     });
   }
+
+  // Phase 8 H-B ---------------------------------------------------------------------------------------------
+  /**
+   * Staff roster message (PLAN 2.4): a QUEUED outbox row with kind STAFF_ROSTER and neither entryId nor
+   * reservationId. The caller has already checked the staff member's consent and phone. Pass either the rendered
+   * `body`, or `vars` ({name} {outlet} {week} {shifts}) to render the STAFF_ROSTER template. When `outletId` is
+   * given, nothing is written if WhatsApp is disabled for that outlet. The sender delivers the stored body as a
+   * session text (STAFF_ROSTER is not a template kind), so there is nothing to rebuild at send time.
+   */
+  async enqueueStaff(
+    tx: Prisma.TransactionClient,
+    input: { tenantId: string; toE164: string; body?: string; vars?: Record<string, string>; outletId?: string },
+  ): Promise<boolean> {
+    if (!input.toE164) return false;
+    const cfg = input.outletId ? await this.config.get(input.outletId) : null;
+    if (cfg && !cfg.whatsapp.enabled) return false;
+    const locale = cfg?.defaultLocale ?? 'en';
+    const body = input.body ?? renderTemplate('STAFF_ROSTER', locale, input.vars ?? {});
+    await this.repo.createMessage(tx, {
+      tenantId: input.tenantId,
+      entryId: null,
+      reservationId: null,
+      channel: 'WHATSAPP',
+      kind: 'STAFF_ROSTER',
+      toE164: input.toE164,
+      body,
+      locale,
+    });
+    return true;
+  }
+  // End Phase 8 H-B
 }

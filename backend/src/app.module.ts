@@ -49,6 +49,7 @@ import { HrConfigModule } from './modules/hr-config/hr-config.module';
 import { HrAttendanceModule } from './modules/hr/attendance/hr-attendance.module';
 import { HrPayrollModule } from './modules/hr/payroll/hr-payroll.module';
 import { HrTipsModule } from './modules/hr/tips/hr-tips.module';
+import { HrModule } from './modules/hr/hr.module'; // Phase 8 H-B
 import { ReservationConfigModule } from './modules/reservation-config/reservation-config.module';
 import { AccountingConfigModule } from './modules/accounting-config/accounting-config.module';
 import { AccountingModule } from './modules/accounting/accounting.module';
@@ -144,6 +145,7 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     HrAttendanceModule, // Phase 8 H-C: /hr/clock, /hr/attendance/**, tips and payroll export (after HrConfigModule)
     HrTipsModule,
     HrPayrollModule,
+    HrModule, // Phase 8 H-B: after HrConfigModule (literal /hr/config first); no GET /hr/:id
   ],
   providers: [
     // Registration order is run order: authenticate, then @Can, then legacy @Roles.
