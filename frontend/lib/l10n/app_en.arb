@@ -3411,5 +3411,8 @@
   "hr_set_cash_tips_hint": "Cash tips recorded on payments join the pool.",
   "hr_set_publish_title": "Publishing",
   "hr_set_whatsapp": "Send the roster on WhatsApp",
-  "hr_set_whatsapp_hint": "Only people with WhatsApp consent and a number get a message."
+  "hr_set_whatsapp_hint": "Only people with WhatsApp consent and a number get a message.",
+  "hr_err_tip_empty": "There is nothing in the pool this week to pay out.",
+  "hr_err_adjustment_too_low": "This adjustment would take the person’s amount below zero.",
+  "hr_err_pin_ambiguous": "More than one person has this PIN. Ask them to clock in from their own sign-in."
 }

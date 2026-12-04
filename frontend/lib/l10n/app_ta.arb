@@ -7541,5 +7541,17 @@
   "hr_set_whatsapp_hint": "Only people with WhatsApp consent and a number get a message.",
   "@hr_set_whatsapp_hint": {
     "x-untranslated": true
+  },
+  "hr_err_tip_empty": "There is nothing in the pool this week to pay out.",
+  "@hr_err_tip_empty": {
+    "x-untranslated": true
+  },
+  "hr_err_adjustment_too_low": "This adjustment would take the person’s amount below zero.",
+  "@hr_err_adjustment_too_low": {
+    "x-untranslated": true
+  },
+  "hr_err_pin_ambiguous": "More than one person has this PIN. Ask them to clock in from their own sign-in.",
+  "@hr_err_pin_ambiguous": {
+    "x-untranslated": true
   }
 }

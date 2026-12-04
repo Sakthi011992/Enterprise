@@ -94,16 +94,26 @@ class HrStaffRef {
     return d.isEmpty ? name : '$name · $d';
   }
 
-  /// Reads the reference from [j] itself, or from `j['staff']` when that is a map.
+  /// Reads the reference from `j['staff']` when that is a map, else from [j] itself. A flat row
+  /// that has a `staffId` (a leave request, a tip line) keeps its own `id` for itself.
   factory HrStaffRef.fromRow(Map<String, dynamic> j) {
     final nested = j['staff'];
-    final s = nested is Map ? asMap(nested) : j;
+    if (nested is Map) {
+      final s = asMap(nested);
+      return HrStaffRef(
+        id: readString(s, 'id', readString(j, 'staffId')),
+        userId: readString(s, 'userId'),
+        name: readString(s, 'name', readString(s, 'displayName')),
+        roleKey: readString(s, 'roleKey'),
+        designation: readStringOrNull(s, 'designation'),
+      );
+    }
     return HrStaffRef(
-      id: readString(s, 'id', readString(j, 'staffId')),
-      userId: readString(s, 'userId'),
-      name: readString(s, 'name', readString(s, 'displayName')),
-      roleKey: readString(s, 'roleKey'),
-      designation: readStringOrNull(s, 'designation'),
+      id: readString(j, 'staffId', readString(j, 'id')),
+      userId: readString(j, 'userId'),
+      name: readString(j, 'name', readString(j, 'displayName')),
+      roleKey: readString(j, 'roleKey'),
+      designation: readStringOrNull(j, 'designation'),
     );
   }
 }
@@ -577,7 +587,9 @@ class HrLeaveRequest {
   final List<String> cover;
 
   factory HrLeaveRequest.fromJson(Map<String, dynamic> j) {
-    final cover = j['cover'] ?? j['coverFound'];
+    // `cover` is `{shiftId, date, candidates:[{id, name}]}`; a bare list is accepted too.
+    var cover = j['cover'] ?? j['coverFound'];
+    if (cover is Map) cover = cover['candidates'];
     return HrLeaveRequest(
       id: readString(j, 'id'),
       staff: HrStaffRef.fromRow(j),

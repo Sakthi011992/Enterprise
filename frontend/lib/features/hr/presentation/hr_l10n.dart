@@ -47,6 +47,12 @@ String? hrCodeMessage(AppLocalizations l, String? code) {
       return l.hr_err_insufficient_balance;
     case 'LEAVE_OVERLAP':
       return l.hr_err_leave_overlap;
+    case 'TIP_POOL_EMPTY':
+      return l.hr_err_tip_empty;
+    case 'ADJUSTMENT_TOO_LOW':
+      return l.hr_err_adjustment_too_low;
+    case 'PIN_AMBIGUOUS':
+      return l.hr_err_pin_ambiguous;
     case 'HR_CONFIG_INVALID':
       return l.hr_err_config_invalid;
   }
