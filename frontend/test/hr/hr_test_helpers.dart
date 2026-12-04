@@ -124,7 +124,10 @@ Future<void> tapKey(WidgetTester tester, String key) async {
   await tester.ensureVisible(f);
   await tester.pump();
   await tester.tap(f);
-  await tester.pumpAndSettle();
+  // A bounded settle: pumpAndSettle would run past the snackbar's 4 s timer and dismiss the toast.
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 80));
+  }
 }
 
 /// The `onPressed` of the AppButton with this key.

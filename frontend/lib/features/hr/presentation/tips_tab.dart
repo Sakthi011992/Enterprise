@@ -69,7 +69,7 @@ class _TipsTabState extends ConsumerState<TipsTab> {
             onPressed: () => Navigator.of(context).pop(true),
           ),
         ],
-        child: Text(l.hr_tips_lock_message(hrWire(pool.pool, paise: true))),
+        child: Text(l.hr_tips_lock_message(hrWire(pool.pool))),
       ),
     );
     if (ok != true || !mounted) return;
@@ -188,10 +188,10 @@ class _PoolBody extends ConsumerWidget {
             spacing: t.spacing.md,
             runSpacing: t.spacing.sm,
             children: [
-              HrSized(width: 200, child: HrStatTile(label: l.hr_tips_pool, value: hrWire(pool.pool, paise: true), valueKey: const ValueKey('hr-tips-pool'))),
-              HrSized(width: 200, child: HrStatTile(label: l.hr_tips_tips, value: hrWire(pool.tips, paise: true), valueKey: const ValueKey('hr-tips-tips'))),
-              HrSized(width: 200, child: HrStatTile(label: l.hr_tips_service, value: hrWire(pool.serviceCharge, paise: true), valueKey: const ValueKey('hr-tips-service'))),
-              HrSized(width: 200, child: HrStatTile(label: l.hr_tips_house, value: hrWire(pool.houseShare, paise: true), valueKey: const ValueKey('hr-tips-house'))),
+              HrSized(width: 200, child: HrStatTile(label: l.hr_tips_pool, value: hrWire(pool.pool), valueKey: const ValueKey('hr-tips-pool'))),
+              HrSized(width: 200, child: HrStatTile(label: l.hr_tips_tips, value: hrWire(pool.tips), valueKey: const ValueKey('hr-tips-tips'))),
+              HrSized(width: 200, child: HrStatTile(label: l.hr_tips_service, value: hrWire(pool.serviceCharge), valueKey: const ValueKey('hr-tips-service'))),
+              HrSized(width: 200, child: HrStatTile(label: l.hr_tips_house, value: hrWire(pool.houseShare), valueKey: const ValueKey('hr-tips-house'))),
             ],
           ),
           SizedBox(height: t.spacing.md),

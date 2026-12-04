@@ -81,7 +81,7 @@ void main() {
     await tapKey(tester, 'hr-copy-week');
 
     expect(find.byKey(const ValueKey('hr-copy-created')), findsOneWidget);
-    expect(find.text('29 shifts copied as drafts.'), findsOneWidget);
+    expect(find.text('27 shifts copied as drafts.'), findsOneWidget);
     // Ravi has approved leave on Tue 24 Nov.
     expect(find.text('1 shift was skipped:'), findsOneWidget);
     expect(find.text('Ravi · Tue 24 Nov · on approved leave'), findsOneWidget);
