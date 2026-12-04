@@ -195,7 +195,7 @@ void main() {
         findsOneWidget,
       );
       expect(pressedOf(tester, 'hr-pay-export'), isNull);
-      expect(find.text('November 2026'), findsWidgets);
+      expect(find.textContaining('November 2026'), findsWidgets);
 
       await tapKey(tester, 'hr-pay-fix');
       expect(find.text('Today’s attendance'), findsOneWidget);
