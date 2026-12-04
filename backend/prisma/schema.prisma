@@ -41,6 +41,7 @@ enum PaymentMethod {
   CREDIT_CARD
   DEBIT_CARD
   LOYALTY
+  HOUSE_ACCOUNT
 }
 
 enum PaymentStatus {
@@ -1385,6 +1386,13 @@ model DayClose {
   createdBy    User         @relation(fields: [createdById], references: [id])
   createdAt    DateTime     @default(now())
   orders       Order[]
+  // Phase 7: Z lock (docs/phase-7/PLAN.md 2.1)
+  denominations    Json?
+  openingFloat     Decimal?   @db.Decimal(12, 2)
+  differenceReason String?
+  lockedAt         DateTime?
+  lockedById       String?
+  journalId        String?
 
   @@index([outletId, businessDate])
   @@map("day_closes")
@@ -2328,6 +2336,10 @@ model Customer {
   ledger           LoyaltyEntry[]
   reservations     Reservation[]
   orders           Order[]
+  // Phase 7: house account (accounts receivable), docs/phase-7/PLAN.md 2.1
+  houseAccountEnabled Boolean       @default(false)
+  creditLimit         Decimal?      @db.Decimal(14, 2)
+  houseBalance        Decimal       @default(0) @db.Decimal(14, 2)
 
   @@unique([tenantId, phoneHash])
   @@index([tenantId, lastVisitAt])
@@ -2423,4 +2435,252 @@ model ReservationConfig {
   updatedAt   DateTime @updatedAt
 
   @@map("reservation_configs")
+}
+
+// ---------------------------------------------------------------------------
+// Phase 7: accounting (docs/phase-7/PLAN.md 2.1)
+// ---------------------------------------------------------------------------
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+enum JournalSource {
+  MANUAL
+  DAY_CLOSE
+  COGS
+  WASTAGE
+  BILL
+  DEBIT_NOTE
+  VENDOR_PAYMENT
+  EXPENSE
+  CASH_MOVEMENT
+  HOUSE_SETTLEMENT
+  BANK_MATCH
+  OPENING
+}
+
+enum BillStatus {
+  OPEN
+  PARTLY_PAID
+  PAID
+  CANCELLED
+}
+
+enum CashMovementType {
+  PAID_IN
+  PAID_OUT
+}
+
+enum BankLineStatus {
+  UNMATCHED
+  MATCHED
+  IGNORED
+}
+
+model LedgerAccount {
+  id        String      @id @default(uuid())
+  tenantId  String
+  code      String // "4100"
+  name      String // "Food sales"
+  type      AccountType
+  parentId  String? // grouping (headers have isGroup)
+  isGroup   Boolean     @default(false)
+  systemKey String? // stable key the posting engine uses: "CASH", "AP", ...
+  tallyName String? // ledger name in Tally (export mapping); default = name
+  active    Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@unique([tenantId, code])
+  @@unique([tenantId, systemKey])
+  @@index([tenantId, type])
+  @@map("ledger_accounts")
+}
+
+model JournalEntry {
+  id           String        @id @default(uuid())
+  tenantId     String
+  outletId     String?
+  number       String // "JV-000123" per tenant
+  date         DateTime      @db.Date
+  source       JournalSource
+  sourceId     String? // dayClose id, bill id, expense id, ...
+  narration    String
+  reversalOfId String? // set on a reversing entry
+  createdById  String?
+  createdAt    DateTime      @default(now())
+  lines        JournalLine[]
+
+  @@unique([tenantId, number])
+  @@unique([tenantId, source, sourceId]) // idempotent auto-posting (NULL sourceId rows are distinct in Postgres)
+  @@index([tenantId, date])
+  @@map("journal_entries")
+}
+
+model JournalLine {
+  id         String       @id @default(uuid())
+  entryId    String
+  entry      JournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  tenantId   String
+  accountId  String
+  debit      Decimal      @default(0) @db.Decimal(14, 2)
+  credit     Decimal      @default(0) @db.Decimal(14, 2)
+  partyType  String? // "VENDOR" | "CUSTOMER" (sub-ledger)
+  partyId    String?
+  memo       String?
+  bankLineId String? // set when reconciled
+
+  @@index([tenantId, accountId])
+  @@index([entryId])
+  @@index([partyType, partyId])
+  @@map("journal_lines")
+}
+
+model VendorBill {
+  id              String     @id @default(uuid())
+  tenantId        String
+  outletId        String
+  number          String // "BILL-0042" per tenant
+  vendorId        String
+  grnId           String?    @unique
+  vendorInvoiceNo String?
+  billDate        DateTime   @db.Date
+  dueDate         DateTime   @db.Date
+  taxableValue    Decimal    @db.Decimal(14, 2)
+  gstAmount       Decimal    @default(0) @db.Decimal(14, 2)
+  total           Decimal    @db.Decimal(14, 2) // taxable + gst
+  debitNotes      Decimal    @default(0) @db.Decimal(14, 2)
+  paid            Decimal    @default(0) @db.Decimal(14, 2)
+  status          BillStatus @default(OPEN)
+  notes           String?
+  createdById     String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  allocations     VendorPaymentAllocation[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, vendorId, status])
+  @@index([tenantId, dueDate])
+  @@map("vendor_bills")
+}
+
+model VendorPayment {
+  id          String   @id @default(uuid())
+  tenantId    String
+  number      String // "VP-0019"
+  vendorId    String
+  date        DateTime @db.Date
+  amount      Decimal  @db.Decimal(14, 2)
+  paidFrom    String // systemKey of a cash/bank account: "BANK" | "CASH" | "PETTY_CASH"
+  mode        String // "NEFT" | "UPI" | "CHEQUE" | "CASH"
+  reference   String?
+  createdById String?
+  createdAt   DateTime @default(now())
+  allocations VendorPaymentAllocation[]
+
+  @@unique([tenantId, number])
+  @@map("vendor_payments")
+}
+
+model VendorPaymentAllocation {
+  paymentId String
+  payment   VendorPayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  billId    String
+  bill      VendorBill    @relation(fields: [billId], references: [id])
+  amount    Decimal       @db.Decimal(14, 2)
+
+  @@id([paymentId, billId])
+  @@map("vendor_payment_allocations")
+}
+
+model Expense {
+  id          String    @id @default(uuid())
+  tenantId    String
+  outletId    String
+  date        DateTime  @db.Date
+  category    String // key from config expenseCategories
+  paidTo      String
+  amount      Decimal   @db.Decimal(14, 2) // total incl. GST
+  gstAmount   Decimal   @default(0) @db.Decimal(14, 2)
+  paidFrom    String // "CASH_DRAWER" | "PETTY_CASH" | "BANK"
+  reference   String?
+  receiptUrl  String?
+  notes       String?
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@index([tenantId, outletId, date])
+  @@map("expenses")
+}
+
+model CashMovement {
+  id           String           @id @default(uuid())
+  tenantId     String
+  outletId     String
+  businessDate DateTime         @db.Date
+  type         CashMovementType
+  amount       Decimal          @db.Decimal(12, 2)
+  reason       String
+  counterKey   String? // systemKey of the other side, e.g. "CUSTOMER_DEPOSITS"; default "SUSPENSE"
+  refType      String? // "RESERVATION" | null
+  refId        String?
+  createdById  String?
+  createdAt    DateTime         @default(now())
+
+  @@index([outletId, businessDate])
+  @@map("cash_movements")
+}
+
+model HouseAccountEntry {
+  id          String   @id @default(uuid())
+  tenantId    String
+  customerId  String
+  date        DateTime @db.Date
+  kind        String // "CHARGE" | "SETTLEMENT" | "ADJUSTMENT"
+  amount      Decimal  @db.Decimal(14, 2) // + charge, - settlement
+  orderId     String?
+  paymentId   String?
+  mode        String? // settlement mode
+  reference   String?
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@index([tenantId, customerId, date])
+  @@map("house_account_entries")
+}
+
+model BankStatementLine {
+  id          String         @id @default(uuid())
+  tenantId    String
+  importId    String // groups one CSV upload
+  accountKey  String         @default("BANK")
+  date        DateTime       @db.Date
+  description String
+  reference   String?
+  debit       Decimal        @default(0) @db.Decimal(14, 2) // money out
+  credit      Decimal        @default(0) @db.Decimal(14, 2) // money in
+  balance     Decimal?       @db.Decimal(14, 2)
+  status      BankLineStatus @default(UNMATCHED)
+  hash        String // sha256(date|amount|description|reference) for de-duplication
+  createdAt   DateTime       @default(now())
+
+  @@unique([tenantId, hash])
+  @@index([tenantId, status, date])
+  @@map("bank_statement_lines")
+}
+
+model AccountingConfig {
+  tenantId    String   @id
+  config      Json // AccountingConfigValue (modules/accounting-config)
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("accounting_configs")
 }

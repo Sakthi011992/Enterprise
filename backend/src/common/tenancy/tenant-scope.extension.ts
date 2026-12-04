@@ -58,6 +58,18 @@ export const TENANT_MODELS = [
   'Reservation',
   'CrmConfig',
   'ReservationConfig',
+  // Phase 7 (accounting). All carry a tenantId except VendorPaymentAllocation (child of VendorPayment and
+  // VendorBill: paymentId + billId, no tenantId), which is deliberately NOT listed (same rule as ReservationTable).
+  'LedgerAccount',
+  'JournalEntry',
+  'JournalLine',
+  'VendorBill',
+  'VendorPayment',
+  'Expense',
+  'CashMovement',
+  'HouseAccountEntry',
+  'BankStatementLine',
+  'AccountingConfig',
 ] as const;
 
 export type TenantModel = (typeof TENANT_MODELS)[number];

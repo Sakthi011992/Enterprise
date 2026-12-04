@@ -212,6 +212,17 @@ const navItems = <NavItem>[
     group: 'People & money',
     permission: Perm.adminUsers,
   ),
+  // Phase 7 (A-E): accounting and day close. Opens with accounting.view or
+  // reports.view (the X/Z key).
+  NavItem(
+    id: 'accounting',
+    label: 'Accounting',
+    icon: Icons.account_balance_outlined,
+    route: '/accounting',
+    group: 'People & money',
+    permission: Perm.accountingView,
+    alsoPermissions: [Perm.reportsView],
+  ),
   NavItem(
     id: 'outlets',
     label: 'Outlets',
@@ -308,6 +319,15 @@ const navItems = <NavItem>[
     route: '/settings/reservations',
     group: 'Settings',
     permission: Perm.adminSettings,
+  ),
+  // Phase 7 (A-F): tax class to revenue account mapping, expense categories, Tally names.
+  NavItem(
+    id: 'accounting-settings',
+    label: 'Accounting settings',
+    icon: Icons.account_balance_outlined,
+    route: '/settings/accounting',
+    group: 'Settings',
+    permission: Perm.accountingLedger,
   ),
 ];
 

@@ -16,6 +16,7 @@ import { MoveTabDto, OpenTabDto, TabQueryDto, UpdateTabDto, VoidTabDto } from '.
 import { depositSplit, heldFor, tabNumber, tabSecurityError } from './tab-math';
 import { TabView, toTabView } from './tab-view';
 import { TabsRepository } from './tabs.repository';
+import { AccountingHooks } from '../accounting/accounting-hooks'; // Phase 7 A-B
 
 const SECURITY_MESSAGES: Record<string, string> = {
   AGE_CHECK_REQUIRED: 'Check the guest is of legal age before opening a tab',
@@ -49,6 +50,8 @@ export class TabsService {
     private permissions: PermissionsService,
     private audit: AuditTrailService,
     @Optional() private queueHooks?: QueueHooks,
+    // Phase 7 A-B: day lock for voids. Absent: nothing is locked.
+    @Optional() private accountingHooks?: AccountingHooks,
   ) {}
 
   /**
@@ -314,6 +317,8 @@ export class TabsService {
     let freedTableId: string | null = null;
     await this.repo.transaction(async (tx) => {
       const bundle = await this.ordersRepo.loadBundle(tx, tab.orderId);
+      // Phase 7 A-B: voids on a locked business day are refused (DAY_LOCKED 409).
+      if (bundle) await this.accountingHooks?.assertOpenAt(bundle.order.outletId, bundle.order.createdAt);
       await this.ordersRepo.updateOrder(tx, tab.orderId, { status: 'VOID', voidedAt: now, voidReason: dto.reason });
       if (bundle?.order.tableId) await this.ordersRepo.setTableStatus(tx, bundle.order.tableId, 'FREE');
       freedTableId = bundle?.order.tableId ?? null;

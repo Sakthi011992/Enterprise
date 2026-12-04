@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_billing/core/auth/permission_keys.dart';
 import 'package:pos_billing/core/auth/session.dart';
+import 'package:pos_billing/core/shell/mobile_nav.dart';
 import 'package:pos_billing/core/shell/nav_registry.dart';
 
 /// Builds a session whose permissions are the default matrix column (PLAN 1.2)
@@ -48,13 +49,39 @@ Map<String, PermissionGrant> chefMatrix() => {
       Perm.kdsBump: g(AccessLevel.edit),
     };
 
-/// Storekeeper column: no kitchen display, reports limited.
+/// Storekeeper column: no kitchen display, reports limited (Phase 7 adds
+/// accounting.view VIEW and accounting.payables VIEW).
 Map<String, PermissionGrant> storekeeperMatrix() => {
       Perm.menuEdit: g(AccessLevel.view),
       Perm.menuMark86: g(AccessLevel.edit),
       Perm.stockCount: g(AccessLevel.edit),
       Perm.stockPurchaseOrders: g(AccessLevel.edit),
       Perm.reportsView: g(AccessLevel.limited),
+      Perm.accountingView: g(AccessLevel.view),
+      Perm.accountingPayables: g(AccessLevel.view),
+    };
+
+/// Cashier column (Phase 7): accounting.view VIEW, expenses and receivables
+/// LIMITED, reports LIMITED.
+Map<String, PermissionGrant> cashierAccountingMatrix() => {
+      Perm.salesOrdersTake: g(AccessLevel.edit),
+      Perm.salesPaymentsTake: g(AccessLevel.edit),
+      Perm.reportsView: g(AccessLevel.limited),
+      Perm.accountingView: g(AccessLevel.view),
+      Perm.accountingExpenses: g(AccessLevel.limited),
+      Perm.accountingReceivables: g(AccessLevel.limited),
+    };
+
+/// Accountant column (Phase 7): every accounting key EDIT, reports VIEW.
+Map<String, PermissionGrant> accountantMatrix() => {
+      Perm.accountingView: g(AccessLevel.edit),
+      Perm.accountingExpenses: g(AccessLevel.edit),
+      Perm.accountingPayables: g(AccessLevel.edit),
+      Perm.accountingReceivables: g(AccessLevel.edit),
+      Perm.accountingLedger: g(AccessLevel.edit),
+      Perm.reportsView: g(AccessLevel.view),
+      Perm.stockPurchaseOrders: g(AccessLevel.view),
+      Perm.crmCustomers: g(AccessLevel.view),
     };
 
 /// Waiter column: orders, menu view, kitchen display view.
@@ -86,11 +113,18 @@ Map<String, PermissionGrant> adminMatrix() => {
         Perm.reservations,
         Perm.displaysControl,
         Perm.guestsOrdersConfirm,
+        Perm.accountingView,
+        Perm.accountingExpenses,
+        Perm.accountingPayables,
+        Perm.accountingReceivables,
+        Perm.accountingLedger,
         Perm.reportsView,
         Perm.adminUsers,
         Perm.adminSettings,
         Perm.adminThemes,
         Perm.kdsBump,
+        // Phase 7 (A-F): Accounting settings.
+        Perm.accountingLedger,
       ])
         key: g(AccessLevel.edit),
     };
@@ -150,6 +184,7 @@ void main() {
       'stock-count',
       'inventory',
       'procurement',
+      'accounting',
     ]);
   });
 
@@ -202,6 +237,50 @@ void main() {
     expect(visibleIds(storekeeperMatrix()), isNot(contains('customers')));
   });
 
+  test('Accounting shows for accounting.view or reports.view VIEW, under People & money', () {
+    final item = navItems.firstWhere((i) => i.id == 'accounting');
+    expect(item.route, '/accounting');
+    expect(item.group, 'People & money');
+    expect(item.permission, Perm.accountingView);
+    expect(item.alsoPermissions, [Perm.reportsView]);
+    expect(item.min, AccessLevel.view);
+    expect(item.placeholder, isFalse);
+    expect(visibleIds({Perm.accountingView: g(AccessLevel.view)}), contains('accounting'));
+    expect(visibleIds({Perm.reportsView: g(AccessLevel.view)}), contains('accounting'));
+    expect(visibleIds({Perm.accountingView: g(AccessLevel.none)}), isNot(contains('accounting')));
+    expect(visibleIds(storekeeperMatrix()), contains('accounting'));
+    expect(visibleIds(cashierAccountingMatrix()), contains('accounting'));
+    expect(visibleIds(accountantMatrix()), contains('accounting'));
+    expect(visibleIds(adminMatrix(), role: 'ADMIN'), contains('accounting'));
+    for (final none in [bartenderMatrix(), chefMatrix(), waiterMatrix()]) {
+      expect(visibleIds(none), isNot(contains('accounting')));
+    }
+  });
+
+  test('the accountant gets Accounting first in the phone footer bar', () {
+    final session = Session(
+      user: const SessionUser(id: 'u', username: 'riya', displayName: 'Riya'),
+      tenant: const NamedRef(id: 't', name: 'Default venue'),
+      outlet: const OutletRef(id: 'o', name: 'Main outlet', code: 'MAIN'),
+      persona: const PersonaRef(id: 'p', key: 'accountant', name: 'Accountant', homeRoute: '/accounting'),
+      permissions: accountantMatrix(),
+      outlets: const [],
+      role: 'USER',
+    );
+    final tabs = mobileTabs(session, visibleNavItems(session)).map((i) => i.id).toList();
+    expect(tabs, ['accounting', 'procurement', 'customers', 'accounting-settings']);
+  });
+
+  test('Accounting settings needs accounting.ledger and has its own route', () {
+    final item = navItems.firstWhere((i) => i.id == 'accounting-settings');
+    expect(item.route, '/settings/accounting');
+    expect(item.permission, Perm.accountingLedger);
+    expect(visibleIds({Perm.accountingLedger: g(AccessLevel.view)}), contains('accounting-settings'));
+    expect(visibleIds({Perm.accountingView: g(AccessLevel.edit)}), isNot(contains('accounting-settings')));
+    expect(visibleIds(waiterMatrix()), isNot(contains('accounting-settings')));
+    expect(navItemForPath('/settings/accounting')?.id, 'accounting-settings');
+  });
+
   test('stock count is a real page now, not a placeholder', () {
     final item = navItems.firstWhere((i) => i.id == 'stock-count');
     expect(item.placeholder, isFalse);
@@ -225,6 +304,7 @@ void main() {
     expect(navItemForPath('/queue')?.id, 'queue');
     expect(navItemForPath('/customers')?.id, 'customers');
     expect(navItemForPath('/customers/abc')?.id, 'customers');
+    expect(navItemForPath('/accounting')?.id, 'accounting');
     expect(navItemForPath('/settings/queue')?.id, 'queue-settings');
     expect(navItemForPath('/service/ready')?.id, 'ready');
     expect(navItemForPath('/posts'), isNull);

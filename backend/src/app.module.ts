@@ -46,7 +46,15 @@ import { GuestConfigModule } from './modules/guest-config/guest-config.module';
 import { CrmConfigModule } from './modules/crm-config/crm-config.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { ReservationConfigModule } from './modules/reservation-config/reservation-config.module';
+import { AccountingConfigModule } from './modules/accounting-config/accounting-config.module';
+import { AccountingModule } from './modules/accounting/accounting.module';
+import { BankModule } from './modules/accounting/bank/bank.module';
+import { ExportModule } from './modules/accounting/export/export.module';
 import { ReservationsModule } from './modules/reservations/reservations.module';
+import { PayablesModule } from './modules/accounting/payables/payables.module'; // Phase 7 A-C
+import { ExpensesModule } from './modules/accounting/expenses/expenses.module'; // Phase 7 A-C
+import { CashModule } from './modules/accounting/cash/cash.module'; // Phase 7 A-C
+import { ReceivablesModule } from './modules/accounting/receivables/receivables.module'; // Phase 7 A-C
 import { QueueConfigModule } from './modules/queue-config/queue-config.module';
 import { QueueMessagingModule } from './modules/queue-messaging/queue-messaging.module';
 import { QueueModule } from './modules/queue/queue.module';
@@ -114,6 +122,16 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     // Phase 6. Config modules first: literal `config` paths must register before `:id` routes.
     CrmConfigModule,
     ReservationConfigModule,
+    AccountingConfigModule,
+    // Phase 7 A-C: literal `accounting/...` paths; CashModule is @Global (reservation hook provider).
+    PayablesModule,
+    ExpensesModule,
+    CashModule,
+    ReceivablesModule,
+    AccountingModule, // Phase 7 A-B: after AccountingConfigModule (literal GET /accounting/config first)
+    // Phase 7 A-D: literal /accounting/bank and /accounting/export paths (no /accounting/:id).
+    BankModule,
+    ExportModule,
     // Phase 6 R-B: after the config modules (literal `crm/config` must win over any param route).
     CrmModule,
     ReservationsModule, // Phase 6 R-C: after the config modules

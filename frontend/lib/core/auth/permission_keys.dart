@@ -16,6 +16,11 @@ abstract class Perm {
   static const crmCustomers = 'crm.customers';
   static const crmLoyalty = 'crm.loyalty';
   static const reservations = 'reservations';
+  static const accountingView = 'accounting.view';
+  static const accountingExpenses = 'accounting.expenses';
+  static const accountingPayables = 'accounting.payables';
+  static const accountingReceivables = 'accounting.receivables';
+  static const accountingLedger = 'accounting.ledger';
   static const displaysControl = 'displays.control';
   static const reportsView = 'reports.view';
   static const adminUsers = 'admin.users';

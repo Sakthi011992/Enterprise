@@ -1614,5 +1614,1195 @@
   "res_pub_status_cancelled_title": "Booking cancelled",
   "res_pub_status_cancelled_body": "Your table has been released. You can book again any time.",
   "res_pub_status_no_show_title": "Marked as no-show",
-  "res_pub_status_no_show_body": "The table was released because we did not see you. Please call us if this is a mistake."
+  "res_pub_status_no_show_body": "The table was released because we did not see you. Please call us if this is a mistake.",
+  "acc_title": "Accounting & day close",
+  "acc_breadcrumb": "People & money",
+  "acc_no_access": "You can’t see accounting on this device.",
+  "acc_tab_day_close": "Day close",
+  "acc_tab_expenses": "Expenses",
+  "acc_tab_ledger": "Ledger",
+  "acc_tab_payables": "Payables",
+  "acc_tab_receivables": "Receivables & house accounts",
+  "acc_tab_bank": "Bank reconciliation",
+  "acc_tab_chart": "Chart of accounts",
+  "acc_tab_pnl": "P&L",
+  "acc_export": "Export to Tally / Xero",
+  "acc_export_title": "Export to Tally / Xero",
+  "acc_export_body": "The export dialog is being finished and will open here.",
+  "acc_xreport": "X-report (shift)",
+  "acc_record_expense": "Record expense",
+  "acc_placeholder_title": "This tab is coming together",
+  "acc_placeholder_body": "It will appear here once it is merged.",
+  "acc_cancel": "Cancel",
+  "acc_save": "Save",
+  "acc_edit": "Edit",
+  "acc_close": "Close",
+  "acc_refresh": "Refresh",
+  "acc_err_generic": "Something went wrong. Please try again.",
+  "acc_err_network": "Can’t reach the server. Check the connection and try again.",
+  "acc_err_forbidden": "You don’t have permission to do that.",
+  "acc_err_day_locked": "This day is locked, so it can’t be changed.",
+  "acc_err_reason_required": "Give a reason for the cash difference.",
+  "acc_err_pin_invalid": "That manager PIN is not valid.",
+  "acc_err_overpayment": "That is more than is owed on the bills.",
+  "acc_err_allocation": "The amounts per bill don’t add up to the payment.",
+  "acc_err_bill_below_paid": "The bill can’t be less than what is already paid.",
+  "acc_err_house_limit": "That would take the house account over its credit limit.",
+  "acc_method_cash": "Cash",
+  "acc_method_card": "Card (EDC batch)",
+  "acc_method_upi": "UPI",
+  "acc_method_house": "House accounts",
+  "acc_paid_from_drawer": "Cash drawer",
+  "acc_paid_from_petty": "Petty cash",
+  "acc_paid_from_bank": "Bank",
+  "acc_mode_neft": "NEFT",
+  "acc_mode_upi": "UPI",
+  "acc_mode_cheque": "Cheque",
+  "acc_mode_cash": "Cash",
+  "acc_settle_mode_bank": "Bank transfer",
+  "acc_settle_mode_card": "Card",
+  "acc_bill_open": "Open",
+  "acc_bill_partly": "Partly paid",
+  "acc_bill_paid": "Paid",
+  "acc_bill_cancelled": "Cancelled",
+  "acc_entry_charge": "Charge",
+  "acc_entry_settlement": "Settlement",
+  "acc_entry_adjustment": "Adjustment",
+  "acc_reason_change": "Change given wrongly",
+  "acc_reason_payout": "Unrecorded payout",
+  "acc_reason_other": "Other",
+  "acc_age_current": "Current",
+  "acc_age_1_30": "1–30 days",
+  "acc_age_31_60": "31–60 days",
+  "acc_age_61_90": "61–90 days",
+  "acc_age_90_plus": "90+ days",
+  "acc_z_title": "Z-report · {date}",
+  "@acc_z_title": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_z_not_closed": "Not closed",
+  "acc_z_locked": "Locked",
+  "acc_z_col_method": "Payment method",
+  "acc_z_col_expected": "Expected",
+  "acc_z_col_counted": "Counted / settled",
+  "acc_z_col_difference": "Difference",
+  "acc_z_total": "Total",
+  "acc_z_on_credit": "On credit",
+  "acc_z_voids": "Voids {amount} ({count})",
+  "@acc_z_voids": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "acc_z_discounts": "Discounts {amount} ({count})",
+  "@acc_z_discounts": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "acc_z_comps": "Comps {amount} ({count})",
+  "@acc_z_comps": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "acc_z_refunds": "Refunds {amount} ({count})",
+  "@acc_z_refunds": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "acc_z_paid_ins": "Paid in {amount}",
+  "@acc_z_paid_ins": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_z_paid_outs": "Paid out {amount}",
+  "@acc_z_paid_outs": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_z_drawer_expenses": "Drawer expenses {amount}",
+  "@acc_z_drawer_expenses": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_dc_title": "Close the day",
+  "acc_dc_intro": "Count the cash drawer, then lock the day. Locked days can’t be edited.",
+  "acc_dc_change_date": "Change date",
+  "acc_dc_col_note": "Note",
+  "acc_dc_col_count": "Count",
+  "acc_dc_col_amount": "Amount",
+  "acc_dc_coins": "Coins",
+  "acc_dc_notes_semantic": "Number of {face} notes",
+  "@acc_dc_notes_semantic": {
+    "placeholders": {
+      "face": {
+        "type": "int"
+      }
+    }
+  },
+  "acc_dc_coins_semantic": "Coins total in rupees",
+  "acc_dc_counted": "Counted",
+  "acc_dc_difference": "Difference",
+  "acc_dc_opening_float": "Opening float",
+  "acc_dc_carried": "{amount} carried forward",
+  "@acc_dc_carried": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_dc_reason_label": "Reason for {amount} difference",
+  "@acc_dc_reason_label": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_dc_reason_optional": "A reason is optional within {amount}.",
+  "@acc_dc_reason_optional": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_dc_note_required": "Note (required for Other)",
+  "acc_dc_note_optional": "Note (optional)",
+  "acc_dc_next_float": "Opening float for the next day (₹)",
+  "acc_dc_pin": "Manager PIN",
+  "acc_dc_pin_hint": "Required to lock",
+  "acc_dc_need_reason": "Choose a reason for the difference to lock the day.",
+  "acc_dc_need_note": "Add a note to explain the difference.",
+  "acc_dc_need_pin": "Enter the manager PIN to lock the day.",
+  "acc_dc_view_only": "You can view the Z-report but not lock the day.",
+  "acc_dc_save_count": "Save count",
+  "acc_dc_lock": "Lock day & print Z",
+  "acc_dc_count_saved": "Count saved on this device.",
+  "acc_dc_locked_title": "Day locked",
+  "acc_dc_locked_body": "This day is locked and can’t be edited. An admin can unlock it with a reason.",
+  "acc_lock_confirm_title": "Lock {date}?",
+  "@acc_lock_confirm_title": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_lock_confirm_body": "Sales, payments, expenses and cash movements for this day can’t be changed after locking. The Z-report prints.",
+  "acc_lock_confirm_action": "Lock day",
+  "acc_lock_done": "Day locked. The Z-report is printing.",
+  "acc_exp_list_title": "Expenses",
+  "acc_exp_week_title": "Expenses this week",
+  "acc_exp_search": "Search expenses",
+  "acc_exp_range": "Period",
+  "acc_exp_range_week": "This week",
+  "acc_exp_range_last_week": "Last week",
+  "acc_exp_range_month": "This month",
+  "acc_exp_all_categories": "All categories",
+  "acc_exp_col_date": "Date",
+  "acc_exp_col_category": "Category",
+  "acc_exp_col_paid_to": "Paid to",
+  "acc_exp_col_amount": "Amount",
+  "acc_exp_col_paid_from": "Paid from",
+  "acc_exp_col_receipt": "Receipt",
+  "acc_exp_col_actions": "Actions",
+  "acc_exp_attached": "Attached",
+  "acc_exp_missing": "Missing",
+  "acc_exp_total": "Total {amount}",
+  "@acc_exp_total": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_exp_empty_title": "No expenses in this period",
+  "acc_exp_empty_body": "Use Record expense to add one.",
+  "acc_exp_delete": "Delete",
+  "acc_exp_delete_title": "Delete this expense?",
+  "acc_exp_delete_body": "{name} for {amount} will be removed and its journal reversed.",
+  "@acc_exp_delete_body": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_exp_deleted": "Expense deleted.",
+  "acc_exp_saved": "Expense saved.",
+  "acc_exp_title": "Record expense",
+  "acc_exp_edit_title": "Edit expense",
+  "acc_exp_subtitle": "Each expense posts to the ledger.",
+  "acc_exp_record": "Record expense",
+  "acc_exp_date": "Date",
+  "acc_exp_category": "Category",
+  "acc_exp_paid_to": "Paid to",
+  "acc_exp_amount": "Amount incl. GST (₹)",
+  "acc_exp_gst": "GST included (₹, optional)",
+  "acc_exp_net": "Net of GST {amount}",
+  "@acc_exp_net": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_exp_paid_from": "Paid from",
+  "acc_exp_reference": "Reference (optional)",
+  "acc_exp_notes": "Notes (optional)",
+  "acc_exp_receipt": "Receipt",
+  "acc_exp_attach": "Attach receipt photo or PDF",
+  "acc_exp_replace": "Replace receipt",
+  "acc_exp_remove": "Remove",
+  "acc_exp_receipt_none": "No receipt yet. The expense shows as Missing in the list.",
+  "acc_exp_receipt_attached": "Receipt attached.",
+  "acc_exp_receipt_named": "Attached: {name}",
+  "@acc_exp_receipt_named": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_exp_err_required": "This is required.",
+  "acc_exp_err_amount": "Enter an amount above zero, such as 1800.",
+  "acc_exp_err_gst": "GST can’t be more than the amount.",
+  "acc_ap_ageing_title": "Payables ageing",
+  "acc_ap_outstanding": "Outstanding {amount}",
+  "@acc_ap_outstanding": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_ap_bills_title": "Vendor bills",
+  "acc_ap_status": "Status",
+  "acc_ap_status_all": "All bills",
+  "acc_ap_pay_bills": "Pay bills",
+  "acc_ap_empty_title": "No bills yet",
+  "acc_ap_empty_body": "A posted goods receipt creates a bill here.",
+  "acc_bill_col_number": "Bill",
+  "acc_bill_col_vendor": "Vendor",
+  "acc_bill_col_date": "Bill date",
+  "acc_bill_col_due": "Due",
+  "acc_bill_col_total": "Total",
+  "acc_bill_col_outstanding": "Outstanding",
+  "acc_bill_col_status": "Status",
+  "acc_bill_col_actions": "Actions",
+  "acc_bill_view": "View",
+  "acc_bill_due_today": "Due today",
+  "acc_bill_due_in": "Due in {days, plural, =1{1 day} other{{days} days}}",
+  "@acc_bill_due_in": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "acc_bill_overdue": "{days, plural, =1{1 day overdue} other{{days} days overdue}}",
+  "@acc_bill_overdue": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "acc_bill_card_due": "Due {date}",
+  "@acc_bill_card_due": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_bill_title": "Vendor bill",
+  "acc_bill_dialog_title": "Bill {number}",
+  "@acc_bill_dialog_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_bill_grn": "From {grn}",
+  "@acc_bill_grn": {
+    "placeholders": {
+      "grn": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_bill_invoice_no": "Vendor invoice no.",
+  "acc_bill_date": "Bill date",
+  "acc_bill_due_date": "Due date",
+  "acc_bill_taxable": "Taxable value",
+  "acc_bill_gst": "GST",
+  "acc_bill_total": "Total",
+  "acc_bill_debit_notes": "Debit notes",
+  "acc_bill_outstanding": "Outstanding",
+  "acc_bill_debit_notes_title": "Debit notes",
+  "acc_bill_payments_title": "Payments",
+  "acc_bill_edit": "Edit amounts",
+  "acc_bill_edit_hint": "Enter the GST and amounts from the paper invoice. The ledger entry is reversed and posted again.",
+  "acc_bill_pay": "Pay this bill",
+  "acc_bill_saved": "Bill updated.",
+  "acc_bill_err_amount": "Enter a taxable value above zero.",
+  "acc_bill_err_gst": "Enter GST as zero or more.",
+  "acc_bill_err_due": "The due date can’t be before the bill date.",
+  "acc_pay_title": "Pay bills",
+  "acc_pay_subtitle": "Spread one payment over a vendor’s open bills.",
+  "acc_pay_vendor": "Vendor",
+  "acc_pay_amount": "Amount to pay (₹)",
+  "acc_pay_amount_hint": "Fills the oldest due bills first. You can change each bill below.",
+  "acc_pay_allocations": "Allocation per bill",
+  "acc_pay_row_due": "Due {date} · owes {amount}",
+  "@acc_pay_row_due": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_pay_row_overdue": "Overdue since {date} · owes {amount}",
+  "@acc_pay_row_overdue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_pay_alloc_semantic": "Amount to pay against {number}",
+  "@acc_pay_alloc_semantic": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_pay_from": "Paid from",
+  "acc_pay_mode": "Mode",
+  "acc_pay_reference": "Reference (NEFT ref, cheque no.)",
+  "acc_pay_date": "Payment date",
+  "acc_pay_submit": "Pay {amount}",
+  "@acc_pay_submit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_pay_err_amount": "Enter an amount to pay.",
+  "acc_pay_err_over": "That is more than the {amount} owed to this vendor.",
+  "@acc_pay_err_over": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_pay_none_title": "Nothing to pay",
+  "acc_pay_none_body": "There are no open bills.",
+  "acc_pay_done": "Payment recorded.",
+  "acc_ar_title": "House accounts",
+  "acc_ar_add": "Add house account",
+  "acc_ar_total": "Receivable {amount}",
+  "@acc_ar_total": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_ar_empty_title": "No house accounts yet",
+  "acc_ar_empty_body": "Give a customer a house account so they can charge a bill to it.",
+  "acc_ar_col_customer": "Customer",
+  "acc_ar_col_limit": "Limit",
+  "acc_ar_col_balance": "Balance",
+  "acc_ar_col_oldest": "Oldest unpaid",
+  "acc_ar_col_ageing": "Ageing",
+  "acc_ar_col_status": "Status",
+  "acc_ar_col_actions": "Actions",
+  "acc_ar_active": "Active",
+  "acc_ar_disabled": "Disabled",
+  "acc_ar_over_limit": "Over limit",
+  "acc_ar_no_limit": "No limit",
+  "acc_ar_available": "{amount} available",
+  "@acc_ar_available": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_ar_over_by": "{amount} over",
+  "@acc_ar_over_by": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_ar_card_limit": "Limit {limit} · {headroom}",
+  "@acc_ar_card_limit": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "headroom": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_ar_statement": "Statement",
+  "acc_ar_settle": "Settle",
+  "acc_ar_limit": "Limit",
+  "acc_stmt_title": "Statement · {name}",
+  "@acc_stmt_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_stmt_col_date": "Date",
+  "acc_stmt_col_entry": "Entry",
+  "acc_stmt_col_amount": "Amount",
+  "acc_stmt_col_balance": "Balance",
+  "acc_stmt_closing": "Balance due",
+  "acc_stmt_empty_title": "No entries",
+  "acc_stmt_empty_body": "Charges and settlements appear here.",
+  "acc_settle_title": "Record settlement",
+  "acc_settle_subtitle": "{name} · balance {amount}",
+  "@acc_settle_subtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_settle_amount": "Amount received (₹)",
+  "acc_settle_mode": "Received by",
+  "acc_settle_reference": "Reference (optional)",
+  "acc_settle_date": "Date received",
+  "acc_settle_record": "Record settlement",
+  "acc_settle_done": "Settlement recorded.",
+  "acc_settle_err_amount": "Enter an amount above zero.",
+  "acc_settle_err_exceeds": "That is more than the balance of {amount}.",
+  "@acc_settle_err_exceeds": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_limit_title": "House account",
+  "acc_limit_enabled": "House account enabled",
+  "acc_limit_enabled_hint": "The customer can charge a bill to their account.",
+  "acc_limit_amount": "Credit limit (₹)",
+  "acc_limit_amount_hint": "Leave empty for no limit.",
+  "acc_limit_err": "Enter a limit above zero, or leave it empty.",
+  "acc_limit_saved": "House account saved.",
+  "acc_pick_title": "Add house account",
+  "acc_pick_subtitle": "Find the customer by name or phone digits.",
+  "acc_pick_search": "Search customers",
+  "acc_pick_go": "Search",
+  "acc_pick_none": "No customer found.",
+  "acc_x_title": "X-report (shift)",
+  "acc_x_subtitle": "Live totals so far. Nothing is saved.",
+  "acc_x_date": "Business date {date}",
+  "@acc_x_date": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_x_orders": "Orders",
+  "acc_x_orders_value": "{paid} paid · {open} open",
+  "@acc_x_orders_value": {
+    "placeholders": {
+      "paid": {
+        "type": "int"
+      },
+      "open": {
+        "type": "int"
+      }
+    }
+  },
+  "acc_x_gross": "Gross sales",
+  "acc_x_discounts": "Discounts",
+  "acc_x_net": "Net sales",
+  "acc_x_tips": "Tips",
+  "acc_x_by_payment": "By payment method",
+  "acc_x_payment_row": "{method} ({count})",
+  "@acc_x_payment_row": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "acc_x_cash_expected": "Expected cash in drawer",
+  "acc_x_voids": "Voids ({count})",
+  "@acc_x_voids": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "acc_x_refunds": "Refunds ({count})",
+  "@acc_x_refunds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "acc_pos_cash_in_out": "Cash in / out",
+  "acc_cash_title": "Cash in / out",
+  "acc_cash_subtitle": "Money into or out of the drawer outside sales.",
+  "acc_cash_in": "Paid in",
+  "acc_cash_out": "Paid out",
+  "acc_cash_amount": "Amount (₹)",
+  "acc_cash_reason": "Reason",
+  "acc_cash_reason_hint_in": "Reservation deposit · guest name",
+  "acc_cash_reason_hint_out": "Courier, petty payout",
+  "acc_cash_deposit_chip": "Reservation deposit",
+  "acc_cash_deposit_hint": "Books the cash as a customer deposit until it is used on the bill.",
+  "acc_cash_record": "Record",
+  "acc_cash_recorded": "Cash movement recorded.",
+  "acc_cash_err_amount": "Enter an amount above zero.",
+  "acc_cash_err_reason": "Give a reason of at least 3 characters.",
+  "acc_pay_house_title": "House account",
+  "acc_pay_house_chip": "House account · {balance} of {limit}",
+  "@acc_pay_house_chip": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_pay_house_chip_nolimit": "House account · balance {balance}",
+  "@acc_pay_house_chip_nolimit": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_pay_house_over": "Over the credit limit. The account must be settled first.",
+  "acc_pay_house_amount": "Charge to house account (₹)",
+  "acc_pay_house_hint": "Up to {amount} can be charged.",
+  "@acc_pay_house_hint": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_pay_house_hint_nolimit": "No credit limit is set.",
+  "acc_pay_house_applied": "Charged to house account: {amount}",
+  "@acc_pay_house_applied": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_warn_unbalanced": "Day locked, but the ledger entry was posted to suspense because it did not balance. Ask an accountant to review it.",
+  "@acc_warn_unbalanced": {},
+  "acc_l_apply": "Apply",
+  "acc_l_cancel": "Cancel",
+  "acc_l_save": "Save",
+  "acc_l_close": "Close",
+  "acc_l_prev": "Previous",
+  "acc_l_next": "Next",
+  "acc_l_from": "From",
+  "acc_l_to": "To",
+  "acc_l_total": "Total",
+  "acc_l_date_hint": "YYYY-MM-DD",
+  "acc_l_date_invalid": "Enter a date as YYYY-MM-DD",
+  "acc_l_range_order": "The start date is after the end date",
+  "acc_l_pick_date": "Pick a date",
+  "acc_l_page_of": "Page {page} of {pages}",
+  "@acc_l_page_of": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "acc_l_col_account": "Account",
+  "acc_l_col_balance": "Balance",
+  "acc_l_col_credit": "Credit",
+  "acc_l_col_date": "Date",
+  "acc_l_col_debit": "Debit",
+  "acc_l_col_journal": "Journal",
+  "acc_l_col_narration": "Narration",
+  "acc_l_col_party": "Party",
+  "acc_l_card_balance": "Balance {amount}",
+  "@acc_l_card_balance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_card_credit": "Credit {amount}",
+  "@acc_l_card_credit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_card_debit": "Debit {amount}",
+  "@acc_l_card_debit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_err_generic": "Something went wrong. Try again.",
+  "acc_l_err_network": "Couldn’t reach the server. Check your connection.",
+  "acc_l_err_forbidden": "You don’t have permission to do that",
+  "acc_l_err_unbalanced": "Debits and credits must be equal",
+  "acc_l_err_day_locked": "That day is locked, so it can’t be changed",
+  "acc_l_err_code_exists": "That account code is already used",
+  "acc_l_err_system_account": "System accounts keep their type and can’t be deleted",
+  "acc_l_err_has_postings": "An account with postings can’t change type",
+  "acc_l_err_has_balance": "An account with a balance can’t be switched off",
+  "acc_l_err_match_mismatch": "The selected lines don’t add up to the bank amount",
+  "acc_l_err_csv_unrecognised": "That file isn’t a bank statement CSV we recognise",
+  "acc_l_err_already_reversed": "This journal can’t be reversed again",
+  "acc_l_type_asset": "Assets",
+  "acc_l_type_liability": "Liabilities",
+  "acc_l_type_equity": "Equity",
+  "acc_l_type_income": "Income",
+  "acc_l_type_expense": "Expenses",
+  "acc_l_src_manual": "Manual",
+  "acc_l_src_day_close": "Day close",
+  "acc_l_src_cogs": "Cost of goods",
+  "acc_l_src_wastage": "Wastage",
+  "acc_l_src_bill": "Vendor bill",
+  "acc_l_src_debit_note": "Debit note",
+  "acc_l_src_vendor_payment": "Vendor payment",
+  "acc_l_src_expense": "Expense",
+  "acc_l_src_cash_movement": "Cash in/out",
+  "acc_l_src_house_settlement": "House account settlement",
+  "acc_l_src_bank_match": "Bank settlement",
+  "acc_l_src_opening": "Opening balances",
+  "acc_l_ledger_account": "Account",
+  "acc_l_ledger_party": "Party (vendor or customer ID)",
+  "acc_l_ledger_new_journal": "New journal",
+  "acc_l_ledger_opening": "Opening balance",
+  "acc_l_ledger_closing": "Closing balance",
+  "acc_l_ledger_empty": "No postings in this period",
+  "acc_l_ledger_no_accounts": "No accounts yet",
+  "acc_l_jr_reverse": "Reverse",
+  "acc_l_jr_reverse_title": "Reverse {number}",
+  "@acc_l_jr_reverse_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_jr_reverse_hint": "This posts a new journal with debits and credits swapped. The original stays on the books.",
+  "acc_l_jr_reason": "Reason",
+  "acc_l_jr_reason_short": "Enter a reason (at least 3 characters)",
+  "acc_l_jr_reversal_of": "Reversal of {number}",
+  "@acc_l_jr_reversal_of": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_jr_reversed": "This journal has been reversed",
+  "acc_l_jr_reversed_toast": "{number} reversed",
+  "@acc_l_jr_reversed_toast": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_mj_title": "New manual journal",
+  "acc_l_mj_date": "Date",
+  "acc_l_mj_narration": "Narration",
+  "acc_l_mj_post": "Post journal",
+  "acc_l_mj_add_line": "Add line",
+  "acc_l_mj_remove_line": "Remove line",
+  "acc_l_mj_line_account": "Line {n} account",
+  "@acc_l_mj_line_account": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "acc_l_mj_total_debit": "Total debit {amount}",
+  "@acc_l_mj_total_debit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_mj_total_credit": "Total credit {amount}",
+  "@acc_l_mj_total_credit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_mj_balanced": "Balanced",
+  "acc_l_mj_out_by": "Out by {amount}",
+  "@acc_l_mj_out_by": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_mj_posted": "Journal {number} posted",
+  "@acc_l_mj_posted": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_coa_empty": "No accounts yet",
+  "acc_l_coa_system": "System",
+  "acc_l_coa_inactive": "Inactive",
+  "acc_l_coa_add_sub": "Add sub-account",
+  "acc_l_coa_edit": "Edit account",
+  "acc_l_coa_expand": "Expand",
+  "acc_l_coa_collapse": "Collapse",
+  "acc_l_coa_add_title": "Add sub-account under {parent}",
+  "@acc_l_coa_add_title": {
+    "placeholders": {
+      "parent": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_coa_edit_title": "Edit account {code}",
+  "@acc_l_coa_edit_title": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_coa_code": "Account code",
+  "acc_l_coa_name": "Name",
+  "acc_l_coa_tally_name": "Tally ledger name",
+  "acc_l_coa_tally_hint": "Leave empty to use the account name",
+  "acc_l_coa_tally_line": "Tally: {name}",
+  "@acc_l_coa_tally_line": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_coa_type": "Type",
+  "acc_l_coa_type_line": "Type: {type}",
+  "@acc_l_coa_type_line": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_coa_system_note": "This is a system account. You can rename it, but its type is fixed and it can’t be deleted.",
+  "acc_l_coa_active": "Active",
+  "acc_l_coa_has_balance_note": "An account with a balance can’t be switched off.",
+  "acc_l_coa_code_required": "Enter a code without spaces",
+  "acc_l_coa_name_required": "Enter a name",
+  "acc_l_coa_added": "Added {name}",
+  "@acc_l_coa_added": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_coa_saved": "Saved {name}",
+  "@acc_l_coa_saved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_pl_view_pl": "Profit & loss",
+  "acc_l_pl_view_trial": "Trial balance",
+  "acc_l_pl_this_month": "This month",
+  "acc_l_pl_last_month": "Last month",
+  "acc_l_pl_fy_to_date": "Financial year to date",
+  "acc_l_pl_custom": "Custom",
+  "acc_l_pl_period": "{from} to {to}",
+  "@acc_l_pl_period": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_pl_compare": "Compared with {from} to {to}",
+  "@acc_l_pl_compare": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_pl_this_period": "This period",
+  "acc_l_pl_previous": "Previous period",
+  "acc_l_pl_income": "Income",
+  "acc_l_pl_total_income": "Total income",
+  "acc_l_pl_cogs": "Cost of goods sold",
+  "acc_l_pl_total_cogs": "Total cost of goods sold",
+  "acc_l_pl_gross_profit": "Gross profit",
+  "acc_l_pl_margin": "Gross margin {pct}%",
+  "@acc_l_pl_margin": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_pl_margin_previous": "Previous {pct}%",
+  "@acc_l_pl_margin_previous": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_pl_expenses": "Expenses by category",
+  "acc_l_pl_total_expenses": "Total expenses",
+  "acc_l_pl_net_profit": "Net profit",
+  "acc_l_pl_as_of": "As of",
+  "acc_l_tb_as_of": "Trial balance as of {date}",
+  "@acc_l_tb_as_of": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_tb_balanced": "Debits equal credits",
+  "acc_l_tb_out_by": "Out of balance by {amount}",
+  "@acc_l_tb_out_by": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_bank_import": "Import bank CSV",
+  "acc_l_bank_import_hint": "Import your bank statement as a CSV file. Lines are matched to the ledger automatically.",
+  "acc_l_bank_import_result": "Imported {imported} lines, skipped {duplicates} duplicates.",
+  "@acc_l_bank_import_result": {
+    "placeholders": {
+      "imported": {
+        "type": "int"
+      },
+      "duplicates": {
+        "type": "int"
+      }
+    }
+  },
+  "acc_l_bank_import_errors": "Rejected rows: {errors}.",
+  "@acc_l_bank_import_errors": {
+    "placeholders": {
+      "errors": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_bank_filter": "{label} ({count})",
+  "@acc_l_bank_filter": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "acc_l_bank_unmatched": "Unmatched",
+  "acc_l_bank_matched": "Matched",
+  "acc_l_bank_ignored": "Ignored",
+  "acc_l_bank_all": "All",
+  "acc_l_bank_none": "No bank lines yet. Import a statement to start.",
+  "acc_l_bank_none_filter": "No lines here",
+  "acc_l_bank_ref": "Ref {ref}",
+  "@acc_l_bank_ref": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_bank_money_in": "In {amount}",
+  "@acc_l_bank_money_in": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_bank_money_out": "Out {amount}",
+  "@acc_l_bank_money_out": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_bank_suggested": "Suggested: {narration} ({score}% match)",
+  "@acc_l_bank_suggested": {
+    "placeholders": {
+      "narration": {
+        "type": "String"
+      },
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "acc_l_bank_fee_line": "Settlement fee {fee} goes to Bank charges",
+  "@acc_l_bank_fee_line": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_bank_matched_to": "Matched to {summary}",
+  "@acc_l_bank_matched_to": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_bank_match": "Match",
+  "acc_l_bank_unmatch": "Unmatch",
+  "acc_l_bank_ignore": "Ignore",
+  "acc_l_bank_create_expense": "Create expense",
+  "acc_l_bank_matched_toast": "Matched",
+  "acc_l_bank_unmatched_toast": "Unmatched",
+  "acc_l_bank_ignored_toast": "Ignored",
+  "acc_l_bank_expense_toast": "Expense created and matched",
+  "acc_l_match_title": "Match bank line",
+  "acc_l_match_bank_amount": "Bank amount: {amount}",
+  "@acc_l_match_bank_amount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_match_pick": "Pick the ledger lines this bank line settles. Several lines must add up to the bank amount.",
+  "acc_l_match_none": "No ledger lines to match near this date",
+  "acc_l_match_score": "{score}% match",
+  "@acc_l_match_score": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "acc_l_match_selected": "Selected",
+  "acc_l_match_received": "Received in bank",
+  "acc_l_match_fee_label": "Settlement fee",
+  "acc_l_match_select": "Select at least one line",
+  "acc_l_match_exact": "Amounts match",
+  "acc_l_match_fee": "Settlement fee {fee} posts to Bank charges",
+  "@acc_l_match_fee": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_match_off_by": "Off by {amount}",
+  "@acc_l_match_off_by": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_expense_title": "Create expense from bank line",
+  "acc_l_expense_category": "Category",
+  "acc_l_expense_paid_to": "Paid to",
+  "acc_l_expense_paid_to_required": "Enter who was paid",
+  "acc_l_expense_create": "Create expense",
+  "acc_l_expense_summary": "{amount} paid on {date}. This books an expense paid from Bank and matches the line.",
+  "@acc_l_expense_summary": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_export_title": "Export to Tally / Xero",
+  "acc_l_export_format": "Format",
+  "acc_l_export_tally": "Tally XML",
+  "acc_l_export_csv": "CSV journal",
+  "acc_l_export_tally_hint": "Sales, Purchase, Payment, Receipt and Journal vouchers for import into Tally Prime.",
+  "acc_l_export_csv_hint": "One row per journal line, for Xero, Zoho or a spreadsheet.",
+  "acc_l_export_run": "Export",
+  "acc_l_export_saved": "Exported {file}",
+  "@acc_l_export_saved": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_set_title": "Accounting settings",
+  "acc_l_set_breadcrumb": "Settings",
+  "acc_l_set_no_access": "You can’t see accounting settings",
+  "acc_l_set_saved": "Accounting settings saved",
+  "acc_l_set_rev_title": "Revenue accounts",
+  "acc_l_set_rev_hint": "Which income account each tax class posts its sales to.",
+  "acc_l_set_rev_class": "Revenue account for {name}",
+  "@acc_l_set_rev_class": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "acc_l_set_rev_default": "Default (Other sales)",
+  "acc_l_set_rev_none": "No tax classes yet. Add them under Tax settings.",
+  "acc_l_set_cat_title": "Expense categories",
+  "acc_l_set_cat_hint": "Each category posts its expenses to a ledger account. Existing expenses keep their category.",
+  "acc_l_set_cat_name": "Category name",
+  "acc_l_set_cat_account": "Ledger account",
+  "acc_l_set_cat_add": "Add category",
+  "acc_l_set_cat_remove": "Remove category",
+  "acc_l_set_general_title": "Payables, cash and year",
+  "acc_l_set_fy": "Financial year starts in",
+  "acc_l_set_terms": "Default payment terms (days)",
+  "acc_l_set_terms_hint": "Used for vendor bills when the vendor has no terms.",
+  "acc_l_set_tolerance": "Cash difference tolerance (₹)",
+  "acc_l_set_tolerance_hint": "A reason is needed at day close when the difference is more than this.",
+  "acc_l_set_lock_pin": "Day lock needs a manager PIN",
+  "acc_l_set_lock_pin_hint": "Ask for a PIN when locking a day.",
+  "acc_l_set_tally_title": "Tally export",
+  "acc_l_set_tally_hint": "Names used in the Tally XML.",
+  "acc_l_set_tally_company": "Company name",
+  "acc_l_set_tally_company_hint": "Optional. Leave empty to import into the open company.",
+  "acc_l_set_tally_sales": "Sales voucher type",
+  "acc_l_set_tally_purchase": "Purchase voucher type",
+  "acc_l_set_err_range": "Enter a number from {min} to {max}",
+  "@acc_l_set_err_range": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "acc_l_set_err_tolerance": "Enter an amount of 0 or more",
+  "acc_l_set_err_required": "This is required",
+  "acc_l_set_err_cat_name": "Enter a category name",
+  "acc_l_set_err_cat_duplicate": "Two categories can’t share a name",
+  "acc_l_set_err_cat_account": "Pick a ledger account",
+  "acc_l_month_1": "January",
+  "acc_l_month_2": "February",
+  "acc_l_month_3": "March",
+  "acc_l_month_4": "April",
+  "acc_l_month_5": "May",
+  "acc_l_month_6": "June",
+  "acc_l_month_7": "July",
+  "acc_l_month_8": "August",
+  "acc_l_month_9": "September",
+  "acc_l_month_10": "October",
+  "acc_l_month_11": "November",
+  "acc_l_month_12": "December"
 }

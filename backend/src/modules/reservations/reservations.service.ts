@@ -6,6 +6,7 @@ import { apiError } from '../../common/filters/api-error';
 import { businessDateFor } from '../../common/pricing/business-date';
 import { hashToken } from '../auth/token.util';
 import { CrmHooks } from '../crm/crm-hooks';
+import { ReservationCashHooks } from '../accounting/cash/reservation-cash-hooks'; // Phase 7 A-C
 import { OrdersRepository } from '../orders/orders.repository';
 import { QueueHooks } from '../queue/queue-hooks';
 import { normalisePhone } from '../queue/queue-math';
@@ -84,6 +85,8 @@ export class ReservationsService implements OnModuleInit {
     private hooks: ReservationHooks,
     @Optional() private crm?: CrmHooks,
     @Optional() private queueHooks?: QueueHooks,
+    // Phase 7 A-C: deposit paid-in (CASH), forfeit and refund accounting. Absent: deposits behave as in Phase 6.
+    @Optional() private cashHooks?: ReservationCashHooks,
   ) {}
 
   onModuleInit(): void {
@@ -276,6 +279,8 @@ export class ReservationsService implements OnModuleInit {
         },
         tableIds,
       );
+      // Phase 7 A-C: a deposit taken with the booking (CASH: paid-in to the drawer).
+      if (input.deposit) await this.depositTaken(tx, created, input.deposit, input.createdById);
       if (confirmed) await this.notify(tx, created, 'RES_CONFIRMED', outlet?.name ?? '', tz);
       return created;
     });
@@ -367,6 +372,7 @@ export class ReservationsService implements OnModuleInit {
         if ((await this.repo.markDepositPaid(tx, row.id, deposit)) === 0) {
           throw apiError(409, 'DEPOSIT_ALREADY_PAID', 'A deposit is already recorded for this booking');
         }
+        await this.depositTaken(tx, row, deposit, auth.userId); // Phase 7 A-C
       }
       if (Object.keys(data).length) await this.repo.update(tx, row.id, data);
       const latest = (await this.repo.findById(row.id, undefined, tx)) as ReservationRow;
@@ -466,11 +472,12 @@ export class ReservationsService implements OnModuleInit {
       throw apiError(409, 'RESERVATION_CLOSED', 'This booking is closed', { status: row.status });
     }
     const deposit = this.cleanDeposit(dto);
-    // The cash was handed over at the desk; the cash-drawer module has no paid-in concept yet (known gap).
+    // Phase 7 A-C: a CASH deposit is a paid-in to the drawer (the Phase 6 gap), via ReservationCashHooks.
     const fresh = await this.repo.transaction(async (tx) => {
       if ((await this.repo.markDepositPaid(tx, id, deposit)) === 0) {
         throw apiError(409, 'DEPOSIT_ALREADY_PAID', 'A deposit is already recorded for this booking');
       }
+      await this.depositTaken(tx, row, deposit, auth.userId);
       return (await this.repo.findById(id, undefined, tx)) as ReservationRow;
     });
     this.publish([this.event(fresh)]);
@@ -729,11 +736,16 @@ export class ReservationsService implements OnModuleInit {
     const outlet = await this.repo.findOutlet(row.outletId);
     const tz = outlet?.timezone ?? 'Asia/Kolkata';
     let freed: string[] = [];
+    const depositWasPaid = row.depositStatus === 'PAID'; // Phase 7 A-C: read before the transition changes it
     const fresh = await this.repo.transaction(async (tx) => {
       if ((await this.repo.transition(tx, row.id, spec.from, spec.data(row, now))) === 0) {
         throw apiError(409, 'RESERVATION_BAD_STATUS', 'This booking changed, please refresh', {});
       }
       const updated = (await this.repo.findById(row.id, undefined, tx)) as ReservationRow;
+      // Phase 7 A-C: a PAID deposit that this transition forfeited or refunded leaves the customer-deposit liability.
+      if (depositWasPaid && (updated.depositStatus === 'FORFEITED' || updated.depositStatus === 'REFUNDED')) {
+        await this.depositReleased(tx, updated, updated.depositStatus);
+      }
       if (spec.release) freed = await this.releaseTables(tx, updated, now, cfg);
       if (spec.message) await this.notify(tx, updated, spec.message, outlet?.name ?? '', tz);
       return updated;
@@ -755,6 +767,39 @@ export class ReservationsService implements OnModuleInit {
     const c: unknown = await this.crm.findOrCreateByPhone(tx, { tenantId, name, phoneE164, source: 'RESERVATION' });
     if (typeof c === 'string') return c;
     return (c as { id?: string } | null)?.id ?? null;
+  }
+
+  /** Phase 7 A-C: tells accounting a deposit was recorded as PAID (inside the caller's transaction). */
+  private async depositTaken(
+    tx: Prisma.TransactionClient,
+    row: ReservationRow,
+    deposit: { amount: number; method: 'CASH' | 'UPI' | 'CARD' },
+    userId: string | null,
+  ): Promise<void> {
+    await this.cashHooks?.depositReceived(tx, {
+      tenantId: row.tenantId,
+      outletId: row.outletId,
+      reservationId: row.id,
+      guestName: row.guestName,
+      amount: deposit.amount,
+      method: deposit.method,
+      userId,
+    });
+  }
+
+  /** Phase 7 A-C: a PAID deposit became FORFEITED (Dr customer deposits / Cr other sales) or REFUNDED. */
+  private async depositReleased(tx: Prisma.TransactionClient, row: ReservationRow, outcome: 'FORFEITED' | 'REFUNDED'): Promise<void> {
+    if (!row.depositAmount || !row.depositMethod) return;
+    await this.cashHooks?.depositReleased(tx, {
+      tenantId: row.tenantId,
+      outletId: row.outletId,
+      reservationId: row.id,
+      guestName: row.guestName,
+      amount: row.depositAmount,
+      method: row.depositMethod,
+      userId: null,
+      outcome,
+    });
   }
 
   private cleanDeposit(d: DepositDto): { amount: number; method: 'CASH' | 'UPI' | 'CARD'; reference: string | null } {
