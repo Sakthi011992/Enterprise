@@ -1,6 +1,6 @@
 import { Shift } from '@prisma/client';
 import { addDays } from '../../reservations/reservation-time';
-import { weekDates, weekHours } from '../hr-math';
+import { CoverShift, weekDates, weekHours } from '../hr-math';
 import { isoOf, localIso, localHHMM } from '../hr-common';
 import { ShiftView } from './roster.types';
 
@@ -63,3 +63,20 @@ export function overHours(minutes: number, maxWeeklyHours: number): number {
 }
 
 export { weekDates };
+
+export const toCoverShift = (s: Shift): CoverShift => ({
+  id: s.id,
+  staffId: s.staffId,
+  date: isoOf(s.date),
+  startAt: s.startAt,
+  endAt: s.endAt,
+  breakMinutes: s.breakMinutes,
+  status: s.status,
+});
+
+export const toCoverLeave = (l: { staffId: string; fromDate: Date; toDate: Date; status: string }) => ({
+  staffId: l.staffId,
+  fromDate: isoOf(l.fromDate),
+  toDate: isoOf(l.toDate),
+  status: l.status,
+});

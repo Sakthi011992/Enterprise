@@ -8,7 +8,7 @@ import { normalisePhone } from '../../queue/queue-math';
 import { QueueMessagingService } from '../../queue-messaging/queue-messaging.service';
 import { addDays, businessDayWindow } from '../../reservations/reservation-time';
 import { canEdit, DATE_RE, diffDays, isoOf, localHHMM, minutesBetween, num, prettyDate, shortDate } from '../hr-common';
-import { coverCandidates, CoverShift, forecastSales, labourCost, mondayOf, overlaps, shiftInstants, weekDates, weekHours } from '../hr-math';
+import { coverCandidates, forecastSales, labourCost, mondayOf, overlaps, shiftInstants, weekDates, weekHours } from '../hr-math';
 import { HrSupportRepository } from '../hr-support.repository';
 import { LeaveRepository } from '../leave/leave.repository';
 import { StaffRepository } from '../staff/staff.repository';
@@ -16,7 +16,7 @@ import { StaffService } from '../staff/staff.service';
 import { SwapsRepository } from '../swaps/swaps.repository';
 import { CopyWeekDto, CreateShiftDto, PublishDto, RosterQueryDto, UpdateShiftDto } from './roster.dto';
 import { RosterRepository } from './roster.repository';
-import { overHours, toShiftView, weeklyMinutes, weeklyMinutesByStaff } from './roster-math';
+import { overHours, toCoverLeave, toCoverShift, toShiftView, weeklyMinutes, weeklyMinutesByStaff } from './roster-math';
 import { RosterStaffRow, RosterWeek, ShiftView } from './roster.types';
 import { ShiftViewService } from './shift-view.service';
 
@@ -517,20 +517,3 @@ export class RosterService {
     });
   }
 }
-
-export const toCoverShift = (s: Shift): CoverShift => ({
-  id: s.id,
-  staffId: s.staffId,
-  date: isoOf(s.date),
-  startAt: s.startAt,
-  endAt: s.endAt,
-  breakMinutes: s.breakMinutes,
-  status: s.status,
-});
-
-export const toCoverLeave = (l: { staffId: string; fromDate: Date; toDate: Date; status: string }) => ({
-  staffId: l.staffId,
-  fromDate: isoOf(l.fromDate),
-  toDate: isoOf(l.toDate),
-  status: l.status,
-});
