@@ -875,7 +875,7 @@ class MockMyHrRepository implements MyHrRepository {
           status: 423,
           code: 'PIN_LOCKED',
           message: 'Locked.',
-          details: {'lockedUntil': _now.add(const Duration(minutes: 15)).toUtc().toIso8601String()},
+          details: {'lockedUntil': DateTime.now().add(const Duration(minutes: 15)).toUtc().toIso8601String()},
         );
       }
       if (key == null) {
@@ -885,7 +885,7 @@ class MockMyHrRepository implements MyHrRepository {
             status: 423,
             code: 'PIN_LOCKED',
             message: 'Locked.',
-            details: {'lockedUntil': _now.add(const Duration(minutes: 15)).toUtc().toIso8601String()},
+            details: {'lockedUntil': DateTime.now().add(const Duration(minutes: 15)).toUtc().toIso8601String()},
           );
         }
         throw ApiError(
