@@ -45,6 +45,11 @@ class _ClockDialogState extends ConsumerState<ClockDialog> {
   bool _busy = false;
   bool _needAction = false;
   Object? _error;
+
+  /// Set when the PIN matched several people: pick one, then the same action
+  /// and PIN are sent again with that person's id.
+  List<Colleague>? _candidates;
+  String? _pendingPin;
   Timer? _ticker;
   DateTime? _lockedUntil;
 
@@ -54,17 +59,28 @@ class _ClockDialogState extends ConsumerState<ClockDialog> {
     super.dispose();
   }
 
-  Future<void> _submit(String action, {String? pin}) async {
+  Future<void> _submit(String action, {String? pin, String? staffId}) async {
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final result = await ref.read(myHrRepositoryProvider).clock(action, pin: pin);
+      final result = await ref.read(myHrRepositoryProvider).clock(action, pin: pin, staffId: staffId);
       ref.invalidate(myHrProvider);
       if (mounted) Navigator.of(context).pop(result);
     } catch (e) {
       if (!mounted) return;
+      if (hrMeIsPinAmbiguous(e) && pin != null && staffId == null) {
+        final found = hrMeCandidates(e);
+        if (found.isNotEmpty) {
+          setState(() {
+            _busy = false;
+            _candidates = found;
+            _pendingPin = pin;
+          });
+          return;
+        }
+      }
       setState(() {
         _busy = false;
         _error = e;
@@ -198,9 +214,59 @@ class _ClockDialogState extends ConsumerState<ClockDialog> {
     );
   }
 
+  Widget _pickBody(AppLocalizations l, ThemeTokens t, List<Colleague> candidates) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l.hr_me_clock_ambiguous,
+          key: const ValueKey('hr-clock-ambiguous'),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        SizedBox(height: t.spacing.md),
+        Wrap(
+          spacing: t.spacing.sm,
+          runSpacing: t.spacing.sm,
+          children: [
+            for (final c in candidates)
+              AppButton(
+                key: ValueKey('hr-clock-cand-${c.id}'),
+                label: c.name,
+                variant: AppButtonVariant.secondary,
+                loading: _busy,
+                onPressed: _busy ? null : () => _submit(_pickedAction ?? ClockAction.clockIn, pin: _pendingPin, staffId: c.id),
+              ),
+          ],
+        ),
+        if (_error != null) ...[
+          SizedBox(height: t.spacing.md),
+          InlineAlert(key: const ValueKey('hr-clock-error'), message: hrMeErrorMessage(l, _error!)),
+        ],
+        SizedBox(height: t.spacing.md),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AppButton(
+            key: const ValueKey('hr-clock-ambiguous-back'),
+            label: l.hr_me_clock_ambiguous_back,
+            variant: AppButtonVariant.ghost,
+            onPressed: _busy
+                ? null
+                : () => setState(() {
+                      _candidates = null;
+                      _pendingPin = null;
+                      _error = null;
+                    }),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _pinBody(BuildContext context, AppLocalizations l, ThemeTokens t) {
     final pinError = _error != null && hrMeIsPinError(_error!);
     final locked = _locked;
+    final candidates = _candidates;
+    if (candidates != null) return _pickBody(l, t, candidates);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
