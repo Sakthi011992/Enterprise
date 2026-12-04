@@ -84,6 +84,17 @@ Map<String, PermissionGrant> accountantMatrix() => {
       Perm.crmCustomers: g(AccessLevel.view),
     };
 
+/// HR column (Phase 8): the five hr keys EDIT, users and accounting VIEW. No sales, reports or stock keys.
+Map<String, PermissionGrant> hrMatrix() => {
+      Perm.hrRoster: g(AccessLevel.edit),
+      Perm.hrAttendance: g(AccessLevel.edit),
+      Perm.hrLeave: g(AccessLevel.edit),
+      Perm.hrTips: g(AccessLevel.edit),
+      Perm.hrPayroll: g(AccessLevel.edit),
+      Perm.adminUsers: g(AccessLevel.view),
+      Perm.accountingView: g(AccessLevel.view),
+    };
+
 /// Waiter column: orders, menu view, kitchen display view.
 Map<String, PermissionGrant> waiterMatrix() => {
       Perm.salesOrdersTake: g(AccessLevel.edit),
@@ -269,6 +280,22 @@ void main() {
     );
     final tabs = mobileTabs(session, visibleNavItems(session)).map((i) => i.id).toList();
     expect(tabs, ['accounting', 'procurement', 'customers', 'accounting-settings']);
+  });
+
+  test('the hr persona footer bar lists only pages it can open ("staff" arrives with H-D)', () {
+    final session = Session(
+      user: const SessionUser(id: 'u', username: 'lena', displayName: 'Lena'),
+      tenant: const NamedRef(id: 't', name: 'Default venue'),
+      outlet: const OutletRef(id: 'o', name: 'Main outlet', code: 'MAIN'),
+      persona: const PersonaRef(id: 'p', key: 'hr', name: 'HR', homeRoute: '/staff'),
+      permissions: hrMatrix(),
+      outlets: const [],
+      role: 'USER',
+    );
+    final tabs = mobileTabs(session, visibleNavItems(session)).map((i) => i.id).toList();
+    expect(tabs.where((id) => id != 'staff').toList(), ['accounting', 'users', 'personas']);
+    expect(tabs, isNot(contains('dashboard')));
+    expect(tabs, isNot(contains('pos')));
   });
 
   test('Accounting settings needs accounting.ledger and has its own route', () {
