@@ -109,3 +109,31 @@ describe('templates', () => {
     expect(maskPhone(null)).toBe('(none)');
   });
 });
+
+// Phase 8 H-B
+describe('QueueMessagingService.enqueueStaff (Phase 8)', () => {
+  const vars = { name: 'Meera', outlet: 'Pegs & Bottles', week: '16 Nov', shifts: 'Fri 20 Nov 19:00-02:00 Main bar' };
+
+  it('writes a STAFF_ROSTER row with no entry and no reservation', async () => {
+    const { svc, repo } = setup();
+    const ok = await svc.enqueueStaff(tx, { tenantId: 't1', outletId: 'o1', toE164: '+919876500201', vars });
+    expect(ok).toBe(true);
+    const [, data] = repo.createMessage.mock.calls[0];
+    expect(data).toMatchObject({ tenantId: 't1', entryId: null, reservationId: null, channel: 'WHATSAPP', kind: 'STAFF_ROSTER', toE164: '+919876500201', locale: 'en' });
+    expect(data.body).toContain('Meera');
+    expect(data.body).toContain('Fri 20 Nov 19:00-02:00 Main bar');
+    expect(data.body).not.toContain('{');
+  });
+  it('sends a pre-rendered body as is', async () => {
+    const { svc, repo } = setup();
+    await svc.enqueueStaff(tx, { tenantId: 't1', toE164: '+919876500201', body: 'Your week' });
+    expect(repo.createMessage.mock.calls[0][1].body).toBe('Your week');
+  });
+  it('does nothing when WhatsApp is disabled for the outlet or the number is empty', async () => {
+    const a = setup({ ...DEFAULT_QUEUE_CONFIG, whatsapp: { enabled: false } });
+    expect(await a.svc.enqueueStaff(tx, { tenantId: 't1', outletId: 'o1', toE164: '+919876500201', vars })).toBe(false);
+    expect(a.repo.createMessage).not.toHaveBeenCalled();
+    const b = setup();
+    expect(await b.svc.enqueueStaff(tx, { tenantId: 't1', toE164: '', vars })).toBe(false);
+  });
+});

@@ -12,6 +12,8 @@ import '../../../core/realtime/realtime_client.dart';
 import '../../../core/ui/ui.dart';
 import '../../accounting/presentation/accounting_l10n.dart';
 import '../../accounting/presentation/cash_movement_dialog.dart';
+import '../../hr/presentation/clock/clock_dialog.dart';
+import '../../hr/presentation/me/hr_me_l10n.dart';
 import '../../tabs/presentation/open_tab_dialog.dart';
 import '../data/offline_queue.dart';
 import '../data/pos_models.dart';
@@ -205,6 +207,13 @@ class _QuickStartState extends ConsumerState<_QuickStart> {
                   variant: AppButtonVariant.ghost,
                   onPressed: _cashInOut,
                 ),
+              // Phase 8 (H-E): clock in / out, for yourself or by a colleague's PIN.
+              AppIconButton(
+                key: const ValueKey('pos-clock'),
+                icon: Icons.access_time,
+                tooltip: context.hrMeL10n.hr_me_clock_title,
+                onPressed: () => showClockDialog(context),
+              ),
               AppIconButton(
                 icon: Icons.refresh,
                 tooltip: 'Refresh tables',
