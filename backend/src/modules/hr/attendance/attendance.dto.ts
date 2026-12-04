@@ -17,6 +17,11 @@ export class ClockDto {
   @IsString()
   @Matches(/^\d{4}$/, { message: 'pin must be 4 digits' })
   pin?: string;
+
+  @ApiPropertyOptional({ description: 'With a PIN: the StaffProfile id picked after PIN_AMBIGUOUS. Only that person is checked.' })
+  @IsOptional()
+  @IsString()
+  staffId?: string;
 }
 
 export class AttendanceRangeDto {

@@ -87,8 +87,24 @@ export class AttendanceService {
 
     let staff: StaffView | null;
     if (dto.pin) {
-      const roster = await this.repo.profilesByOutlets([auth.outletId], true);
-      const ownerId = await this.authService.verifyPinAmong(auth.userId, dto.pin, roster.map((s) => s.userId));
+      const all = await this.repo.profilesByOutlets([auth.outletId], true);
+      // After PIN_AMBIGUOUS the person picks their name: then only their PIN is checked.
+      const roster = dto.staffId ? all.filter((s) => s.id === dto.staffId) : all;
+      if (dto.staffId && !roster.length) throw apiError(404, 'STAFF_PROFILE_NOT_FOUND', 'No staff profile for this user at this outlet');
+      let ownerId: string;
+      try {
+        ownerId = await this.authService.verifyPinAmong(auth.userId, dto.pin, roster.map((s) => s.userId));
+      } catch (e) {
+        const err = e as { getStatus?: () => number; getResponse?: () => unknown };
+        const body = err.getResponse?.() as { code?: string; details?: { candidateUserIds?: string[] } } | undefined;
+        if (body?.code === 'PIN_AMBIGUOUS') {
+          const ids = new Set(body.details?.candidateUserIds ?? []);
+          throw apiError(409, 'PIN_AMBIGUOUS', 'This PIN belongs to more than one person. Pick your name.', {
+            candidates: all.filter((s) => ids.has(s.userId)).map((s) => ({ id: s.id, name: s.name })),
+          });
+        }
+        throw e;
+      }
       staff = roster.find((s) => s.userId === ownerId) ?? null;
     } else {
       staff = await this.repo.profileByUser(auth.outletId, auth.userId);

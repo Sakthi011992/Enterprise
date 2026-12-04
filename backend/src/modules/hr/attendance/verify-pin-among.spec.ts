@@ -22,6 +22,14 @@ describe('AuthService.verifyPinAmong', () => {
     expect(await service.verifyPinAmong('pos', '1357', ['meera', 'arun'])).toBe('meera');
   });
 
+  it('two people with the same PIN: PIN_AMBIGUOUS with both, and a single candidate then resolves it', async () => {
+    const { service } = setup({ pos: { pin: '1111' }, meera: { pin: '1357' }, lena: { pin: '1357' } });
+    const err = await service.verifyPinAmong('pos', '1357', ['pos', 'meera', 'lena']).catch((e) => e);
+    expect(err.getStatus()).toBe(409);
+    expect(err.getResponse()).toMatchObject({ code: 'PIN_AMBIGUOUS', details: { candidateUserIds: ['meera', 'lena'] } });
+    expect(await service.verifyPinAmong('pos', '1357', ['lena'])).toBe('lena');
+  });
+
   it('resets the failed attempts of the PIN owner on success', async () => {
     const { service, rows } = setup({ pos: { pin: '1111' }, meera: { pin: '1357', failedAttempts: 2 } });
     await service.verifyPinAmong('pos', '1357', ['meera']);
