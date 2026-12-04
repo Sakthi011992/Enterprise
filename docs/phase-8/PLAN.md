@@ -88,11 +88,11 @@ Blocked, with a "Fix attendance" link, while clock-outs are missing.
 6. Swap: Meera offers Sun 23 Evening to Arun → Arun accepts → the manager approves → the roster shows Arun on that
    shift.
 7. Tips, week 17–23 Nov:
-   - pool = tips ₹31,200 + service charge ₹12,540 − house 20 % of service = ₹43,732;
+   - pool = tips ₹31,200 + service charge ₹12,540 − house 20 % of service (₹2,508) = ₹41,232;
    - split by hours × role points (Meera 1.2 × 46 h, …);
    - adjust one line by +₹100 with a reason;
    - **Lock & add to payroll** → payout lines plus a journal: Dr Tips payable 31,200, Dr Service charge payable
-     12,540 / Cr Payroll payable 43,732, Cr Service charge income 2,508. It balances.
+     12,540 / Cr Payroll payable 41,232, Cr Service charge income 2,508. It balances.
 8. Payroll export, November: blocked by "2 staff have missing clock-outs (Arun 14 Nov, Lena 18 Nov)". Fix both in
    Attendance (with a reason) → export Excel: 15 staff, hours, overtime, tips. Tally CSV and Zoho CSV download.
 9. Staff app (Meera, phone): today 7:00 pm – 2:00 am · Main bar, clocked in 6:52 pm · on time; next shifts; tips

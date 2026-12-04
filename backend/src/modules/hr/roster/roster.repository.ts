@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, Shift } from '@prisma/client';
 import { toDateOnly } from '../../../common/pricing/business-date';
 import { PrismaService } from '../../../prisma/prisma.service';
 
@@ -15,7 +15,7 @@ export class RosterRepository {
   }
 
   shiftsByIds(ids: string[], db: Db = this.prisma) {
-    return ids.length ? db.shift.findMany({ where: { id: { in: ids } } }) : Promise.resolve([]);
+    return ids.length ? db.shift.findMany({ where: { id: { in: ids } } }) : Promise.resolve([] as Shift[]);
   }
 
   /**

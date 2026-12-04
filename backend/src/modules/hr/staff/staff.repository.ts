@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, ShiftTemplate, StaffProfile, Station } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 
 type Db = Prisma.TransactionClient;
@@ -27,7 +27,7 @@ export class StaffRepository {
   }
 
   profilesByIds(ids: string[], db: Db = this.prisma) {
-    return ids.length ? db.staffProfile.findMany({ where: { id: { in: ids } } }) : Promise.resolve([]);
+    return ids.length ? db.staffProfile.findMany({ where: { id: { in: ids } } }) : Promise.resolve([] as StaffProfile[]);
   }
 
   createProfile(data: Prisma.StaffProfileUncheckedCreateInput) {
@@ -53,7 +53,7 @@ export class StaffRepository {
   }
 
   stationsByIds(ids: string[], db: Db = this.prisma) {
-    return ids.length ? db.station.findMany({ where: { id: { in: ids } } }) : Promise.resolve([]);
+    return ids.length ? db.station.findMany({ where: { id: { in: ids } } }) : Promise.resolve([] as Station[]);
   }
 
   createStation(data: Prisma.StationUncheckedCreateInput) {
@@ -79,7 +79,7 @@ export class StaffRepository {
   }
 
   templatesByIds(ids: string[], db: Db = this.prisma) {
-    return ids.length ? db.shiftTemplate.findMany({ where: { id: { in: ids } } }) : Promise.resolve([]);
+    return ids.length ? db.shiftTemplate.findMany({ where: { id: { in: ids } } }) : Promise.resolve([] as ShiftTemplate[]);
   }
 
   createTemplate(data: Prisma.ShiftTemplateUncheckedCreateInput) {

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { LeaveStatus, Prisma } from '@prisma/client';
+import { LeaveBalance, LeaveRequest, LeaveStatus, Prisma } from '@prisma/client';
 import { toDateOnly } from '../../../common/pricing/business-date';
 import { PrismaService } from '../../../prisma/prisma.service';
 
@@ -52,7 +52,7 @@ export class LeaveRepository {
       ? db.leaveRequest.findMany({
           where: { staffId: { in: staffIds }, status: { in: statuses }, fromDate: { gte: toDateOnly(from), lte: toDateOnly(to) } },
         })
-      : Promise.resolve([]);
+      : Promise.resolve([] as LeaveRequest[]);
   }
 
   create(tx: Db, data: Prisma.LeaveRequestUncheckedCreateInput) {
@@ -64,7 +64,7 @@ export class LeaveRepository {
   }
 
   balances(staffIds: string[], year: number, db: Db = this.prisma) {
-    return staffIds.length ? db.leaveBalance.findMany({ where: { staffId: { in: staffIds }, year } }) : Promise.resolve([]);
+    return staffIds.length ? db.leaveBalance.findMany({ where: { staffId: { in: staffIds }, year } }) : Promise.resolve([] as LeaveBalance[]);
   }
 
   findBalance(staffId: string, typeKey: string, year: number, db: Db = this.prisma) {
