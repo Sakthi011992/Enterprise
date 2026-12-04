@@ -22,6 +22,9 @@ const _personaTabs = <String, List<String>>{
   'storekeeper': ['stock-count', 'inventory', 'procurement', 'availability'],
   // Phase 7: the accountant's reports.view is VIEW, below the dashboard's LIMITED, so no dashboard tab.
   'accountant': ['accounting', 'procurement', 'customers', 'accounting-settings'],
+  // Phase 8: hr holds hr.* EDIT, admin.users VIEW and accounting.view VIEW, but no sales, reports or stock keys.
+  // 'staff' is added by H-D (visible with any hr.* VIEW) and is skipped until then; the rest are pages hr can open.
+  'hr': ['staff', 'accounting', 'users', 'personas'],
 };
 
 const _tabCount = 4;

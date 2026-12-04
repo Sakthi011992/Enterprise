@@ -2174,6 +2174,7 @@ enum QueueMessageKind {
   RES_CANCELLED
   RES_NO_SHOW
   RES_CONFIRM_ACK
+  STAFF_ROSTER
 }
 
 enum QueueMessageChannel {
@@ -2462,6 +2463,7 @@ enum JournalSource {
   HOUSE_SETTLEMENT
   BANK_MATCH
   OPENING
+  TIP_PAYOUT
 }
 
 enum BillStatus {
@@ -2683,4 +2685,235 @@ model AccountingConfig {
   updatedAt   DateTime @updatedAt
 
   @@map("accounting_configs")
+}
+
+// ---------------------------------------------------------------------------
+// Phase 8: staff & HR (docs/phase-8/PLAN.md 2.1). No salary or bank data (D-1).
+// ---------------------------------------------------------------------------
+
+enum ShiftStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+enum AttendanceEventType {
+  CLOCK_IN
+  BREAK_START
+  BREAK_END
+  CLOCK_OUT
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  CANCELLED
+}
+
+enum SwapStatus {
+  OFFERED
+  ACCEPTED
+  APPROVED
+  DECLINED
+  CANCELLED
+}
+
+enum TipSplitMethod {
+  HOURS_X_POINTS
+  EQUAL
+  HOURS
+}
+
+enum TipPoolStatus {
+  DRAFT
+  LOCKED
+}
+
+model StaffProfile {
+  id               String    @id @default(uuid())
+  tenantId         String
+  outletId         String
+  userId           String
+  roleKey          String // "bartender" | "captain" | "chef" | "cashier" | "manager" | "waiter" | ...
+  designation      String? // free text shown on the roster
+  defaultStationId String?
+  hourlyCost       Decimal?  @db.Decimal(10, 2) // labour-cost estimate only; not salary
+  maxWeeklyHours   Int       @default(48)
+  joinedOn         DateTime? @db.Date
+  whatsappConsent  Boolean   @default(false)
+  active           Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([outletId, userId])
+  @@index([tenantId])
+  @@map("staff_profiles")
+}
+
+model Station {
+  id       String  @id @default(uuid())
+  tenantId String
+  outletId String
+  name     String // "Main bar"
+  active   Boolean @default(true)
+
+  @@unique([outletId, name])
+  @@map("stations")
+}
+
+model ShiftTemplate {
+  id           String  @id @default(uuid())
+  tenantId     String
+  outletId     String
+  name         String // "Evening"
+  startTime    String // "16:00" outlet-local
+  endTime      String // "00:00"; end <= start = next day
+  breakMinutes Int     @default(30)
+  color        String? // token name, e.g. "accent" | "info"
+  active       Boolean @default(true)
+
+  @@unique([outletId, name])
+  @@map("shift_templates")
+}
+
+model Shift {
+  id           String      @id @default(uuid())
+  tenantId     String
+  outletId     String
+  staffId      String // StaffProfile.id
+  date         DateTime    @db.Date // outlet-local day the shift belongs to
+  startAt      DateTime
+  endAt        DateTime
+  templateId   String?
+  stationId    String?
+  breakMinutes Int         @default(30)
+  note         String? // <= 140, shown to the staff member
+  status       ShiftStatus @default(DRAFT)
+  publishedAt  DateTime?
+  createdById  String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([outletId, date])
+  @@index([staffId, date])
+  @@map("shifts")
+}
+
+model AttendanceEvent {
+  id         String              @id @default(uuid())
+  tenantId   String
+  outletId   String
+  staffId    String
+  shiftId    String? // matched roster shift (nearest by start within +-4 h)
+  type       AttendanceEventType
+  at         DateTime
+  source     String // "PIN" | "APP" | "MANAGER"
+  deviceId   String?
+  editedById String? // manager edits
+  editReason String?
+  voidedAt   DateTime? // edits void the old event and insert a new one (audit trail)
+  createdAt  DateTime            @default(now())
+
+  @@index([outletId, at])
+  @@index([staffId, at])
+  @@map("attendance_events")
+}
+
+model LeaveRequest {
+  id          String      @id @default(uuid())
+  tenantId    String
+  outletId    String
+  staffId     String
+  typeKey     String // "casual" | "sick" | "earned" (config)
+  fromDate    DateTime    @db.Date
+  toDate      DateTime    @db.Date
+  days        Decimal     @db.Decimal(4, 1) // half days allowed
+  reason      String?
+  status      LeaveStatus @default(PENDING)
+  decidedById String?
+  decidedAt   DateTime?
+  createdAt   DateTime    @default(now())
+
+  @@index([outletId, status])
+  @@index([staffId, fromDate])
+  @@map("leave_requests")
+}
+
+model LeaveBalance {
+  id       String  @id @default(uuid())
+  tenantId String
+  staffId  String
+  typeKey  String
+  year     Int // leave year (config start month)
+  entitled Decimal @db.Decimal(5, 1)
+  adjusted Decimal @default(0) @db.Decimal(5, 1) // manual +/-
+
+  @@unique([staffId, typeKey, year])
+  @@map("leave_balances")
+}
+
+model ShiftSwap {
+  id          String     @id @default(uuid())
+  tenantId    String
+  outletId    String
+  shiftId     String
+  fromStaffId String
+  toStaffId   String
+  status      SwapStatus @default(OFFERED)
+  note        String?
+  decidedById String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([outletId, status])
+  @@map("shift_swaps")
+}
+
+model TipPool {
+  id            String         @id @default(uuid())
+  tenantId      String
+  outletId      String
+  weekStart     DateTime       @db.Date // Monday
+  tips          Decimal        @db.Decimal(12, 2)
+  serviceCharge Decimal        @db.Decimal(12, 2)
+  houseShare    Decimal        @db.Decimal(12, 2)
+  pool          Decimal        @db.Decimal(12, 2) // tips + serviceCharge - houseShare
+  method        TipSplitMethod @default(HOURS_X_POINTS)
+  status        TipPoolStatus  @default(DRAFT)
+  journalId     String?
+  lockedById    String?
+  lockedAt      DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  lines         TipPoolLine[]
+
+  @@unique([outletId, weekStart])
+  @@map("tip_pools")
+}
+
+model TipPoolLine {
+  id         String  @id @default(uuid())
+  poolId     String
+  pool       TipPool @relation(fields: [poolId], references: [id], onDelete: Cascade)
+  staffId    String
+  points     Decimal @db.Decimal(4, 2)
+  hours      Decimal @db.Decimal(6, 2)
+  share      Decimal @db.Decimal(7, 4) // fraction 0-1
+  amount     Decimal @db.Decimal(12, 2)
+  adjustment Decimal @default(0) @db.Decimal(12, 2)
+  adjustNote String?
+
+  @@unique([poolId, staffId])
+  @@map("tip_pool_lines")
+}
+
+model HrConfig {
+  outletId    String   @id
+  tenantId    String
+  config      Json // HrConfigValue (modules/hr-config)
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("hr_configs")
 }

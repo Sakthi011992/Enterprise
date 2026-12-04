@@ -46,6 +46,7 @@ export const DEFAULT_CHART: readonly ChartDef[] = [
   { code: '2040', name: 'Tips payable', type: L, systemKey: 'TIPS_PAYABLE', parentCode: '2000' },
   { code: '2050', name: 'Service charge payable', type: L, systemKey: 'SERVICE_CHARGE', parentCode: '2000' },
   { code: '2060', name: 'Loyalty points liability', type: L, systemKey: 'LOYALTY_LIABILITY', parentCode: '2000' },
+  { code: '2070', name: 'Payroll payable', type: L, systemKey: 'PAYROLL_PAYABLE', parentCode: '2000' },
 
   { code: '3000', name: "Owner's equity", type: E, systemKey: 'EQUITY' },
   { code: '3010', name: 'Opening balances', type: E, systemKey: 'OPENING', parentCode: '3000' },
@@ -57,6 +58,7 @@ export const DEFAULT_CHART: readonly ChartDef[] = [
   { code: '4900', name: 'Other sales', type: I, systemKey: 'SALES_OTHER', parentCode: '4000' },
   { code: '4950', name: 'Discounts given', type: I, systemKey: 'DISCOUNTS', parentCode: '4000' },
   { code: '4960', name: 'Round-off', type: I, systemKey: 'ROUND_OFF', parentCode: '4000' },
+  { code: '4970', name: 'Service charge income', type: I, systemKey: 'SERVICE_CHARGE_INCOME', parentCode: '4000' },
 
   { code: '5000', name: 'Cost of goods sold — liquor', type: X, systemKey: 'COGS_LIQUOR' },
   { code: '5010', name: 'Cost of goods sold — food & other', type: X, systemKey: 'COGS_OTHER' },

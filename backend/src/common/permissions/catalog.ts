@@ -36,6 +36,11 @@ export type PermissionKey =
   | 'accounting.payables'
   | 'accounting.receivables'
   | 'accounting.ledger'
+  | 'hr.roster'
+  | 'hr.attendance'
+  | 'hr.leave'
+  | 'hr.tips'
+  | 'hr.payroll'
   | 'reports.view'
   | 'admin.users'
   | 'admin.settings'
@@ -71,10 +76,15 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   { key: 'accounting.payables', group: 'People & money', label: 'Vendor bills & payments', limitUnit: null, sortOrder: 19 },
   { key: 'accounting.receivables', group: 'People & money', label: 'House accounts', limitUnit: null, sortOrder: 20 },
   { key: 'accounting.ledger', group: 'People & money', label: 'Ledger, journals, bank & export', limitUnit: null, sortOrder: 21 },
-  { key: 'reports.view', group: 'Reports', label: 'Reports & day close', limitUnit: null, sortOrder: 22 },
-  { key: 'admin.users', group: 'Admin', label: 'Users, personas & permissions', limitUnit: null, sortOrder: 23 },
-  { key: 'admin.settings', group: 'Admin', label: 'Outlets, tax, devices & settings', limitUnit: null, sortOrder: 24 },
-  { key: 'admin.themes', group: 'Admin', label: 'Themes & branding', limitUnit: null, sortOrder: 25 },
+  { key: 'hr.roster', group: 'People & money', label: 'Roster & shift templates', limitUnit: null, sortOrder: 22 },
+  { key: 'hr.attendance', group: 'People & money', label: 'Attendance', limitUnit: null, sortOrder: 23 },
+  { key: 'hr.leave', group: 'People & money', label: 'Leave', limitUnit: null, sortOrder: 24 },
+  { key: 'hr.tips', group: 'People & money', label: 'Tips & service charge', limitUnit: null, sortOrder: 25 },
+  { key: 'hr.payroll', group: 'People & money', label: 'Payroll export', limitUnit: null, sortOrder: 26 },
+  { key: 'reports.view', group: 'Reports', label: 'Reports & day close', limitUnit: null, sortOrder: 27 },
+  { key: 'admin.users', group: 'Admin', label: 'Users, personas & permissions', limitUnit: null, sortOrder: 28 },
+  { key: 'admin.settings', group: 'Admin', label: 'Outlets, tax, devices & settings', limitUnit: null, sortOrder: 29 },
+  { key: 'admin.themes', group: 'Admin', label: 'Themes & branding', limitUnit: null, sortOrder: 30 },
 ];
 
 export type LoginMethodName = 'PASSWORD' | 'PIN';
@@ -128,6 +138,11 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'accounting.payables': { level: 'EDIT' },
       'accounting.receivables': { level: 'EDIT' },
       'accounting.ledger': { level: 'EDIT' },
+      'hr.roster': { level: 'EDIT' },
+      'hr.attendance': { level: 'EDIT' },
+      'hr.leave': { level: 'EDIT' },
+      'hr.tips': { level: 'EDIT' },
+      'hr.payroll': { level: 'EDIT' },
     },
   },
   {
@@ -161,6 +176,11 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'accounting.payables': { level: 'EDIT' },
       'accounting.receivables': { level: 'EDIT' },
       'accounting.ledger': { level: 'EDIT' },
+      'hr.roster': { level: 'EDIT' },
+      'hr.attendance': { level: 'EDIT' },
+      'hr.leave': { level: 'EDIT' },
+      'hr.tips': { level: 'EDIT' },
+      'hr.payroll': { level: 'EDIT' },
     },
   },
   {
@@ -290,9 +310,27 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'accounting.payables': { level: 'EDIT' },
       'accounting.receivables': { level: 'EDIT' },
       'accounting.ledger': { level: 'EDIT' },
+      'hr.tips': { level: 'VIEW' },
+      'hr.payroll': { level: 'EDIT' },
       'reports.view': { level: 'VIEW' },
       'stock.purchaseOrders': { level: 'VIEW' },
       'crm.customers': { level: 'VIEW' },
+    },
+  },
+  {
+    key: 'hr',
+    name: 'HR',
+    loginMethod: 'PASSWORD',
+    homeRoute: '/staff',
+    isSystem: false,
+    matrix: {
+      'hr.roster': { level: 'EDIT' },
+      'hr.attendance': { level: 'EDIT' },
+      'hr.leave': { level: 'EDIT' },
+      'hr.tips': { level: 'EDIT' },
+      'hr.payroll': { level: 'EDIT' },
+      'admin.users': { level: 'VIEW' },
+      'accounting.view': { level: 'VIEW' },
     },
   },
   {

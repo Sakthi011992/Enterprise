@@ -21,6 +21,11 @@ abstract class Perm {
   static const accountingPayables = 'accounting.payables';
   static const accountingReceivables = 'accounting.receivables';
   static const accountingLedger = 'accounting.ledger';
+  static const hrRoster = 'hr.roster';
+  static const hrAttendance = 'hr.attendance';
+  static const hrLeave = 'hr.leave';
+  static const hrTips = 'hr.tips';
+  static const hrPayroll = 'hr.payroll';
   static const displaysControl = 'displays.control';
   static const reportsView = 'reports.view';
   static const adminUsers = 'admin.users';
