@@ -478,7 +478,11 @@ abstract class MyHrRepository {
   /// POST /hr/clock. With [pin] on a shared POS device it acts for the owner
   /// of that PIN, otherwise for the signed-in staff member. Errors:
   /// CLOCK_SEQUENCE, PIN_INVALID, PIN_LOCKED.
-  Future<ClockResult> clock(String action, {String? pin});
+  ///
+  /// PINs are not unique: PIN_AMBIGUOUS (409, `details.candidates`) means the
+  /// same action and PIN must be sent again with the picked [staffId]
+  /// (a StaffProfile id).
+  Future<ClockResult> clock(String action, {String? pin, String? staffId});
 }
 
 final myHrRepositoryProvider = Provider<MyHrRepository>((ref) {
@@ -552,10 +556,11 @@ class HttpMyHrRepository implements MyHrRepository {
       });
 
   @override
-  Future<ClockResult> clock(String action, {String? pin}) => _guard(() async {
+  Future<ClockResult> clock(String action, {String? pin, String? staffId}) => _guard(() async {
         final res = await _dio.post<Object?>('/hr/clock', data: {
           'action': action,
           if (pin != null) 'pin': pin,
+          if (staffId != null) 'staffId': staffId,
         });
         return ClockResult.fromJson(_map(res.data));
       });
@@ -564,6 +569,10 @@ class HttpMyHrRepository implements MyHrRepository {
 // --- Mock -------------------------------------------------------------------
 
 /// PINs of the seeded staff (the mock accepts exactly these).
+/// A PIN that Priya and Daniel both have: the mock answers PIN_AMBIGUOUS until
+/// a `staffId` is sent.
+const mockSharedPin = '1111';
+
 const mockStaffPins = <String, String>{
   '1357': 'meera',
   '2468': 'arun',
@@ -705,7 +714,7 @@ class MockMyHrRepository implements MyHrRepository {
   /// What the screens sent.
   LeaveInput? lastLeave;
   SwapInput? lastSwap;
-  ({String action, String? pin})? lastClock;
+  ({String action, String? pin, String? staffId})? lastClock;
   String? lastCancelledLeave;
   String? lastAcceptedSwap;
   String? lastDeclinedSwap;
@@ -861,13 +870,29 @@ class MockMyHrRepository implements MyHrRepository {
   }
 
   @override
-  Future<ClockResult> clock(String action, {String? pin}) async {
+  Future<ClockResult> clock(String action, {String? pin, String? staffId}) async {
     log.add('clock');
     _maybeFail();
-    lastClock = (action: action, pin: pin);
+    lastClock = (action: action, pin: pin, staffId: staffId);
     _MockPerson person;
     if (pin == null) {
       person = _people['meera']!;
+    } else if (pin == mockSharedPin) {
+      final sharing = [_people['priya']!, _people['daniel']!];
+      final picked = sharing.where((p) => p.id == staffId).firstOrNull;
+      if (picked == null) {
+        throw ApiError(
+          status: 409,
+          code: 'PIN_AMBIGUOUS',
+          message: 'More than one person has this PIN.',
+          details: {
+            'candidates': [
+              for (final p in sharing) {'id': p.id, 'name': p.name},
+            ],
+          },
+        );
+      }
+      person = picked;
     } else {
       final key = mockStaffPins[pin];
       if (_wrongPins >= 5) {

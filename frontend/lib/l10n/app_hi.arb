@@ -8151,5 +8151,13 @@
   "hr_me_err_generic": "Something went wrong. Try again.",
   "@hr_me_err_generic": {
     "x-untranslated": true
+  },
+  "hr_me_clock_ambiguous": "This PIN belongs to more than one person — pick your name",
+  "@hr_me_clock_ambiguous": {
+    "x-untranslated": true
+  },
+  "hr_me_clock_ambiguous_back": "Use a different PIN",
+  "@hr_me_clock_ambiguous_back": {
+    "x-untranslated": true
   }
 }

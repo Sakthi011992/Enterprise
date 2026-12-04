@@ -23,6 +23,8 @@ String hrMeErrorMessage(AppLocalizations l, Object error, {DateTime? now}) {
       return l.hr_me_err_insufficient;
     case 'LEAVE_OVERLAP':
       return l.hr_me_err_overlap;
+    case 'PIN_AMBIGUOUS':
+      return l.hr_me_clock_ambiguous;
     case 'CLOCK_SEQUENCE':
       return l.hr_me_err_sequence;
     case 'PIN_INVALID':
@@ -37,6 +39,17 @@ String hrMeErrorMessage(AppLocalizations l, Object error, {DateTime? now}) {
   }
   if (e.status == 403) return l.hr_me_err_forbidden;
   return e.message.isEmpty ? l.hr_me_err_generic : e.message;
+}
+
+/// True for 409 PIN_AMBIGUOUS: the PIN matched more than one person.
+bool hrMeIsPinAmbiguous(Object error) => error is ApiError && error.code == 'PIN_AMBIGUOUS';
+
+/// The people a PIN_AMBIGUOUS answer offers (`details.candidates`).
+List<Colleague> hrMeCandidates(Object error) {
+  if (error is! ApiError) return const [];
+  final raw = error.details?['candidates'];
+  if (raw is! List) return const [];
+  return [for (final c in raw) if (c is Map) Colleague.fromJson(Map<String, dynamic>.from(c))];
 }
 
 /// True when [error] says the account is locked out of PIN entry.

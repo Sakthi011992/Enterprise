@@ -12,7 +12,11 @@ Future<void> pumpHost(WidgetTester tester, MockMyHrRepository repo, {List<ClockR
     child: Builder(
       builder: (context) => Center(
         child: ElevatedButton(
-          onPressed: () async => results?.add(await showClockDialog(context)),
+          onPressed: () async {
+            // Not `results?.add(await ...)`: that skips the await when results is null.
+            final result = await showClockDialog(context);
+            results?.add(result);
+          },
           child: const Text('open'),
         ),
       ),
@@ -157,6 +161,35 @@ void main() {
       expect(repo.log.where((e) => e == 'clock').length, before);
       // Tear the dialog down so its lockout timer is cancelled.
       await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('PIN_AMBIGUOUS lists the people, then resends the same action and PIN with the picked id', (tester) async {
+      final repo = demoMyHr();
+      await pumpHost(tester, repo);
+      await otherMode(tester);
+      await pick(tester, ClockAction.clockIn);
+      await enterPin(tester, mockSharedPin);
+      expect(find.text('This PIN belongs to more than one person — pick your name'), findsOneWidget);
+      expect(find.byKey(const ValueKey('hr-clock-pin')), findsNothing);
+      expect(find.text('Priya'), findsOneWidget);
+      expect(find.text('Daniel'), findsOneWidget);
+      expect(repo.lastClock?.staffId, isNull);
+
+      await tapVisible(tester, find.byKey(const ValueKey('hr-clock-cand-sp-daniel')));
+      expect(repo.lastClock?.action, ClockAction.clockIn);
+      expect(repo.lastClock?.pin, mockSharedPin);
+      expect(repo.lastClock?.staffId, 'sp-daniel');
+      expect(find.text('Daniel clocked in · On time'), findsOneWidget);
+    });
+
+    testWidgets('Use a different PIN goes back to the pad', (tester) async {
+      await pumpHost(tester, demoMyHr());
+      await otherMode(tester);
+      await pick(tester, ClockAction.clockIn);
+      await enterPin(tester, mockSharedPin);
+      await tapVisible(tester, find.byKey(const ValueKey('hr-clock-ambiguous-back')));
+      expect(find.byKey(const ValueKey('hr-clock-pin')), findsOneWidget);
+      expect(find.byKey(const ValueKey('hr-clock-ambiguous')), findsNothing);
     });
 
     testWidgets('a user without a staff profile only gets the PIN pad', (tester) async {
