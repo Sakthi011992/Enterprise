@@ -25,8 +25,7 @@ export interface MeView {
   today: {
     shift: ShiftView | null;
     /** Attendance status of today's shift (or of the session without a shift); null when there is neither. */
-    status: AttendanceStatus | null;
-    lateMinutes: number;
+    status: { status: AttendanceStatus; lateMinutes: number } | null;
     clockedInAt: string | null;
     onBreak: boolean;
   };
@@ -36,7 +35,8 @@ export interface MeView {
   tipsThisWeek: number;
   leaveBalances: BalanceLine[];
   pendingLeave: LeaveView[];
-  swaps: SwapView[];
+  /** Swaps the caller offered (outgoing) and was offered (incoming); cancelled ones are left out. */
+  swaps: { outgoing: SwapView[]; incoming: SwapView[] };
 }
 
 const FOUR_HOURS = 240 * MIN_MS;
@@ -90,8 +90,7 @@ export class MeService {
     const from = todayShift && todayShift.startAt.getTime() - FOUR_HOURS < dayFrom.getTime() ? new Date(todayShift.startAt.getTime() - FOUR_HOURS) : dayFrom;
     const events = await this.repo.attendanceEvents(profile.id, from, now);
     const worked = workedFromEvents(events, todayShift ?? undefined, now);
-    let status: AttendanceStatus | null = null;
-    let lateMinutes = 0;
+    let status: { status: AttendanceStatus; lateMinutes: number } | null = null;
     if (todayShift) {
       const r = attendanceStatus({
         shift: todayShift,
@@ -100,10 +99,10 @@ export class MeService {
         lateGrace: cfg.lateGraceMinutes,
         absentAfter: cfg.absentAfterMinutes,
       });
-      status = r.status;
-      lateMinutes = r.lateMinutes;
+      status = { status: r.status, lateMinutes: r.lateMinutes };
     } else if (worked.firstIn) {
-      status = worked.missingClockOut ? 'MISSING_CLOCK_OUT' : worked.onBreak ? 'ON_BREAK' : worked.lastOut && !isOpen(events) ? 'DONE' : 'ON_SHIFT';
+      const st: AttendanceStatus = worked.missingClockOut ? 'MISSING_CLOCK_OUT' : worked.onBreak ? 'ON_BREAK' : worked.lastOut && !isOpen(events) ? 'DONE' : 'ON_SHIFT';
+      status = { status: st, lateMinutes: 0 };
     }
 
     const [todayView, upcomingViews] = await Promise.all([
@@ -121,12 +120,12 @@ export class MeService {
         outletId: profile.outletId,
         whatsappConsent: profile.whatsappConsent,
       },
-      today: { shift: todayView, status, lateMinutes, clockedInAt: worked.firstIn ? worked.firstIn.toISOString() : null, onBreak: worked.onBreak },
+      today: { shift: todayView, status, clockedInAt: worked.firstIn ? worked.firstIn.toISOString() : null, onBreak: worked.onBreak },
       upcoming: upcomingViews,
       tipsThisWeek: tip ? num(tip.amount.plus(tip.adjustment)) : 0,
       leaveBalances: cfg.leaveTypes.map((t) => lookup(profile.id, t.key)),
       pendingLeave,
-      swaps,
+      swaps: { outgoing: swaps.filter((x) => x.direction === 'OUT'), incoming: swaps.filter((x) => x.direction === 'IN') },
     };
   }
 
@@ -160,15 +159,13 @@ export class MeService {
     return this.swaps.cancelOffer(await this.profileOf(auth), id);
   }
 
-  /** GET /hr/me/colleagues: active staff of the outlet except the caller (names only). */
+  /** GET /hr/me/colleagues: a plain array (H-E's shape) of active staff of the outlet except the caller. */
   async colleagues(auth: AuthUser) {
     const me = await this.profileOf(auth);
     const all = await this.staff.profilesByOutlet(auth.outletId);
-    return {
-      data: all
-        .filter((s) => s.id !== me.id)
-        .map((s) => ({ id: s.id, userId: s.userId, name: s.name, roleKey: s.roleKey, designation: s.designation })),
-    };
+    return all
+      .filter((s) => s.id !== me.id)
+      .map((s) => ({ id: s.id, userId: s.userId, name: s.name, roleKey: s.roleKey, designation: s.designation }));
   }
 }
 
