@@ -36,7 +36,7 @@ class MockFranchiseRepository implements FranchiseRepository {
   /// The supply invoice already billed to the outlet.
   static const supplyNumber = 'SUP-0001';
   static const supplyTotal = '4158.00';
-  var _supplyPaid = 0.0;
+  num _supplyPaid = 0;
 
   void lockAllDays() => unlockedDays.clear();
 
@@ -230,7 +230,7 @@ class MockFranchiseRepository implements FranchiseRepository {
       for (final r in _receipts)
         (date: r.date, kind: FrKind.receipt, number: 'RCP-${r.id.replaceFirst('rcp-', '').padLeft(4, '0')}', debit: 0, credit: num.parse(r.amount)),
     ]..sort((a, b) => a.date.compareTo(b.date));
-    var balance = 0.0;
+    num balance = 0;
     final rows = <FrAccountRow>[];
     for (final r in raw) {
       balance += r.debit - r.credit;
