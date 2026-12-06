@@ -44,6 +44,15 @@ String? moCodeMessage(AppLocalizations l, String? code) {
       return l.mo_err_approval_not_pending;
     case 'APPROVAL_NOT_FOUND':
       return l.mo_err_approval_not_found;
+    case 'STATE_CODE_INVALID':
+    case 'DATE_INVALID':
+    case 'DATE_RANGE_INVALID':
+    case 'RANGE_TOO_LONG':
+    case 'PERCENT_REQUIRED':
+    case 'PERCENT_INVALID':
+    case 'CHANGE_INVALID':
+    case 'CHANGE_TARGET_INVALID':
+      return l.mo_err_bad_input;
   }
   return null;
 }

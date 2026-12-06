@@ -3937,6 +3937,11 @@
   "mo_err_approval_forbidden": "You can't decide this request at that outlet.",
   "mo_err_approval_not_pending": "This request has already been decided.",
   "mo_err_approval_not_found": "This request no longer exists.",
+  "mo_wiz_copied_floor": "{areas} areas, {tables} tables",
+  "@mo_wiz_copied_floor": {
+    "placeholders": {"areas": {"type": "int"}, "tables": {"type": "int"}}
+  },
+  "mo_err_bad_input": "Check the dates, percentages and state code, then try again.",
   "mo_op_tab": "Outlet prices",
   "mo_op_title": "Outlet prices",
   "mo_op_breadcrumb": "Menu",

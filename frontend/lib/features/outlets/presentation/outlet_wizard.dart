@@ -32,7 +32,11 @@ String cloneSetupPartLabel(AppLocalizations l, String part) => switch (part) {
 String clonedSummary(AppLocalizations l, Map<String, int> cloned) {
   final parts = [
     for (final p in cloneSetupParts)
-      if ((cloned[p] ?? 0) > 0) '${cloneSetupPartLabel(l, p)} ${cloned[p]}',
+      if ((cloned[p] ?? 0) > 0)
+        if (p == 'floor' && cloned.containsKey('areas'))
+          '${cloneSetupPartLabel(l, p)}: ${l.mo_wiz_copied_floor(cloned['areas']!, cloned[p]!)}'
+        else
+          '${cloneSetupPartLabel(l, p)} ${cloned[p]}',
   ];
   return parts.isEmpty ? '' : l.mo_wiz_copied(parts.join(', '));
 }

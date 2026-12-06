@@ -8634,6 +8634,15 @@
   "@mo_err_approval_not_found": {
     "x-untranslated": true
   },
+  "mo_wiz_copied_floor": "{areas} areas, {tables} tables",
+  "@mo_wiz_copied_floor": {
+    "x-untranslated": true,
+    "placeholders": {"areas": {"type": "int"}, "tables": {"type": "int"}}
+  },
+  "mo_err_bad_input": "Check the dates, percentages and state code, then try again.",
+  "@mo_err_bad_input": {
+    "x-untranslated": true
+  },
   "mo_op_tab": "Outlet prices",
   "@mo_op_tab": {
     "x-untranslated": true

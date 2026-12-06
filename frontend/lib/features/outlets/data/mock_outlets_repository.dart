@@ -145,6 +145,7 @@ class MockOutletsRepository implements OutletsRepository {
     final cloned = <String, int>{
       if (cloneFrom != null)
         for (final p in cloneFrom.parts) p: clonedCounts[p] ?? 0,
+        if (cloneFrom.parts.contains('floor')) 'areas': 3,
     };
     return CreateOutletResult(outlet: outlet, cloned: cloned);
   }
