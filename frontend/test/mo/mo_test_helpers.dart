@@ -176,3 +176,8 @@ Future<void> moPick<T>(WidgetTester tester, String key, String label) async {
 
 /// The text of a keyed Text widget.
 String moText(WidgetTester tester, String key) => tester.widget<Text>(find.byKey(ValueKey(key))).data!;
+
+/// The text inside the (non-Text) widget with this key, such as a change label.
+String moInner(WidgetTester tester, String key) => tester
+    .widget<Text>(find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(Text)))
+    .data!;
