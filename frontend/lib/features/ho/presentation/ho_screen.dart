@@ -931,7 +931,10 @@ class _HourRow extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 1),
                       child: FractionallySizedBox(
-                        heightFactor: maxValue <= 0 || h >= values.length ? 0.02 : (values[h] / maxValue).clamp(0.02, 1.0),
+                        alignment: Alignment.bottomCenter,
+                        heightFactor: maxValue <= 0 || h >= values.length
+                            ? 0.02
+                            : (values[h] / maxValue).clamp(0.02, 1.0).toDouble(),
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             color: color,
