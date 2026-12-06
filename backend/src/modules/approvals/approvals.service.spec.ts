@@ -88,3 +88,52 @@ describe('ApprovalsService.approveWithPin', () => {
     expect(repo.consume).toHaveBeenCalledWith('a8', expect.any(Date), tx);
   });
 });
+
+describe('ApprovalsService.decide / decideAt', () => {
+  const grants = (level: string) => ({ 'sales.void': { level, limit: null } });
+  const pending = { id: 'a1', type: 'VOID', status: 'PENDING', orderId: 'o1' };
+
+  function build(row: any = pending) {
+    const repo: any = {
+      expireStale: jest.fn(),
+      findApproval: jest.fn(async (_id: string, outletId: string) => (outletId === 'o1' ? row : null)),
+      transaction: (fn: (tx: unknown) => unknown) => fn({}),
+      updateApproval: jest.fn(async (_tx: unknown, id: string, data: any) => ({
+        id, type: 'VOID', orderId: 'o1', reason: 'r', payload: {}, requestedById: 'u9', createdAt: new Date(), expiresAt: new Date(), ...data,
+      })),
+    };
+    const audit: any = { record: jest.fn() };
+    const permissions: any = { check: (u: any, k: string, m: string) => (u.permissions[k]?.level === 'APPROVE' && m === 'APPROVE') };
+    return { svc: new ApprovalsService(repo, {} as any, permissions, audit), repo, audit };
+  }
+
+  it('decide keeps its error code and decides at the caller outlet', async () => {
+    const { svc, repo } = build();
+    const ok = await svc.decide({ userId: 'mgr', tenantId: 't1', outletId: 'o1', permissions: grants('APPROVE') } as any, 'a1', { decision: 'APPROVED' });
+    expect(ok.status).toBe('APPROVED');
+    expect(repo.findApproval).toHaveBeenCalledWith('a1', 'o1');
+
+    const err = await svc.decide({ userId: 'w', tenantId: 't1', outletId: 'o1', permissions: grants('VIEW') } as any, 'a1', { decision: 'APPROVED' }).catch((e) => e);
+    expect(codeOf(err).code).toBe('APPROVER_NOT_ALLOWED');
+  });
+
+  it('decideAt takes the outlet and the persona matrix explicitly and the error code of the caller', async () => {
+    const { svc, repo, audit } = build();
+    const res = await svc.decideAt({ tenantId: 't1', userId: 'owner' }, 'o1', { permissions: grants('APPROVE') }, 'a1', { decision: 'APPROVED' }, { forbiddenCode: 'APPROVAL_FORBIDDEN', audit: { viaHeadOffice: true } });
+    expect(res).toMatchObject({ status: 'APPROVED', approverId: 'owner' });
+    expect(repo.expireStale).toHaveBeenCalledWith('o1', expect.any(Date));
+    expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ actorId: 'owner', metadata: { type: 'VOID', orderId: 'o1', viaHeadOffice: true } }));
+
+    const denied = await svc.decideAt({ tenantId: 't1', userId: 'owner' }, 'o1', { permissions: grants('VIEW') }, 'a1', { decision: 'APPROVED' }, { forbiddenCode: 'APPROVAL_FORBIDDEN' }).catch((e) => e);
+    expect(codeOf(denied).code).toBe('APPROVAL_FORBIDDEN');
+  });
+
+  it('404s an approval of another outlet and 409s one that is no longer pending', async () => {
+    const { svc } = build();
+    const missing = await svc.decideAt({ tenantId: 't1', userId: 'x' }, 'other', { permissions: grants('APPROVE') }, 'a1', { decision: 'APPROVED' }).catch((e) => e);
+    expect(codeOf(missing).code).toBe('APPROVAL_NOT_FOUND');
+    const done = build({ ...pending, status: 'APPROVED' });
+    const again = await done.svc.decideAt({ tenantId: 't1', userId: 'x' }, 'o1', { permissions: grants('APPROVE') }, 'a1', { decision: 'APPROVED' }).catch((e) => e);
+    expect(codeOf(again).code).toBe('APPROVAL_NOT_PENDING');
+  });
+});
