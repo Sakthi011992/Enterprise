@@ -43,7 +43,7 @@ void main() {
 
       // One card per request, under its needed-by date.
       expect(find.byKey(const ValueKey('sup-board-indent-ind-1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('sup-board-indent-${d.id}')), findsOneWidget);
+      expect(find.byKey(ValueKey('sup-board-indent-${d.id}')), findsOneWidget);
       // The group title and each card carry the date.
       expect(find.text('Needed by 21 Nov'), findsNWidgets(3));
     });

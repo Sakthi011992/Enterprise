@@ -40,7 +40,11 @@ function setup(ownership: 'COMPANY_OWNED' | 'FRANCHISE' = 'COMPANY_OWNED') {
     transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn({})),
     outlets: jest.fn(async (ids: string[]) => outlets.filter((o) => ids.includes(o.id))),
     currentOutletOwnership: jest.fn(async () => ({ ownership })),
-    products: jest.fn(async () => products),
+    products: jest.fn(async (f: { categoryIds?: string[]; productIds?: string[] } = {}) =>
+      f.categoryIds?.length || f.productIds?.length
+        ? products.filter((p: any) => f.categoryIds?.includes(p.categoryId) || f.productIds?.includes(p.id))
+        : products,
+    ),
     combos: jest.fn(async () => [{ id: 'cb1', name: 'Beer bucket', price: D(1200) }]),
     productRows: jest.fn(async (outletIds: string[]) => [
       { productId: 'p-mojito', outletId: 'roof', price: D(385), listed: true, is86: false },

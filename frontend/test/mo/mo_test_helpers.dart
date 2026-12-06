@@ -7,6 +7,7 @@ import 'package:pos_billing/core/auth/session.dart';
 import 'package:pos_billing/core/auth/session_controller.dart';
 import 'package:pos_billing/core/providers.dart';
 import 'package:pos_billing/core/theme/app_theme.dart';
+import 'package:pos_billing/core/ui/ui.dart';
 import 'package:pos_billing/features/ho/data/ho_models.dart';
 import 'package:pos_billing/features/ho/data/ho_providers.dart';
 import 'package:pos_billing/features/ho/data/ho_repository.dart';
@@ -181,3 +182,19 @@ String moText(WidgetTester tester, String key) => tester.widget<Text>(find.byKey
 String moInner(WidgetTester tester, String key) => tester
     .widget<Text>(find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(Text)))
     .data!;
+
+/// Taps a widget that may be off screen.
+Future<void> tapKey(WidgetTester tester, String key) async {
+  final f = find.byKey(ValueKey(key));
+  await tester.ensureVisible(f);
+  await tester.pump();
+  await tester.tap(f);
+  // A bounded settle: pumpAndSettle would run past the snackbar's 4 s timer and dismiss the toast.
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 80));
+  }
+}
+
+/// The `onPressed` of the AppButton with this key.
+VoidCallback? pressedOf(WidgetTester tester, String key) =>
+    tester.widget<AppButton>(find.byKey(ValueKey(key))).onPressed;

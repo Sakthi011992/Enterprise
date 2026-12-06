@@ -40,7 +40,11 @@ export const MAIN_OUTLET = {
 
 /** In-memory FranchiseRepository: statements, receipts, closes and supply indents of one tenant. */
 export class FakeFranchiseRepo {
-  outlets: any[] = [MAIN_OUTLET, POLLACHI];
+  // Fresh copies per repo: a test that edits an outlet (e.g. the agreement start) must not leak into the next one.
+  outlets: any[] = [
+    { ...MAIN_OUTLET },
+    { ...POLLACHI, franchise: { ...POLLACHI.franchise } },
+  ];
   closes: { outletId: string; businessDate: Date; totals: unknown; lockedAt: Date | null }[] = [];
   indents: any[] = [];
   statements: any[] = [];

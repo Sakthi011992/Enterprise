@@ -37,7 +37,7 @@ function setup(opts: { allowLiquor?: boolean } = {}) {
     patty: { id: 'patty', name: 'Burger patty', baseUnit: 'PC', isActive: true, isLiquor: false, avgCost: D(45), supplyGstPercent: null },
     rum: { id: 'rum', name: 'Rum', baseUnit: 'ML', isActive: true, isLiquor: true, avgCost: D(2), supplyGstPercent: null },
   };
-  const state = { indents: new Map<string, any>(), seq: 0, notifications: [] as any[], posted: [] as any[], hookCalls: [] as string[], onHand: { gravy: D(18000), patty: D(100), rum: D(1000) } as Record<string, Prisma.Decimal> };
+  const state = { indents: new Map<string, any>(), seq: 0, notifications: [] as any[], posted: [] as any[], hookCalls: [] as string[], onHand: { gravy: D(25000), patty: D(100), rum: D(1000) } as Record<string, Prisma.Decimal> };
 
   const repo: any = {
     transaction: async (fn: any) => fn(tx),
