@@ -142,6 +142,8 @@ Map<String, PermissionGrant> adminMatrix() => {
         Perm.hrLeave,
         Perm.hrTips,
         Perm.hrPayroll,
+        // Phase 9 (M-E): head office.
+        Perm.hoView,
       ])
         key: g(AccessLevel.edit),
     };
@@ -413,5 +415,21 @@ void main() {
       final item = navItemForPath(route)!;
       expect(s.levelOf(item.permission).atLeast(item.min), isTrue, reason: route);
     }
+  });
+
+  // Phase 9 (M-E): head office.
+  test('head office needs ho.view and sits under Sales', () {
+    final item = navItems.firstWhere((i) => i.id == 'ho');
+    expect(item.route, '/ho');
+    expect(item.group, 'Sales');
+    expect(item.permission, Perm.hoView);
+    expect(item.min, AccessLevel.view);
+    expect(visibleIds({Perm.hoView: g(AccessLevel.view)}), contains('ho'));
+    expect(visibleIds({Perm.hoView: g(AccessLevel.none)}), isNot(contains('ho')));
+    expect(visibleIds(bartenderMatrix()), isNot(contains('ho')));
+    expect(visibleIds(storekeeperMatrix()), isNot(contains('ho')));
+    expect(visibleIds(adminMatrix(), role: 'ADMIN'), contains('ho'));
+    // The route guard maps /ho to the same item.
+    expect(navItemForPath('/ho')!.id, 'ho');
   });
 }
