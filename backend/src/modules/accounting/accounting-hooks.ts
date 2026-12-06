@@ -45,6 +45,17 @@ export abstract class HouseAccountPoster {
   abstract onHouseCharge(tx: Prisma.TransactionClient, args: HouseChargeArgs): Promise<void>;
 }
 
+/**
+ * Implemented by `SupplyPostingService` (supply-posting.ts, Phase 9 M-C) and bound on module init with
+ * `AccountingHooks.bindSupplyPoster`, so the supply module needs no import of the posting code.
+ */
+export abstract class SupplyPoster {
+  /** Indent dispatched: Dr inter-outlet clearing / Cr inventory at the supplier (INTER_OUTLET `<id>:out`). */
+  abstract onIndentDispatched(tx: Prisma.TransactionClient, indentId: string): Promise<void>;
+  /** Indent received: receipt, shortage and (franchise) billing and mirror journals. Idempotent per indent. */
+  abstract onIndentReceived(tx: Prisma.TransactionClient, indentId: string): Promise<void>;
+}
+
 /** What AccountingPostingService binds on module init. */
 export interface AccountingHookHandlers {
   assertOpen(outletId: string, businessDate: Date | string): Promise<void>;
@@ -60,6 +71,7 @@ const EMPTY_POSTING: DayLockPosting = { journalId: null, cogsJournalId: null, wa
 export class AccountingHooks {
   private handlers: AccountingHookHandlers | null = null;
   private houseAccounts: HouseAccountPoster | null;
+  private supply: SupplyPoster | null = null;
 
   constructor(@Optional() houseAccounts?: HouseAccountPoster) {
     this.houseAccounts = houseAccounts ?? null;
@@ -73,6 +85,11 @@ export class AccountingHooks {
   /** Called by A-C's receivables service on module init. */
   bindHouseAccountPoster(poster: HouseAccountPoster): void {
     this.houseAccounts = poster;
+  }
+
+  /** Called by SupplyPostingService on module init (Phase 9). */
+  bindSupplyPoster(poster: SupplyPoster): void {
+    this.supply = poster;
   }
 
   get isBound(): boolean {
@@ -112,6 +129,16 @@ export class AccountingHooks {
    */
   async onDayLocked(tx: Prisma.TransactionClient, dayCloseId: string): Promise<DayLockPosting> {
     return (await this.handlers?.onDayLocked(tx, dayCloseId)) ?? EMPTY_POSTING;
+  }
+
+  /** Phase 9: an indent was dispatched. No-op until the supply poster is bound. */
+  async onIndentDispatched(tx: Prisma.TransactionClient, indentId: string): Promise<void> {
+    await this.supply?.onIndentDispatched(tx, indentId);
+  }
+
+  /** Phase 9: an indent was received (company: stock at cost; franchise: also the supply bill and mirror). */
+  async onIndentReceived(tx: Prisma.TransactionClient, indentId: string): Promise<void> {
+    await this.supply?.onIndentReceived(tx, indentId);
   }
 
   /** A HOUSE_ACCOUNT payment line was written: AR entry via the house-account poster. No-op when absent. */
