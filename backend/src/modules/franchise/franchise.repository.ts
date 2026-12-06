@@ -23,6 +23,11 @@ const OUTLET_SELECT = {
 export class FranchiseRepository {
   constructor(private prisma: PrismaService) {}
 
+  /** The plain client as a transaction-client-shaped handle (the generated delegates are identical). */
+  private db(tx?: Tx): Tx {
+    return (tx ?? this.prisma) as unknown as Tx;
+  }
+
   transaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
     return this.prisma.$transaction(fn);
   }
@@ -76,19 +81,19 @@ export class FranchiseRepository {
     return new Map(rows.map((r) => [r.indentId as string, r._sum.amount ?? ZERO]));
   }
 
-  async paidForIndent(indentId: string, db: Tx | PrismaService = this.prisma): Promise<Prisma.Decimal> {
-    const r = await db.franchiseReceipt.aggregate({ where: { indentId }, _sum: { amount: true } });
+  async paidForIndent(indentId: string, tx?: Tx): Promise<Prisma.Decimal> {
+    const r = await this.db(tx).franchiseReceipt.aggregate({ where: { indentId }, _sum: { amount: true } });
     return r._sum.amount ?? ZERO;
   }
 
   // ---- statements ----
 
   findLiveStatement(outletId: string, month: string, tx?: Tx) {
-    return (tx ?? this.prisma).franchiseStatement.findFirst({ where: { outletId, month } });
+    return this.db(tx).franchiseStatement.findFirst({ where: { outletId, month } });
   }
 
   countVoided(outletId: string, month: string, tx?: Tx) {
-    return (tx ?? this.prisma).franchiseStatement.count({ where: { outletId, month: { startsWith: `${month}#void-` } } });
+    return this.db(tx).franchiseStatement.count({ where: { outletId, month: { startsWith: `${month}#void-` } } });
   }
 
   createStatement(tx: Tx, data: Prisma.FranchiseStatementUncheckedCreateInput) {
@@ -96,7 +101,7 @@ export class FranchiseRepository {
   }
 
   findStatement(id: string, tx?: Tx) {
-    return (tx ?? this.prisma).franchiseStatement.findFirst({ where: { id }, include: { receipts: { orderBy: [{ date: 'asc' }, { createdAt: 'asc' }] } } });
+    return this.db(tx).franchiseStatement.findFirst({ where: { id }, include: { receipts: { orderBy: [{ date: 'asc' }, { createdAt: 'asc' }] } } });
   }
 
   updateStatement(tx: Tx, id: string, data: Prisma.FranchiseStatementUncheckedUpdateInput) {
@@ -135,7 +140,7 @@ export class FranchiseRepository {
   }
 
   receiptCount(statementId: string, tx?: Tx): Promise<number> {
-    return (tx ?? this.prisma).franchiseReceipt.count({ where: { statementId } });
+    return this.db(tx).franchiseReceipt.count({ where: { statementId } });
   }
 
   async outletTimezone(outletId: string): Promise<string> {
