@@ -21,6 +21,9 @@ import '../../features/hr/presentation/me/my_shifts_screen.dart';
 // phase 9 M-E: head office and outlet prices.
 import '../../features/ho/presentation/ho_screen.dart';
 import '../../features/menu/presentation/outlet_prices_screen.dart';
+// phase 9 M-F: Supply and Franchise.
+import '../../features/franchise/presentation/franchise_screen.dart';
+import '../../features/supply/presentation/supply_screen.dart';
 import '../../features/settings/presentation/guest_ordering_settings_screen.dart';
 import '../../features/inventory/presentation/inventory_screen.dart';
 import '../../features/inventory/presentation/stock_count_screen.dart';
@@ -280,6 +283,20 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(path: '/settings/hr', builder: (_, __) => const HrSettingsScreen()),
+          // phase 9 M-F: Supply (`?tab=` picks the first tab) and Franchise.
+          GoRoute(
+            path: '/supply',
+            builder: (_, state) => SupplyScreen(
+              initialTab: SupplyScreen.tabFromQuery(state.uri.queryParameters['tab']),
+            ),
+          ),
+          GoRoute(
+            path: '/franchise',
+            builder: (_, state) => FranchiseScreen(
+              initialTab: FranchiseScreen.tabFromQuery(state.uri.queryParameters['tab']),
+            ),
+          ),
+          // end phase 9 M-F
           GoRoute(path: '/menu/availability', builder: (_, __) => const AvailabilityScreen()),
           // phase 9 M-E
           GoRoute(path: '/ho', builder: (_, __) => const HoScreen()),

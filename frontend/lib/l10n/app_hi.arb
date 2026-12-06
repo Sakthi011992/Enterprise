@@ -8637,7 +8637,14 @@
   "mo_wiz_copied_floor": "{areas} areas, {tables} tables",
   "@mo_wiz_copied_floor": {
     "x-untranslated": true,
-    "placeholders": {"areas": {"type": "int"}, "tables": {"type": "int"}}
+    "placeholders": {
+      "areas": {
+        "type": "int"
+      },
+      "tables": {
+        "type": "int"
+      }
+    }
   },
   "mo_err_bad_input": "Check the dates, percentages and state code, then try again.",
   "@mo_err_bad_input": {
@@ -9212,6 +9219,1307 @@
   },
   "mo_dash_open_ho": "Open head office",
   "@mo_dash_open_ho": {
+    "x-untranslated": true
+  },
+  "sup_title": "Supply",
+  "@sup_title": {
+    "x-untranslated": true
+  },
+  "sup_breadcrumb": "Menu & stock",
+  "@sup_breadcrumb": {
+    "x-untranslated": true
+  },
+  "sup_no_access": "You can’t see supply on this device.",
+  "@sup_no_access": {
+    "x-untranslated": true
+  },
+  "sup_tab_requests": "Requests",
+  "@sup_tab_requests": {
+    "x-untranslated": true
+  },
+  "sup_tab_incoming": "Incoming",
+  "@sup_tab_incoming": {
+    "x-untranslated": true
+  },
+  "sup_tab_board": "Dispatch board",
+  "@sup_tab_board": {
+    "x-untranslated": true
+  },
+  "sup_tab_production": "Production",
+  "@sup_tab_production": {
+    "x-untranslated": true
+  },
+  "sup_requests_hint": "What this outlet has asked other outlets for.",
+  "@sup_requests_hint": {
+    "x-untranslated": true
+  },
+  "sup_new_request": "New request",
+  "@sup_new_request": {
+    "x-untranslated": true
+  },
+  "sup_requests_empty": "No requests yet",
+  "@sup_requests_empty": {
+    "x-untranslated": true
+  },
+  "sup_requests_empty_hint": "Raise a request to the central kitchen to restock.",
+  "@sup_requests_empty_hint": {
+    "x-untranslated": true
+  },
+  "sup_view": "View",
+  "@sup_view": {
+    "x-untranslated": true
+  },
+  "sup_edit": "Edit",
+  "@sup_edit": {
+    "x-untranslated": true
+  },
+  "sup_submit": "Submit",
+  "@sup_submit": {
+    "x-untranslated": true
+  },
+  "sup_save_draft": "Save draft",
+  "@sup_save_draft": {
+    "x-untranslated": true
+  },
+  "sup_save": "Save",
+  "@sup_save": {
+    "x-untranslated": true
+  },
+  "sup_cancel": "Cancel",
+  "@sup_cancel": {
+    "x-untranslated": true
+  },
+  "sup_close": "Close",
+  "@sup_close": {
+    "x-untranslated": true
+  },
+  "sup_cancel_request": "Cancel request",
+  "@sup_cancel_request": {
+    "x-untranslated": true
+  },
+  "sup_cancel_request_title": "Cancel {number}?",
+  "@sup_cancel_request_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_cancel_request_message": "The supplier will no longer see this request.",
+  "@sup_cancel_request_message": {
+    "x-untranslated": true
+  },
+  "sup_cancel_request_confirm": "Yes, cancel it",
+  "@sup_cancel_request_confirm": {
+    "x-untranslated": true
+  },
+  "sup_franchise_badge": "Franchise",
+  "@sup_franchise_badge": {
+    "x-untranslated": true
+  },
+  "sup_status_draft": "Draft",
+  "@sup_status_draft": {
+    "x-untranslated": true
+  },
+  "sup_status_submitted": "Submitted",
+  "@sup_status_submitted": {
+    "x-untranslated": true
+  },
+  "sup_status_accepted": "Accepted",
+  "@sup_status_accepted": {
+    "x-untranslated": true
+  },
+  "sup_status_dispatched": "On the way",
+  "@sup_status_dispatched": {
+    "x-untranslated": true
+  },
+  "sup_status_received": "Received",
+  "@sup_status_received": {
+    "x-untranslated": true
+  },
+  "sup_status_rejected": "Rejected",
+  "@sup_status_rejected": {
+    "x-untranslated": true
+  },
+  "sup_status_cancelled": "Cancelled",
+  "@sup_status_cancelled": {
+    "x-untranslated": true
+  },
+  "sup_needed_by": "Needed by",
+  "@sup_needed_by": {
+    "x-untranslated": true
+  },
+  "sup_needed_by_on": "Needed by {date}",
+  "@sup_needed_by_on": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_items_count": "Items: {count}",
+  "@sup_items_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_invoice_no": "Invoice {number}",
+  "@sup_invoice_no": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_rejected_reason": "Rejected: {reason}",
+  "@sup_rejected_reason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_toast_submitted": "{number} submitted",
+  "@sup_toast_submitted": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_toast_draft_saved": "{number} saved as a draft",
+  "@sup_toast_draft_saved": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_toast_cancelled": "{number} cancelled",
+  "@sup_toast_cancelled": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_toast_received": "{number} received",
+  "@sup_toast_received": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_toast_accepted": "{number} accepted",
+  "@sup_toast_accepted": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_toast_rejected": "{number} rejected",
+  "@sup_toast_rejected": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_toast_dispatched": "{number} dispatched",
+  "@sup_toast_dispatched": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_toast_batch": "{number} recorded: {qty} made for {cost}",
+  "@sup_toast_batch": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      },
+      "cost": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_new_title": "New request",
+  "@sup_new_title": {
+    "x-untranslated": true
+  },
+  "sup_edit_title": "Edit request",
+  "@sup_edit_title": {
+    "x-untranslated": true
+  },
+  "sup_supplier": "Supplier",
+  "@sup_supplier": {
+    "x-untranslated": true
+  },
+  "sup_receiving_location": "Receiving location",
+  "@sup_receiving_location": {
+    "x-untranslated": true
+  },
+  "sup_date_hint": "YYYY-MM-DD",
+  "@sup_date_hint": {
+    "x-untranslated": true
+  },
+  "sup_lines": "Items",
+  "@sup_lines": {
+    "x-untranslated": true
+  },
+  "sup_suggest_par": "Suggest from par",
+  "@sup_suggest_par": {
+    "x-untranslated": true
+  },
+  "sup_suggest_none": "Nothing is below par.",
+  "@sup_suggest_none": {
+    "x-untranslated": true
+  },
+  "sup_item_n": "Item {n}",
+  "@sup_item_n": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_qty_label": "Quantity ({unit})",
+  "@sup_qty_label": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_remove_line": "Remove item",
+  "@sup_remove_line": {
+    "x-untranslated": true
+  },
+  "sup_add_item": "Add item",
+  "@sup_add_item": {
+    "x-untranslated": true
+  },
+  "sup_note_optional": "Note (optional)",
+  "@sup_note_optional": {
+    "x-untranslated": true
+  },
+  "sup_note": "Note",
+  "@sup_note": {
+    "x-untranslated": true
+  },
+  "sup_detail_title": "Request",
+  "@sup_detail_title": {
+    "x-untranslated": true
+  },
+  "sup_from": "From",
+  "@sup_from": {
+    "x-untranslated": true
+  },
+  "sup_to": "To",
+  "@sup_to": {
+    "x-untranslated": true
+  },
+  "sup_col_requested": "Requested",
+  "@sup_col_requested": {
+    "x-untranslated": true
+  },
+  "sup_col_approved": "Approved",
+  "@sup_col_approved": {
+    "x-untranslated": true
+  },
+  "sup_col_dispatched": "Dispatched",
+  "@sup_col_dispatched": {
+    "x-untranslated": true
+  },
+  "sup_col_received": "Received",
+  "@sup_col_received": {
+    "x-untranslated": true
+  },
+  "sup_supply_invoice": "Supply invoice",
+  "@sup_supply_invoice": {
+    "x-untranslated": true
+  },
+  "sup_subtotal": "Subtotal",
+  "@sup_subtotal": {
+    "x-untranslated": true
+  },
+  "sup_cgst": "CGST",
+  "@sup_cgst": {
+    "x-untranslated": true
+  },
+  "sup_sgst": "SGST",
+  "@sup_sgst": {
+    "x-untranslated": true
+  },
+  "sup_igst": "IGST",
+  "@sup_igst": {
+    "x-untranslated": true
+  },
+  "sup_total": "Total",
+  "@sup_total": {
+    "x-untranslated": true
+  },
+  "sup_receive": "Receive",
+  "@sup_receive": {
+    "x-untranslated": true
+  },
+  "sup_receive_title": "Receive {number}",
+  "@sup_receive_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_receive_hint": "Count what arrived. A short line needs a reason.",
+  "@sup_receive_hint": {
+    "x-untranslated": true
+  },
+  "sup_receive_franchise_hint": "Count what arrived. You are billed for the quantity you receive.",
+  "@sup_receive_franchise_hint": {
+    "x-untranslated": true
+  },
+  "sup_confirm_receipt": "Confirm receipt",
+  "@sup_confirm_receipt": {
+    "x-untranslated": true
+  },
+  "sup_sent_qty": "Sent: {qty}",
+  "@sup_sent_qty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_received_qty": "Received ({unit})",
+  "@sup_received_qty": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_short_reason": "Reason for the shortage",
+  "@sup_short_reason": {
+    "x-untranslated": true
+  },
+  "sup_reason_damaged": "Damaged",
+  "@sup_reason_damaged": {
+    "x-untranslated": true
+  },
+  "sup_reason_short_shipped": "Short shipped",
+  "@sup_reason_short_shipped": {
+    "x-untranslated": true
+  },
+  "sup_reason_expired": "Expired",
+  "@sup_reason_expired": {
+    "x-untranslated": true
+  },
+  "sup_reason_other": "Other",
+  "@sup_reason_other": {
+    "x-untranslated": true
+  },
+  "sup_incoming_hint": "Requests other outlets have sent to this outlet.",
+  "@sup_incoming_hint": {
+    "x-untranslated": true
+  },
+  "sup_filter_action": "Needs action",
+  "@sup_filter_action": {
+    "x-untranslated": true
+  },
+  "sup_filter_on_the_way": "On the way",
+  "@sup_filter_on_the_way": {
+    "x-untranslated": true
+  },
+  "sup_filter_done": "Done",
+  "@sup_filter_done": {
+    "x-untranslated": true
+  },
+  "sup_filter_all": "All",
+  "@sup_filter_all": {
+    "x-untranslated": true
+  },
+  "sup_incoming_empty": "Nothing waiting",
+  "@sup_incoming_empty": {
+    "x-untranslated": true
+  },
+  "sup_incoming_empty_hint": "New requests from other outlets show up here.",
+  "@sup_incoming_empty_hint": {
+    "x-untranslated": true
+  },
+  "sup_accept": "Accept",
+  "@sup_accept": {
+    "x-untranslated": true
+  },
+  "sup_accept_title": "Accept {number}",
+  "@sup_accept_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_accept_hint": "Trim any quantity you can’t send. The rest isn’t back-ordered. Requested by {name}.",
+  "@sup_accept_hint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_requested_qty": "Requested: {qty}",
+  "@sup_requested_qty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_approved_qty": "Approved: {qty}",
+  "@sup_approved_qty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_approve_qty": "Approve ({unit})",
+  "@sup_approve_qty": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_on_hand_qty": "On hand: {qty}",
+  "@sup_on_hand_qty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_reject": "Reject",
+  "@sup_reject": {
+    "x-untranslated": true
+  },
+  "sup_reject_title": "Reject {number}",
+  "@sup_reject_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_reject_reason": "Reason",
+  "@sup_reject_reason": {
+    "x-untranslated": true
+  },
+  "sup_dispatch": "Dispatch",
+  "@sup_dispatch": {
+    "x-untranslated": true
+  },
+  "sup_dispatch_title": "Dispatch {number}",
+  "@sup_dispatch_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_dispatch_hint": "Sending to {name}. One request is one dispatch; what you don’t send isn’t back-ordered.",
+  "@sup_dispatch_hint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_dispatch_from": "Dispatch from",
+  "@sup_dispatch_from": {
+    "x-untranslated": true
+  },
+  "sup_dispatch_qty": "Send ({unit})",
+  "@sup_dispatch_qty": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_board_hint": "Open requests by needed-by date, with what to pick for all of them.",
+  "@sup_board_hint": {
+    "x-untranslated": true
+  },
+  "sup_board_all_open": "All open",
+  "@sup_board_all_open": {
+    "x-untranslated": true
+  },
+  "sup_board_today": "Today",
+  "@sup_board_today": {
+    "x-untranslated": true
+  },
+  "sup_board_tomorrow": "Tomorrow",
+  "@sup_board_tomorrow": {
+    "x-untranslated": true
+  },
+  "sup_board_empty": "No open requests",
+  "@sup_board_empty": {
+    "x-untranslated": true
+  },
+  "sup_board_empty_hint": "Submitted and accepted requests appear here.",
+  "@sup_board_empty_hint": {
+    "x-untranslated": true
+  },
+  "sup_pick_list": "Pick list",
+  "@sup_pick_list": {
+    "x-untranslated": true
+  },
+  "sup_pick_requests": "Requests: {count}",
+  "@sup_pick_requests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_pick_short_by": "Short by {qty}",
+  "@sup_pick_short_by": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_production_hint": "Make prepared items from recipes. A batch costs what its inputs cost.",
+  "@sup_production_hint": {
+    "x-untranslated": true
+  },
+  "sup_recipe_new": "New recipe",
+  "@sup_recipe_new": {
+    "x-untranslated": true
+  },
+  "sup_batch_record": "Record batch",
+  "@sup_batch_record": {
+    "x-untranslated": true
+  },
+  "sup_recipes": "Recipes",
+  "@sup_recipes": {
+    "x-untranslated": true
+  },
+  "sup_recipes_empty": "No recipes yet",
+  "@sup_recipes_empty": {
+    "x-untranslated": true
+  },
+  "sup_recipes_empty_hint": "Add a recipe to make a prepared item such as gravy base.",
+  "@sup_recipes_empty_hint": {
+    "x-untranslated": true
+  },
+  "sup_recipe_makes": "Makes {qty} from {count} inputs",
+  "@sup_recipe_makes": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_recipe_make": "Make a batch",
+  "@sup_recipe_make": {
+    "x-untranslated": true
+  },
+  "sup_batches": "Batches",
+  "@sup_batches": {
+    "x-untranslated": true
+  },
+  "sup_batches_empty": "No batches yet",
+  "@sup_batches_empty": {
+    "x-untranslated": true
+  },
+  "sup_batch_cost_line": "Cost {cost}",
+  "@sup_batch_cost_line": {
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_cost_per": "{amount} / {unit}",
+  "@sup_cost_per": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_recipe_new_title": "New recipe",
+  "@sup_recipe_new_title": {
+    "x-untranslated": true
+  },
+  "sup_recipe_edit_title": "Edit recipe",
+  "@sup_recipe_edit_title": {
+    "x-untranslated": true
+  },
+  "sup_recipe_output": "Makes (stock item)",
+  "@sup_recipe_output": {
+    "x-untranslated": true
+  },
+  "sup_recipe_output_qty": "Quantity made per batch ({unit})",
+  "@sup_recipe_output_qty": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_recipe_inputs": "Inputs per batch",
+  "@sup_recipe_inputs": {
+    "x-untranslated": true
+  },
+  "sup_recipe_remove": "Remove recipe",
+  "@sup_recipe_remove": {
+    "x-untranslated": true
+  },
+  "sup_recipe_remove_title": "Remove this recipe?",
+  "@sup_recipe_remove_title": {
+    "x-untranslated": true
+  },
+  "sup_recipe_remove_message": "It stops being offered for new batches. Past batches stay.",
+  "@sup_recipe_remove_message": {
+    "x-untranslated": true
+  },
+  "sup_recipe_remove_confirm": "Remove",
+  "@sup_recipe_remove_confirm": {
+    "x-untranslated": true
+  },
+  "sup_toast_recipe_saved": "Recipe saved",
+  "@sup_toast_recipe_saved": {
+    "x-untranslated": true
+  },
+  "sup_batch_title": "Record batch",
+  "@sup_batch_title": {
+    "x-untranslated": true
+  },
+  "sup_batch_recipe": "Recipe",
+  "@sup_batch_recipe": {
+    "x-untranslated": true
+  },
+  "sup_batch_location": "Make in",
+  "@sup_batch_location": {
+    "x-untranslated": true
+  },
+  "sup_batch_multiplier": "Batches",
+  "@sup_batch_multiplier": {
+    "x-untranslated": true
+  },
+  "sup_batch_inputs": "Inputs used",
+  "@sup_batch_inputs": {
+    "x-untranslated": true
+  },
+  "sup_batch_output": "Output",
+  "@sup_batch_output": {
+    "x-untranslated": true
+  },
+  "sup_batch_total_cost": "Total cost",
+  "@sup_batch_total_cost": {
+    "x-untranslated": true
+  },
+  "sup_batch_unit_cost": "Cost per unit",
+  "@sup_batch_unit_cost": {
+    "x-untranslated": true
+  },
+  "sup_err_generic": "Something went wrong. Please try again.",
+  "@sup_err_generic": {
+    "x-untranslated": true
+  },
+  "sup_err_network": "Couldn’t reach the server. Check your connection.",
+  "@sup_err_network": {
+    "x-untranslated": true
+  },
+  "sup_err_forbidden": "You don’t have permission to do that.",
+  "@sup_err_forbidden": {
+    "x-untranslated": true
+  },
+  "sup_err_insufficient_stock": "There isn’t enough stock for this.",
+  "@sup_err_insufficient_stock": {
+    "x-untranslated": true
+  },
+  "sup_err_short_reason": "Give a reason for each short line.",
+  "@sup_err_short_reason": {
+    "x-untranslated": true
+  },
+  "sup_err_over_dispatched": "You can’t receive more than was sent.",
+  "@sup_err_over_dispatched": {
+    "x-untranslated": true
+  },
+  "sup_err_over_approved": "That is more than was approved.",
+  "@sup_err_over_approved": {
+    "x-untranslated": true
+  },
+  "sup_err_over_requested": "That is more than was requested.",
+  "@sup_err_over_requested": {
+    "x-untranslated": true
+  },
+  "sup_err_supplier_invalid": "That outlet can’t supply you.",
+  "@sup_err_supplier_invalid": {
+    "x-untranslated": true
+  },
+  "sup_err_location_invalid": "That location doesn’t belong to the right outlet.",
+  "@sup_err_location_invalid": {
+    "x-untranslated": true
+  },
+  "sup_err_liquor": "Liquor can’t be moved to that outlet.",
+  "@sup_err_liquor": {
+    "x-untranslated": true
+  },
+  "sup_err_production_liquor": "Liquor can’t be a production input.",
+  "@sup_err_production_liquor": {
+    "x-untranslated": true
+  },
+  "sup_err_invalid_status": "This has changed since you opened it. Refresh and try again.",
+  "@sup_err_invalid_status": {
+    "x-untranslated": true
+  },
+  "sup_err_recipe_exists": "This item already has a recipe.",
+  "@sup_err_recipe_exists": {
+    "x-untranslated": true
+  },
+  "sup_err_franchise_scope": "Signed in at a franchise outlet, you can only work on that outlet.",
+  "@sup_err_franchise_scope": {
+    "x-untranslated": true
+  },
+  "sup_err_days_not_closed": "These days aren’t closed yet: {dates}. Lock them in Day close, then issue again.",
+  "@sup_err_days_not_closed": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_err_statement_exists": "A statement for this month already exists.",
+  "@sup_err_statement_exists": {
+    "x-untranslated": true
+  },
+  "sup_err_amount_over_due": "That is more than is due.",
+  "@sup_err_amount_over_due": {
+    "x-untranslated": true
+  },
+  "sup_err_indent_forbidden": "That request belongs to the other outlet.",
+  "@sup_err_indent_forbidden": {
+    "x-untranslated": true
+  },
+  "sup_err_nothing_to_dispatch": "There is nothing to send. Set a quantity above zero on at least one line.",
+  "@sup_err_nothing_to_dispatch": {
+    "x-untranslated": true
+  },
+  "sup_err_statement_state": "This statement can’t be changed in its current state.",
+  "@sup_err_statement_state": {
+    "x-untranslated": true
+  },
+  "sup_err_nothing_to_bill": "There is nothing to bill for this month.",
+  "@sup_err_nothing_to_bill": {
+    "x-untranslated": true
+  },
+  "sup_err_statement_has_receipts": "This statement has receipts and can’t be voided.",
+  "@sup_err_statement_has_receipts": {
+    "x-untranslated": true
+  },
+  "sup_err_receipt_target": "That receipt can’t be matched to a statement or supply invoice.",
+  "@sup_err_receipt_target": {
+    "x-untranslated": true
+  },
+  "sup_err_date": "Enter a date as YYYY-MM-DD",
+  "@sup_err_date": {
+    "x-untranslated": true
+  },
+  "sup_err_number": "Enter a valid number",
+  "@sup_err_number": {
+    "x-untranslated": true
+  },
+  "sup_err_duplicate_item": "Each item can appear only once.",
+  "@sup_err_duplicate_item": {
+    "x-untranslated": true
+  },
+  "sup_err_line_incomplete": "Pick an item and a quantity above zero for each line.",
+  "@sup_err_line_incomplete": {
+    "x-untranslated": true
+  },
+  "sup_err_no_lines": "Add at least one item.",
+  "@sup_err_no_lines": {
+    "x-untranslated": true
+  },
+  "sup_err_no_inputs": "Add at least one input.",
+  "@sup_err_no_inputs": {
+    "x-untranslated": true
+  },
+  "sup_err_pick_supplier": "Pick a supplier.",
+  "@sup_err_pick_supplier": {
+    "x-untranslated": true
+  },
+  "sup_err_pick_location": "Pick a location.",
+  "@sup_err_pick_location": {
+    "x-untranslated": true
+  },
+  "sup_err_pick_reason": "Choose a reason for the short line",
+  "@sup_err_pick_reason": {
+    "x-untranslated": true
+  },
+  "sup_err_pick_output": "Pick the item this recipe makes.",
+  "@sup_err_pick_output": {
+    "x-untranslated": true
+  },
+  "sup_err_output_qty": "Enter how much one batch makes.",
+  "@sup_err_output_qty": {
+    "x-untranslated": true
+  },
+  "sup_err_multiplier": "Enter how many batches.",
+  "@sup_err_multiplier": {
+    "x-untranslated": true
+  },
+  "sup_err_reason_required": "Enter a reason.",
+  "@sup_err_reason_required": {
+    "x-untranslated": true
+  },
+  "sup_err_nothing_to_send": "Enter a quantity to send for at least one item.",
+  "@sup_err_nothing_to_send": {
+    "x-untranslated": true
+  },
+  "sup_fr_title": "Franchise",
+  "@sup_fr_title": {
+    "x-untranslated": true
+  },
+  "sup_fr_breadcrumb": "People & money",
+  "@sup_fr_breadcrumb": {
+    "x-untranslated": true
+  },
+  "sup_fr_no_access": "You can’t see franchise statements on this device.",
+  "@sup_fr_no_access": {
+    "x-untranslated": true
+  },
+  "sup_fr_tab_statements": "Statements",
+  "@sup_fr_tab_statements": {
+    "x-untranslated": true
+  },
+  "sup_fr_tab_account": "Statement of account",
+  "@sup_fr_tab_account": {
+    "x-untranslated": true
+  },
+  "sup_fr_new_statement": "New statement",
+  "@sup_fr_new_statement": {
+    "x-untranslated": true
+  },
+  "sup_fr_statements_hint": "Monthly royalty statements, one per franchise outlet.",
+  "@sup_fr_statements_hint": {
+    "x-untranslated": true
+  },
+  "sup_fr_outlet": "Outlet",
+  "@sup_fr_outlet": {
+    "x-untranslated": true
+  },
+  "sup_fr_all_outlets": "All outlets",
+  "@sup_fr_all_outlets": {
+    "x-untranslated": true
+  },
+  "sup_fr_status": "Status",
+  "@sup_fr_status": {
+    "x-untranslated": true
+  },
+  "sup_fr_all_statuses": "All statuses",
+  "@sup_fr_all_statuses": {
+    "x-untranslated": true
+  },
+  "sup_fr_status_draft": "Draft",
+  "@sup_fr_status_draft": {
+    "x-untranslated": true
+  },
+  "sup_fr_status_issued": "Issued",
+  "@sup_fr_status_issued": {
+    "x-untranslated": true
+  },
+  "sup_fr_status_paid": "Paid",
+  "@sup_fr_status_paid": {
+    "x-untranslated": true
+  },
+  "sup_fr_status_void": "Void",
+  "@sup_fr_status_void": {
+    "x-untranslated": true
+  },
+  "sup_fr_statements_empty": "No statements",
+  "@sup_fr_statements_empty": {
+    "x-untranslated": true
+  },
+  "sup_fr_statements_empty_hint": "Create one for a finished month.",
+  "@sup_fr_statements_empty_hint": {
+    "x-untranslated": true
+  },
+  "sup_fr_row_net": "Net sales {amount}",
+  "@sup_fr_row_net": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_fr_row_total": "Total {amount}",
+  "@sup_fr_row_total": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_fr_row_paid": "Paid {amount}",
+  "@sup_fr_row_paid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_fr_new_title": "New royalty statement",
+  "@sup_fr_new_title": {
+    "x-untranslated": true
+  },
+  "sup_fr_new_hint": "Pick the outlet and month, then preview before creating the draft.",
+  "@sup_fr_new_hint": {
+    "x-untranslated": true
+  },
+  "sup_fr_month": "Month",
+  "@sup_fr_month": {
+    "x-untranslated": true
+  },
+  "sup_fr_preview": "Preview",
+  "@sup_fr_preview": {
+    "x-untranslated": true
+  },
+  "sup_fr_create_draft": "Create draft",
+  "@sup_fr_create_draft": {
+    "x-untranslated": true
+  },
+  "sup_fr_unlocked_warning": "{count} days of this month aren’t closed yet ({dates}). You can create the draft, but it can’t be issued until they are locked.",
+  "@sup_fr_unlocked_warning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "dates": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_fr_net_sales": "Net sales",
+  "@sup_fr_net_sales": {
+    "x-untranslated": true
+  },
+  "sup_fr_royalty": "Royalty ({percent}%)",
+  "@sup_fr_royalty": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_fr_marketing": "Marketing fee ({percent}%)",
+  "@sup_fr_marketing": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_fr_taxable": "Taxable value",
+  "@sup_fr_taxable": {
+    "x-untranslated": true
+  },
+  "sup_fr_cgst": "CGST ({percent}%)",
+  "@sup_fr_cgst": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_fr_sgst": "SGST ({percent}%)",
+  "@sup_fr_sgst": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_fr_igst": "IGST ({percent}%)",
+  "@sup_fr_igst": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_fr_supply_invoices": "Supply invoices",
+  "@sup_fr_supply_invoices": {
+    "x-untranslated": true
+  },
+  "sup_fr_invoice_open": "Open",
+  "@sup_fr_invoice_open": {
+    "x-untranslated": true
+  },
+  "sup_fr_invoice_paid": "Paid",
+  "@sup_fr_invoice_paid": {
+    "x-untranslated": true
+  },
+  "sup_fr_toast_draft": "{number} created as a draft",
+  "@sup_fr_toast_draft": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_fr_statement": "Statement",
+  "@sup_fr_statement": {
+    "x-untranslated": true
+  },
+  "sup_fr_period": "Period",
+  "@sup_fr_period": {
+    "x-untranslated": true
+  },
+  "sup_fr_paid": "Paid",
+  "@sup_fr_paid": {
+    "x-untranslated": true
+  },
+  "sup_fr_due": "Due",
+  "@sup_fr_due": {
+    "x-untranslated": true
+  },
+  "sup_fr_receipts": "Receipts",
+  "@sup_fr_receipts": {
+    "x-untranslated": true
+  },
+  "sup_fr_issue": "Issue",
+  "@sup_fr_issue": {
+    "x-untranslated": true
+  },
+  "sup_fr_record_receipt": "Record receipt",
+  "@sup_fr_record_receipt": {
+    "x-untranslated": true
+  },
+  "sup_fr_void": "Void",
+  "@sup_fr_void": {
+    "x-untranslated": true
+  },
+  "sup_fr_pdf": "PDF",
+  "@sup_fr_pdf": {
+    "x-untranslated": true
+  },
+  "sup_fr_void_title": "Void {number}?",
+  "@sup_fr_void_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_fr_void_message": "The entries it posted are reversed. Only a statement with no receipts can be voided.",
+  "@sup_fr_void_message": {
+    "x-untranslated": true
+  },
+  "sup_fr_void_confirm": "Void statement",
+  "@sup_fr_void_confirm": {
+    "x-untranslated": true
+  },
+  "sup_fr_toast_issued": "{number} issued",
+  "@sup_fr_toast_issued": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_fr_toast_voided": "{number} voided",
+  "@sup_fr_toast_voided": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_fr_toast_receipt": "Receipt recorded",
+  "@sup_fr_toast_receipt": {
+    "x-untranslated": true
+  },
+  "sup_fr_toast_pdf": "Saved {filename}",
+  "@sup_fr_toast_pdf": {
+    "placeholders": {
+      "filename": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_fr_receipt_title": "Record receipt",
+  "@sup_fr_receipt_title": {
+    "x-untranslated": true
+  },
+  "sup_fr_receipt_for": "Against {number}, {due} due",
+  "@sup_fr_receipt_for": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_fr_receipt_on_account": "On account, not against one statement",
+  "@sup_fr_receipt_on_account": {
+    "x-untranslated": true
+  },
+  "sup_fr_amount": "Amount",
+  "@sup_fr_amount": {
+    "x-untranslated": true
+  },
+  "sup_fr_method": "Method",
+  "@sup_fr_method": {
+    "x-untranslated": true
+  },
+  "sup_fr_method_bank": "Bank",
+  "@sup_fr_method_bank": {
+    "x-untranslated": true
+  },
+  "sup_fr_method_cash": "Cash",
+  "@sup_fr_method_cash": {
+    "x-untranslated": true
+  },
+  "sup_fr_method_upi": "UPI",
+  "@sup_fr_method_upi": {
+    "x-untranslated": true
+  },
+  "sup_fr_receipt_date": "Date",
+  "@sup_fr_receipt_date": {
+    "x-untranslated": true
+  },
+  "sup_fr_reference": "Reference (optional)",
+  "@sup_fr_reference": {
+    "x-untranslated": true
+  },
+  "sup_fr_receipt_save": "Save receipt",
+  "@sup_fr_receipt_save": {
+    "x-untranslated": true
+  },
+  "sup_fr_err_amount": "Enter an amount above zero.",
+  "@sup_fr_err_amount": {
+    "x-untranslated": true
+  },
+  "sup_fr_account_hint": "Supply invoices, royalty statements and receipts with a running balance.",
+  "@sup_fr_account_hint": {
+    "x-untranslated": true
+  },
+  "sup_fr_account_empty": "Nothing billed yet",
+  "@sup_fr_account_empty": {
+    "x-untranslated": true
+  },
+  "sup_fr_balance": "Balance due",
+  "@sup_fr_balance": {
+    "x-untranslated": true
+  },
+  "sup_fr_kind_supply": "Supply invoice",
+  "@sup_fr_kind_supply": {
+    "x-untranslated": true
+  },
+  "sup_fr_kind_statement": "Royalty statement",
+  "@sup_fr_kind_statement": {
+    "x-untranslated": true
+  },
+  "sup_fr_kind_receipt": "Receipt",
+  "@sup_fr_kind_receipt": {
+    "x-untranslated": true
+  },
+  "sup_fr_row_balance": "Balance {amount}",
+  "@sup_fr_row_balance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sup_fr_no_outlets": "No franchise outlets",
+  "@sup_fr_no_outlets": {
+    "x-untranslated": true
+  },
+  "sup_fr_no_outlets_hint": "Franchise outlets appear here once they are set up.",
+  "@sup_fr_no_outlets_hint": {
+    "x-untranslated": true
+  },
+  "sup_book_label": "Book",
+  "@sup_book_label": {
+    "x-untranslated": true
+  },
+  "sup_book_company": "Company book",
+  "@sup_book_company": {
     "x-untranslated": true
   }
 }
