@@ -11,7 +11,7 @@ export interface MovementInput {
   stockItemId: string;
   type: StockMovementType;
   qty: Prisma.Decimal; // signed, base units
-  unitCost?: Prisma.Decimal; // receipts only; others use avgCost
+  unitCost?: Prisma.Decimal; // RECEIPT and PRODUCTION_IN (required, moves the average), TRANSFER_IN (optional, keeps the average); others use avgCost
   refType?: string;
   refId?: string;
   note?: string;
@@ -35,7 +35,7 @@ export interface SentItemForDeduction {
   station: string;
 }
 
-const RESTOCK_TYPES: StockMovementType[] = ['RECEIPT', 'TRANSFER_IN', 'COUNT_ADJUST'];
+const RESTOCK_TYPES: StockMovementType[] = ['RECEIPT', 'TRANSFER_IN', 'COUNT_ADJUST', 'PRODUCTION_IN'];
 
 /** Stock core: every change to stock goes through here (PLAN.md 1.3, 1.4). */
 @Injectable()
@@ -64,13 +64,17 @@ export class StockLedgerService {
       }
 
       let unitCost: Prisma.Decimal;
-      if (input.type === 'RECEIPT') {
+      if (input.type === 'RECEIPT' || input.type === 'PRODUCTION_IN') {
+        // Phase 9: a production batch's output is costed from its inputs and moves the weighted average like a receipt.
         if (!input.unitCost) throw apiError(400, 'UNIT_COST_REQUIRED', 'A receipt needs a unit cost');
         unitCost = input.unitCost;
         const onHandAll = await this.repo.totalOnHand(tx, ctx.tenantId, item.id);
         const avgCost = weightedAverage(onHandAll, item.avgCost, input.qty, unitCost);
         await this.repo.setAvgCost(tx, item.id, avgCost);
         item.avgCost = avgCost;
+      } else if (input.type === 'TRANSFER_IN' && input.unitCost) {
+        // Phase 9 indents: stock received from another outlet keeps the sender's cost and never moves the average.
+        unitCost = input.unitCost;
       } else {
         unitCost = item.avgCost;
       }
