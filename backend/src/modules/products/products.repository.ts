@@ -29,9 +29,55 @@ export class ProductsRepository {
     });
   }
 
-  /** tenantId is filled in by the tenant-scope extension. */
-  create(data: Omit<Prisma.ProductUncheckedCreateInput, 'tenantId'>) {
-    return this.prisma.product.create({ data });
+  /**
+   * tenantId is filled in by the tenant-scope extension. `notListedAt` outlets get ProductOutlet(listed = false) rows
+   * in the same transaction (the outlet model is not in the loosely typed delegates, so tenantId is passed here).
+   */
+  create(
+    data: Omit<Prisma.ProductUncheckedCreateInput, 'tenantId'>,
+    notListedAt: { tenantId: string; outletIds: string[] } = { tenantId: '', outletIds: [] },
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const product = await tx.product.create({ data });
+      if (notListedAt.outletIds.length > 0) {
+        await tx.productOutlet.createMany({
+          data: notListedAt.outletIds.map((outletId) => ({
+            productId: product.id,
+            outletId,
+            tenantId: notListedAt.tenantId,
+            listed: false,
+          })),
+        });
+      }
+      return product;
+    });
+  }
+
+  /** Outlets of the tenant among `ids` (tenant filter from the extension). */
+  countOutlets(ids: string[]) {
+    return this.prisma.outlet.count({ where: { id: { in: ids } } });
+  }
+
+  // ---- per-outlet menu rows ------------------------------------------------
+
+  findOutletRows(outletId: string, productIds: string[]) {
+    return this.prisma.productOutlet.findMany({
+      where: { outletId, productId: { in: productIds } },
+      select: { productId: true, is86: true },
+    });
+  }
+
+  findOutletRow(productId: string, outletId: string) {
+    return this.prisma.productOutlet.findFirst({ where: { productId, outletId }, select: { is86: true, listed: true } });
+  }
+
+  /** Manual 86 at one outlet: the row is created when missing; a manual change always clears auto86. */
+  setOutlet86(productId: string, outletId: string, tenantId: string, is86: boolean) {
+    return this.prisma.productOutlet.upsert({
+      where: { productId_outletId: { productId, outletId } },
+      create: { productId, outletId, tenantId, is86, auto86: false },
+      update: { is86, auto86: false },
+    });
   }
 
   update(id: string, data: Prisma.ProductUncheckedUpdateInput) {

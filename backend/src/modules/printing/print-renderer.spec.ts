@@ -97,6 +97,32 @@ describe('print renderer', () => {
     expect(some).toContain(twoColumn('Discount', '-30.00', 32));
   });
 
+  it('heads the bill with the legal entity and GSTIN when given (Phase 9)', () => {
+    const bill = {
+      outletName: 'Pollachi',
+      outletAddress: 'Main road',
+      orderNumber: 'A-1',
+      invoiceNumber: 'POL/2026/000001',
+      orderType: 'DINE_IN',
+      tableName: null,
+      staffName: null,
+      printedAt: PRINTED,
+      items: [],
+      subtotal: '100.00',
+      discountTotal: '0',
+      serviceCharge: '0',
+      taxBreakdown: [],
+      roundOff: '0',
+      grandTotal: '100.00',
+    };
+    const texts = renderBill({ ...bill, legalName: 'Green Valley Hospitality LLP', gstin: '33AAAAA0000A1Z5' }, 80).lines.map((l) => l.text);
+    expect(texts.slice(0, 4)).toEqual(['Green Valley Hospitality LLP', 'Pollachi', 'Main road', 'GSTIN: 33AAAAA0000A1Z5']);
+    // a legal name equal to the outlet name is not repeated, and no GSTIN prints nothing
+    const same = renderBill({ ...bill, legalName: 'pollachi' }, 80).lines.map((l) => l.text);
+    expect(same[0]).toBe('Pollachi');
+    expect(same.some((t) => t.startsWith('GSTIN'))).toBe(false);
+  });
+
   it('renders a ticket with seats, modifiers and notes inside the paper width', () => {
     const payload = renderTicket(
       {

@@ -100,7 +100,9 @@ class FakeRepo {
     });
     return [...new Set(hits.map((r) => r.productId))];
   }
-  async setEightySix(_tx: unknown, productId: string, is86: boolean, auto86: boolean) {
+  eightySixScopes: { productId: string; is86: boolean; outletId: string; tenantId: string }[] = [];
+  async setEightySix(_tx: unknown, productId: string, is86: boolean, auto86: boolean, scope: { outletId: string; tenantId: string }) {
+    this.eightySixScopes.push({ productId, is86, ...scope });
     const p = this.products.get(productId)!;
     p.is86 = is86;
     p.auto86 = auto86;
@@ -221,6 +223,8 @@ describe('StockLedgerService.deductForSentItems', () => {
     ]);
     expect(result.eightySixed).toEqual([{ productId: 'p-paneer', name: 'Paneer Tikka' }]);
     expect(repo.products.get('p-paneer')).toMatchObject({ is86: true, auto86: true });
+    // The 86 is written for the outlet whose stock moved (Phase 9: ProductOutlet, not Product).
+    expect(repo.eightySixScopes).toEqual([{ productId: 'p-paneer', is86: true, outletId: 'o1', tenantId: 't1' }]);
     expect(c.events.filter((e) => e.event === 'menu.item86')).toEqual([
       { scope: 'outlet', outletId: 'o1', event: 'menu.item86', payload: { productId: 'p-paneer', name: 'Paneer Tikka', is86: true, auto: true } },
     ]);
@@ -290,6 +294,7 @@ describe('StockLedgerService.post', () => {
     expect(repo.products.get('p-paneer')).toMatchObject({ is86: true, auto86: true });
     await svc.post(TX, c, [{ locationId: 'kit', stockItemId: 'paneer', type: 'RECEIPT', qty: D(2000), unitCost: D('0.4') }]);
     expect(repo.products.get('p-paneer')).toMatchObject({ is86: false, auto86: false });
+    expect(repo.eightySixScopes.map((x) => [x.is86, x.outletId])).toEqual([[true, 'o1'], [false, 'o1']]);
     expect(c.events.filter((e) => e.event === 'menu.item86').map((e) => (e.payload as any).is86)).toEqual([true, false]);
   });
 

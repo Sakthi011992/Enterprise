@@ -8,6 +8,8 @@ const TEMPLATE = `
 <style>
   body { font-family: sans-serif; margin: 40px; color: #111; }
   h1 { font-size: 1.4em; }
+  .seller { margin-bottom: 16px; }
+  .seller-name { font-weight: bold; font-size: 1.2em; }
   .meta { display: flex; justify-content: space-between; margin-bottom: 20px; }
   table { width: 100%; border-collapse: collapse; margin-top: 20px; }
   th, td { border: 1px solid #ccc; padding: 8px 12px; text-align: left; }
@@ -17,6 +19,14 @@ const TEMPLATE = `
   .grand { font-weight: bold; font-size: 1.1em; }
 </style>
 </head><body>
+{{#if header}}
+<div class="seller">
+  <div class="seller-name">{{header.legalName}}</div>
+  {{#if header.outletName}}<div>{{header.outletName}}</div>{{/if}}
+  {{#if header.address}}<div>{{header.address}}</div>{{/if}}
+  {{#if header.gstin}}<div>GSTIN: {{header.gstin}}</div>{{/if}}
+</div>
+{{/if}}
 <div class="meta">
   <div><h1>Invoice</h1><div>{{invoiceNumber}}</div></div>
   <div><div>Date: {{issuedAt}}</div><div>Order: {{orderId}}</div></div>

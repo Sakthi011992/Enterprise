@@ -147,6 +147,9 @@ export class PrintService {
       {
         outletName: outlet?.name ?? '',
         outletAddress: outlet?.address ?? null,
+        // Phase 9: the outlet's legal entity (the business name when it has none) and GSTIN head the bill.
+        legalName: outlet?.legalName ?? outlet?.tenant?.name ?? null,
+        gstin: outlet?.gstin ?? null,
         orderNumber: order.orderNumber ?? '',
         invoiceNumber: order.invoiceNumber ?? null,
         orderType: order.type,

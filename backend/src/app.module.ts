@@ -25,6 +25,7 @@ import { OutletsModule } from './modules/outlets/outlets.module';
 import { DevicesModule } from './modules/devices/devices.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { MenuModule } from './modules/menu/menu.module';
+import { MenuOutletsModule } from './modules/menu-outlets/menu-outlets.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { ModifiersModule } from './modules/modifiers/modifiers.module';
 import { CombosModule } from './modules/combos/combos.module';
@@ -100,6 +101,7 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     OutletSettingsModule,
     FloorModule,
     MenuModule,
+    MenuOutletsModule,
     PrintingModule,
     OrdersModule,
     PaymentsModule,
