@@ -175,6 +175,23 @@ export class OrdersRepository {
     return tx.product.findMany({ where: { id: { in: ids } } });
   }
 
+  /** The outlet's menu row for a product (null = listed at the base price, not 86). */
+  findProductOutlet(tx: Prisma.TransactionClient, productId: string, outletId: string) {
+    return tx.productOutlet.findFirst({ where: { productId, outletId } });
+  }
+
+  findProductOutlets(tx: Prisma.TransactionClient, productIds: string[], outletId: string) {
+    return tx.productOutlet.findMany({ where: { productId: { in: productIds }, outletId } });
+  }
+
+  findVariantOutletPrice(tx: Prisma.TransactionClient, variantId: string, outletId: string) {
+    return tx.variantOutletPrice.findFirst({ where: { variantId, outletId } });
+  }
+
+  findComboOutlet(tx: Prisma.TransactionClient, comboId: string, outletId: string) {
+    return tx.comboOutlet.findFirst({ where: { comboId, outletId } });
+  }
+
   findVariant(tx: Prisma.TransactionClient, id: string, productId: string) {
     return tx.productVariant.findFirst({ where: { id, productId, isActive: true } });
   }

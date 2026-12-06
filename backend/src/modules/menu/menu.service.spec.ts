@@ -33,7 +33,7 @@ function setup(overrides: Partial<Record<string, unknown>> = {}) {
     ]),
     products: jest.fn(async () => [
       product(),
-      product({ id: 'p-86', name: 'Chicken Wings', is86: true, categoryId: 'c-bites' }),
+      product({ id: 'p-86', name: 'Chicken Wings', categoryId: 'c-bites' }),
       product({ id: 'p-off', name: 'Old item', isActive: false }),
     ]),
     modifierGroups: jest.fn(async () => [
@@ -57,14 +57,16 @@ function setup(overrides: Partial<Record<string, unknown>> = {}) {
     ]),
     taxClasses: jest.fn(async () => [{ id: 'tc-gst5', code: 'GST5', name: 'GST 5%', rate: '5.00', isLiquor: false, inclusive: false, isActive: true }]),
     outletSettings: jest.fn(async () => null),
+    productOutletRows: jest.fn(async () => [{ productId: 'p-86', price: null, listed: true, is86: true }]),
+    variantOutletPrices: jest.fn(async () => [] as { variantId: string; price: string }[]),
+    comboOutletRows: jest.fn(async () => [] as { comboId: string; price: string | null; listed: boolean }[]),
     ...overrides,
   };
   return { service: new MenuService(repo as any), repo };
 }
 
 describe('GET /menu/pos (MenuService.pos)', () => {
-  // TODO(M-B): per-outlet 86 (Phase 9). Product.is86 is gone; re-enable once the POS menu reads the outlet's ProductOutlet row.
-  it.skip('leaves out inactive categories, products and options, and keeps 86 products with the flag set', async () => {
+  it('leaves out inactive categories, products and options, and keeps 86 products with the flag set', async () => {
     const { service } = setup();
     const menu = await service.pos(auth, NOW);
     expect(menu.categories.map((c) => c.id)).toEqual(['c-cocktails']);
@@ -97,6 +99,55 @@ describe('GET /menu/pos (MenuService.pos)', () => {
     const { service } = setup();
     const menu = await service.pos(auth, NOW);
     expect(menu.settings).toEqual({ serviceChargePercent: 0, serviceChargeTypes: ['DINE_IN'], roundingMode: 'NEAREST_1' });
+  });
+});
+
+describe('GET /menu/pos per-outlet menu', () => {
+  it('uses the outlet price, keeps basePrice, and prices variants and combos with their overrides', async () => {
+    const { service } = setup({
+      productOutletRows: jest.fn(async () => [{ productId: 'p1', price: '385.00', listed: true, is86: false }]),
+      variantOutletPrices: jest.fn(async () => [{ variantId: 'v1', price: '395.00' }]),
+      comboOutletRows: jest.fn(async () => [{ comboId: 'cb1', price: '1300.00', listed: true }]),
+    });
+    const menu = await service.pos(auth, NOW);
+    const p1 = menu.products.find((p) => p.id === 'p1')!;
+    expect(String(p1.price)).toBe('385');
+    expect(String(p1.basePrice)).toBe('350.00');
+    expect(String(p1.variants[0].price)).toBe('395');
+    expect(String(p1.variants[0].basePrice)).toBe('350.00');
+    expect(String(menu.combos[0].price)).toBe('1300');
+    expect(String(menu.combos[0].basePrice)).toBe('1200');
+  });
+
+  it('shows the base price when the outlet has no override', async () => {
+    const { service } = setup({ productOutletRows: jest.fn(async () => []) });
+    const menu = await service.pos(auth, NOW);
+    expect(String(menu.products[0].price)).toBe('350.00');
+    expect(menu.products.every((p) => p.is86 === false)).toBe(true);
+  });
+
+  it('leaves out products and combos the outlet does not list, and combos with an unlisted part', async () => {
+    const { service } = setup({
+      productOutletRows: jest.fn(async () => [{ productId: 'p-86', price: null, listed: false, is86: false }]),
+      comboOutletRows: jest.fn(async () => [{ comboId: 'cb1', price: null, listed: false }]),
+    });
+    const menu = await service.pos(auth, NOW);
+    expect(menu.products.map((p) => p.id)).toEqual(['p1']);
+    expect(menu.combos).toHaveLength(0);
+
+    const withPart = setup({
+      productOutletRows: jest.fn(async () => [{ productId: 'p1', price: null, listed: false, is86: false }]),
+      combos: jest.fn(async () => [
+        { id: 'cb2', name: 'Pair', price: '600', isActive: true, days: ALL_DAYS, startTime: null, endTime: null, items: [{ productId: 'p1', variantId: null, quantity: 1, swapAllowed: false }] },
+      ]),
+    });
+    expect((await withPart.service.pos(auth, NOW)).combos).toHaveLength(0);
+  });
+
+  it('reads the 86 flag from the current outlet row only', async () => {
+    const { service, repo } = setup();
+    await service.pos(auth, NOW);
+    expect(repo.productOutletRows).toHaveBeenCalledWith('o1');
   });
 });
 
