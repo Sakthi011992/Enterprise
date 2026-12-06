@@ -102,15 +102,28 @@ export class StockLedgerRepository {
     return outlet?.timezone ?? 'Asia/Kolkata';
   }
 
-  findProductsForEightySix(tx: Prisma.TransactionClient, productIds: string[]): Promise<LedgerProduct[]> {
-    return tx.product.findMany({
-      where: { id: { in: productIds } },
-      select: { id: true, name: true, categoryId: true },
-    }).then((rows) =>
-      // TODO(M-B): per-outlet 86. Product.is86/auto86 were dropped (Phase 9 M-A); until the outlet row
-      // (ProductOutlet) is read here, report every product as manually 86'd so the auto-86 / auto-un-86 loops skip it.
-      rows.map((r) => ({ ...r, is86: true, auto86: false })),
-    );
+  /** The products with the 86 state of `outletId` (no ProductOutlet row = not 86). */
+  async findProductsForEightySix(
+    tx: Prisma.TransactionClient,
+    productIds: string[],
+    outletId: string,
+  ): Promise<LedgerProduct[]> {
+    const [rows, outletRows] = await Promise.all([
+      tx.product.findMany({
+        where: { id: { in: productIds } },
+        select: { id: true, name: true, categoryId: true },
+      }),
+      tx.productOutlet.findMany({
+        where: { outletId, productId: { in: productIds } },
+        select: { productId: true, is86: true, auto86: true },
+      }),
+    ]);
+    const state = new Map(outletRows.map((r) => [r.productId, r]));
+    return rows.map((r) => ({
+      ...r,
+      is86: state.get(r.id)?.is86 ?? false,
+      auto86: state.get(r.id)?.auto86 ?? false,
+    }));
   }
 
   /** Station of a category; products without a category route to the kitchen (as the orders module does). */
@@ -163,21 +176,33 @@ export class StockLedgerRepository {
     });
   }
 
-  /** Products that are auto-86'd and whose recipes (any variant) use one of the given items. */
-  async auto86ProductsUsing(tx: Prisma.TransactionClient, stockItemIds: string[]): Promise<string[]> {
-    // TODO(M-B): per-outlet 86. Needs ProductOutlet(is86 = true, auto86 = true) for the outlet whose stock moved.
-    void tx;
-    void stockItemIds;
-    return [];
+  /** Products auto-86'd at `outletId` whose recipes (any variant) use one of the given items. */
+  async auto86ProductsUsing(tx: Prisma.TransactionClient, stockItemIds: string[], outletId: string): Promise<string[]> {
+    const rows = await tx.productOutlet.findMany({
+      where: {
+        outletId,
+        is86: true,
+        auto86: true,
+        product: { recipes: { some: { lines: { some: { stockItemId: { in: stockItemIds } } } } } },
+      },
+      select: { productId: true },
+    });
+    return rows.map((r) => r.productId);
   }
 
-  setEightySix(tx: Prisma.TransactionClient, productId: string, is86: boolean, auto86: boolean): Promise<unknown> {
-    // TODO(M-B): per-outlet 86. Write ProductOutlet.is86/auto86 for the outlet whose stock moved (no-op until then).
-    void tx;
-    void productId;
-    void is86;
-    void auto86;
-    return Promise.resolve(undefined);
+  /** Sets the 86 state of a product at one outlet (the one whose stock moved). */
+  setEightySix(
+    tx: Prisma.TransactionClient,
+    productId: string,
+    is86: boolean,
+    auto86: boolean,
+    scope: { outletId: string; tenantId: string },
+  ): Promise<unknown> {
+    return tx.productOutlet.upsert({
+      where: { productId_outletId: { productId, outletId: scope.outletId } },
+      create: { productId, outletId: scope.outletId, tenantId: scope.tenantId, is86, auto86 },
+      update: { is86, auto86 },
+    });
   }
 
   createWastage(tx: Prisma.TransactionClient, data: Prisma.WastageEntryUncheckedCreateInput) {

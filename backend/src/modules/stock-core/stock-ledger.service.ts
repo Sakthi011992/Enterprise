@@ -192,7 +192,7 @@ export class StockLedgerService {
     for (const productId of candidates) {
       const { product, outOfStock } = await this.recipeAvailability(tx, ctx.outletId, productId);
       if (!product || !outOfStock || product.is86) continue;
-      await this.repo.setEightySix(tx, productId, true, true);
+      await this.repo.setEightySix(tx, productId, true, true, { outletId: ctx.outletId, tenantId: ctx.tenantId });
       eightySixed.push({ productId, name: product.name });
       this.emit(ctx, {
         scope: 'outlet',
@@ -286,7 +286,7 @@ export class StockLedgerService {
     outletId: string,
     productId: string,
   ): Promise<{ product: LedgerProduct | null; outOfStock: boolean }> {
-    const [product] = await this.repo.findProductsForEightySix(tx, [productId]);
+    const [product] = await this.repo.findProductsForEightySix(tx, [productId], outletId);
     if (!product) return { product: null, outOfStock: false };
 
     const station = await this.repo.categoryStation(tx, product.categoryId);
@@ -307,11 +307,11 @@ export class StockLedgerService {
   /** Clears auto-86 on products whose recipe items are all above zero again. Manual 86 is kept. */
   private async autoUnEightySix(tx: Prisma.TransactionClient, ctx: MovementContext, stockItemIds: string[]) {
     if (stockItemIds.length === 0) return;
-    const productIds = await this.repo.auto86ProductsUsing(tx, stockItemIds);
+    const productIds = await this.repo.auto86ProductsUsing(tx, stockItemIds, ctx.outletId);
     for (const productId of productIds) {
       const { product, outOfStock } = await this.recipeAvailability(tx, ctx.outletId, productId);
       if (!product || !product.is86 || !product.auto86 || outOfStock) continue;
-      await this.repo.setEightySix(tx, productId, false, false);
+      await this.repo.setEightySix(tx, productId, false, false, { outletId: ctx.outletId, tenantId: ctx.tenantId });
       this.emit(ctx, {
         scope: 'outlet',
         outletId: ctx.outletId,
