@@ -27,7 +27,8 @@ export class ProductsService {
     private realtime: RealtimeService,
   ) {}
 
-  async findAll(q: ProductQueryDto) {
+  /** Products of the tenant; `is86` is the current outlet's flag. */
+  async findAll(q: ProductQueryDto, auth: AuthUser) {
     const where: Prisma.ProductWhereInput = {
       deletedAt: null,
       ...(q.isActive !== undefined ? { isActive: q.isActive } : {}),
@@ -35,31 +36,48 @@ export class ProductsService {
         ? { OR: [{ name: { contains: q.search, mode: 'insensitive' } }, { description: { contains: q.search, mode: 'insensitive' } }] }
         : {}),
     };
-    const [data, total] = await this.repo.findAll(where, q.skip, q.limit);
+    const [rows, total] = await this.repo.findAll(where, q.skip, q.limit);
+    const outletRows = await this.repo.findOutletRows(auth.outletId, rows.map((r) => r.id));
+    const flags = new Map(outletRows.map((r) => [r.productId, r.is86]));
+    const data = rows.map((r) => ({ ...r, is86: flags.get(r.id) ?? false }));
     return { data, meta: buildMeta(total, q.page, q.limit) };
   }
 
-  async findOne(id: string) {
+  /** One product with its variants; with `auth`, also `is86` for the current outlet. */
+  async findOne(id: string, auth: AuthUser) {
+    const product = await this.load(id);
+    const row = await this.repo.findOutletRow(id, auth.outletId);
+    return { ...product, is86: row?.is86 ?? false };
+  }
+
+  private async load(id: string) {
     const product = await this.repo.findOne(id);
     if (!product) throw new NotFoundException('Product not found');
     return product;
   }
 
-  async create(dto: CreateProductDto) {
+  async create(dto: CreateProductDto, auth: AuthUser) {
     await this.assertCategoryAndTaxClass(dto.categoryId, dto.taxClassId);
-    return this.repo.create({
-      name: dto.name,
-      description: dto.description,
-      price: new Prisma.Decimal(dto.price),
-      taxPercentage: dto.taxPercentage === undefined ? null : new Prisma.Decimal(dto.taxPercentage),
-      categoryId: dto.categoryId ?? null,
-      taxClassId: dto.taxClassId ?? null,
-      sortOrder: dto.sortOrder ?? 0,
-    });
+    const notListedAt = [...new Set(dto.notListedAt ?? [])];
+    if (notListedAt.length > 0 && (await this.repo.countOutlets(notListedAt)) !== notListedAt.length) {
+      throw apiError(400, 'OUTLET_NOT_FOUND', 'An outlet in notListedAt does not exist');
+    }
+    return this.repo.create(
+      {
+        name: dto.name,
+        description: dto.description,
+        price: new Prisma.Decimal(dto.price),
+        taxPercentage: dto.taxPercentage === undefined ? null : new Prisma.Decimal(dto.taxPercentage),
+        categoryId: dto.categoryId ?? null,
+        taxClassId: dto.taxClassId ?? null,
+        sortOrder: dto.sortOrder ?? 0,
+      },
+      { tenantId: auth.tenantId, outletIds: notListedAt },
+    );
   }
 
   async update(id: string, dto: UpdateProductDto) {
-    await this.findOne(id);
+    await this.load(id);
     await this.assertCategoryAndTaxClass(dto.categoryId ?? undefined, dto.taxClassId ?? undefined);
     const data: Prisma.ProductUncheckedUpdateInput = {};
     if (dto.name !== undefined) data.name = dto.name;
@@ -74,18 +92,18 @@ export class ProductsService {
   }
 
   async setStatus(id: string, isActive: boolean) {
-    await this.findOne(id);
+    await this.load(id);
     return this.repo.update(id, { isActive });
   }
 
   async remove(id: string) {
-    await this.findOne(id);
+    await this.load(id);
     await this.repo.softDelete(id);
     return { success: true };
   }
 
   async setImage(id: string, file: Express.Multer.File) {
-    const product = await this.findOne(id);
+    const product = await this.load(id);
     if (product.imageUrl) await this.storage.remove(product.imageUrl);
     const url = await this.storage.save(file.buffer, file.originalname, 'products');
     return this.repo.update(id, { imageUrl: url });
@@ -93,7 +111,7 @@ export class ProductsService {
 
   /** Replaces the variant list. Returns the saved variants. */
   async setVariants(id: string, dto: ReplaceVariantsDto) {
-    const product = await this.findOne(id);
+    const product = await this.load(id);
     const existing = await this.repo.findVariants(id);
     const known = new Set(existing.map((v) => v.id));
     if (dto.items.some((item) => item.id && !known.has(item.id))) {
@@ -112,7 +130,7 @@ export class ProductsService {
 
   /** Replaces the modifier groups attached to the product, in the order given. */
   async setModifierGroups(id: string, dto: SetModifierGroupsDto) {
-    await this.findOne(id);
+    await this.load(id);
     const groupIds = [...new Set(dto.groupIds)];
     if (groupIds.length > 0) {
       const found = await this.repo.countActiveModifierGroups(groupIds);
@@ -121,14 +139,27 @@ export class ProductsService {
     return this.repo.replaceModifierGroups(id, groupIds);
   }
 
-  /** Marks the product out of stock (86) or back in stock, and tells the outlet. */
+  /**
+   * Marks the product out of stock (86) or back in stock at the current outlet only, and tells that outlet.
+   * Returns the product with the outlet's `is86`.
+   */
   async set86(id: string, dto: Set86Dto, auth: AuthUser) {
-    const product = await this.findOne(id);
-    // TODO(M-B): per-outlet 86. Product.is86 was dropped (Phase 9 M-A); upsert the current outlet's ProductOutlet row,
-    // publish `menu.item86` and create the outlet notification (the code that used to be here) when it changes.
-    void dto;
-    void auth;
-    return product;
+    const product = await this.load(id);
+    const before = await this.repo.findOutletRow(id, auth.outletId);
+    await this.repo.setOutlet86(id, auth.outletId, auth.tenantId, dto.is86);
+    if ((before?.is86 ?? false) !== dto.is86) {
+      this.realtime.publish([
+        outletEvent(auth.outletId, 'menu.item86', { productId: id, name: product.name, is86: dto.is86, auto: false }),
+      ]);
+      await this.repo.createOutletNotification({
+        tenantId: auth.tenantId,
+        outletId: auth.outletId,
+        productId: id,
+        title: dto.is86 ? `${product.name} is out of stock` : `${product.name} is back in stock`,
+        body: dto.is86 ? 'Marked out of stock (86) from the menu.' : 'Available to sell again.',
+      });
+    }
+    return { ...product, is86: dto.is86 };
   }
 
   importExcel(file: Express.Multer.File, userId: string, tenantId: string): Promise<ImportSummary> {

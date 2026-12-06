@@ -105,7 +105,7 @@ export class GuestMenuService {
         price: money(unitPrice(D(p.price), ZERO, markup, hh)),
         basePrice: money(unitPrice(D(p.price), ZERO, markup, null)),
         listPrice: money(p.price),
-        available: true, // TODO(M-B): !the outlet's ProductOutlet.is86 (and listed)
+        available: !p.is86, // the outlet's own 86; products the outlet does not list are not in pos.products at all
         isAlcohol: taxClassId ? liquorClass.has(taxClassId) : false,
         featured: featured.has(p.id),
         imageUrl: p.imageUrl,

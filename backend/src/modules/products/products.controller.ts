@@ -30,6 +30,7 @@ import {
 import { Roles } from '../../common/decorators/roles.decorator';
 import { AuthUser, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Can } from '../../common/decorators/can.decorator';
+import { CompanyScope } from '../../common/guards/franchise-scope.guard';
 
 @ApiTags('products')
 @ApiBearerAuth()
@@ -40,8 +41,8 @@ export class ProductsController {
   @Can('menu.edit', 'VIEW')
   @Get()
   @ApiOperation({ summary: 'List products (search, filter, paginate)' })
-  findAll(@Query() q: ProductQueryDto) {
-    return this.products.findAll(q);
+  findAll(@Query() q: ProductQueryDto, @CurrentUser() auth: AuthUser) {
+    return this.products.findAll(q, auth);
   }
 
   // static routes before :id
@@ -60,32 +61,36 @@ export class ProductsController {
 
   @Can('menu.edit', 'VIEW')
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.products.findOne(id);
+  findOne(@Param('id') id: string, @CurrentUser() auth: AuthUser) {
+    return this.products.findOne(id, auth);
   }
 
   @Roles('ADMIN')
-  @Can('menu.edit', 'EDIT')
+  @Can('menu.central', 'EDIT')
+  @CompanyScope()
   @Post()
   @ApiOperation({ summary: 'Create product' })
-  create(@Body() dto: CreateProductDto) {
-    return this.products.create(dto);
+  create(@Body() dto: CreateProductDto, @CurrentUser() auth: AuthUser) {
+    return this.products.create(dto, auth);
   }
 
-  @Can('menu.edit', 'EDIT')
+  @Can('menu.central', 'EDIT')
+  @CompanyScope()
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateProductDto) {
     return this.products.update(id, dto);
   }
 
-  @Can('menu.edit', 'EDIT')
+  @Can('menu.central', 'EDIT')
+  @CompanyScope()
   @Put(':id/variants')
   @ApiOperation({ summary: 'Replace the variants of a product (exactly one default if any)' })
   setVariants(@Param('id') id: string, @Body() dto: ReplaceVariantsDto) {
     return this.products.setVariants(id, dto);
   }
 
-  @Can('menu.edit', 'EDIT')
+  @Can('menu.central', 'EDIT')
+  @CompanyScope()
   @Put(':id/modifier-groups')
   @ApiOperation({ summary: 'Replace the modifier groups of a product' })
   setModifierGroups(@Param('id') id: string, @Body() dto: SetModifierGroupsDto) {
@@ -94,13 +99,14 @@ export class ProductsController {
 
   @Can('menu.mark86', 'EDIT')
   @Post(':id/86')
-  @ApiOperation({ summary: 'Mark a product out of stock (86) or back in stock; notifies the outlet' })
+  @ApiOperation({ summary: 'Mark a product out of stock (86) or back in stock at the current outlet; notifies the outlet' })
   set86(@Param('id') id: string, @Body() dto: Set86Dto, @CurrentUser() auth: AuthUser) {
     return this.products.set86(id, dto, auth);
   }
 
   @Roles('ADMIN')
-  @Can('menu.edit', 'EDIT')
+  @Can('menu.central', 'EDIT')
+  @CompanyScope()
   @Patch(':id/status')
   @ApiOperation({ summary: 'Activate / deactivate product' })
   setStatus(@Param('id') id: string, @Body() dto: UpdateStatusDto) {
@@ -108,7 +114,8 @@ export class ProductsController {
   }
 
   @Roles('ADMIN')
-  @Can('menu.edit', 'EDIT')
+  @Can('menu.central', 'EDIT')
+  @CompanyScope()
   @Delete(':id')
   @ApiOperation({ summary: 'Soft-delete product' })
   remove(@Param('id') id: string) {
@@ -116,7 +123,8 @@ export class ProductsController {
   }
 
   @Roles('ADMIN')
-  @Can('menu.edit', 'EDIT')
+  @Can('menu.central', 'EDIT')
+  @CompanyScope()
   @Post(':id/image')
   @ApiConsumes('multipart/form-data')
   @ApiBody({ schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } } } })
@@ -128,7 +136,8 @@ export class ProductsController {
   }
 
   @Roles('ADMIN')
-  @Can('menu.edit', 'EDIT')
+  @Can('menu.central', 'EDIT')
+  @CompanyScope()
   @Post('import')
   @ApiOperation({ summary: 'Bulk import products from .xlsx' })
   @ApiConsumes('multipart/form-data')
