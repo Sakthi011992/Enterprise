@@ -229,7 +229,12 @@ class MockFranchiseRepository implements FranchiseRepository {
           ),
       for (final r in _receipts)
         (date: r.date, kind: FrKind.receipt, number: 'RCP-${r.id.replaceFirst('rcp-', '').padLeft(4, '0')}', debit: 0, credit: num.parse(r.amount)),
-    ]..sort((a, b) => a.date.compareTo(b.date));
+    ]..sort((a, b) {
+        final byDate = a.date.compareTo(b.date);
+        if (byDate != 0) return byDate;
+        const rank = {FrKind.supply: 0, FrKind.statement: 1, FrKind.receipt: 2};
+        return (rank[a.kind] ?? 0).compareTo(rank[b.kind] ?? 0);
+      });
     num balance = 0;
     final rows = <FrAccountRow>[];
     for (final r in raw) {
