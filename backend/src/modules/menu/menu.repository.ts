@@ -28,6 +28,22 @@ export class MenuRepository {
     });
   }
 
+  /** The outlet's menu rows: price override, listing and 86 (no row = base price, listed, not 86). */
+  productOutletRows(outletId: string) {
+    return this.prisma.productOutlet.findMany({
+      where: { outletId },
+      select: { productId: true, price: true, listed: true, is86: true },
+    });
+  }
+
+  variantOutletPrices(outletId: string) {
+    return this.prisma.variantOutletPrice.findMany({ where: { outletId }, select: { variantId: true, price: true } });
+  }
+
+  comboOutletRows(outletId: string) {
+    return this.prisma.comboOutlet.findMany({ where: { outletId }, select: { comboId: true, price: true, listed: true } });
+  }
+
   modifierGroups() {
     return this.prisma.modifierGroup.findMany({
       where: { isActive: true },

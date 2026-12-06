@@ -40,6 +40,11 @@ class SessionState {
   bool get isLoggedIn => session != null;
 }
 
+/// Phase 9 (M-E): true while the person looks at "All outlets" (head office).
+/// Local only: the server session still has a current outlet. Switching to an
+/// outlet, signing out or an expired session clears it.
+final headOfficeProvider = StateProvider<bool>((ref) => false);
+
 /// Owns the signed-in session and every auth call that changes it.
 class SessionController extends StateNotifier<SessionState> {
   SessionController(this._ref) : super(const SessionState()) {
@@ -62,7 +67,15 @@ class SessionController extends StateNotifier<SessionState> {
     }
   }
 
+  void _clearHeadOffice() {
+    // Not read while disposed (the provider container may be gone in tests).
+    try {
+      _ref.read(headOfficeProvider.notifier).state = false;
+    } catch (_) {}
+  }
+
   void _onExpired() {
+    _clearHeadOffice();
     state = const SessionState(
       error: 'Your session has ended. Sign in again.',
       errorCode: SessionErrorCode.sessionExpired,
@@ -112,12 +125,27 @@ class SessionController extends StateNotifier<SessionState> {
     state = SessionState(session: current, loading: true);
     try {
       final session = await _repo.switchOutlet(outletId);
+      _clearHeadOffice();
       state = SessionState(session: session);
       return true;
     } catch (e) {
       _failed(e, keepSession: current);
       return false;
     }
+  }
+
+  /// Completes the outlet choice as "All outlets (head office)": the session is
+  /// opened at [outletId] (any outlet of the person) and the head office flag is
+  /// set before the session lands, so the router opens `/ho`.
+  Future<void> selectHeadOffice(String outletId) async {
+    _ref.read(headOfficeProvider.notifier).state = true;
+    await selectOutlet(outletId);
+    if (state.session == null) _clearHeadOffice();
+  }
+
+  /// Marks the head office view on for a signed-in person (header switcher).
+  void enterHeadOffice() {
+    _ref.read(headOfficeProvider.notifier).state = true;
   }
 
   /// Staff PIN login on a registered tablet. Returns true on success.
@@ -164,6 +192,7 @@ class SessionController extends StateNotifier<SessionState> {
   }
 
   Future<void> logout() async {
+    _clearHeadOffice();
     await _repo.logout();
     state = const SessionState();
   }

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Order, Prisma, PriceRule } from '@prisma/client';
 import { apiError } from '../../common/filters/api-error';
 import { isWithinSchedule, PricingLineInput } from '../../common/pricing/pricing.engine';
+import { effectivePrice } from '../multi-outlet/multi-outlet-math';
 import { TaxService } from '../tax/tax.service';
 import {
   D,
@@ -17,6 +18,8 @@ import { OrdersRepository } from './orders.repository';
 import { AddItemDto } from './dto/order.dto';
 
 export interface LineContext {
+  /** The outlet whose menu prices and availability apply (null only for orders without an outlet). */
+  outletId: string | null;
   timezone: string;
   now: Date;
   globalTax: Prisma.Decimal;
@@ -61,7 +64,7 @@ export class OrderLineResolver {
       const area = table ? await this.repo.findArea(tx, table.areaId) : null;
       if (area) areaMarkupPercent = D(area.priceMarkupPercent);
     }
-    return { timezone, now, globalTax, rules, areaMarkupPercent };
+    return { outletId: order.outletId ?? null, timezone, now, globalTax, rules, areaMarkupPercent };
   }
 
   async resolve(tx: Prisma.TransactionClient, dto: AddItemDto, ctx: LineContext): Promise<ResolvedLine> {
@@ -83,14 +86,20 @@ export class OrderLineResolver {
   private async resolveProduct(tx: Prisma.TransactionClient, dto: AddItemDto, ctx: LineContext) {
     const product = await this.repo.findProduct(tx, dto.productId!);
     if (!product) throw apiError(400, 'ITEM_UNAVAILABLE', 'This item is not available', { productId: dto.productId });
-    if (product.is86) throw apiError(400, 'ITEM_86', 'This item is out of stock', { productId: product.id });
+    // Per-outlet menu (Phase 9): not listed here is unavailable, 86 here is out of stock, and the outlet may override prices.
+    const outletRow = ctx.outletId ? await this.repo.findProductOutlet(tx, product.id, ctx.outletId) : null;
+    if (outletRow && !outletRow.listed) {
+      throw apiError(400, 'ITEM_UNAVAILABLE', 'This item is not available', { productId: dto.productId });
+    }
+    if (outletRow?.is86) throw apiError(400, 'ITEM_86', 'This item is out of stock', { productId: product.id });
 
-    let price = D(product.price);
+    let price = effectivePrice(D(product.price), outletRow?.price ? D(outletRow.price) : null);
     let variantName: string | null = null;
     if (dto.variantId) {
       const variant = await this.repo.findVariant(tx, dto.variantId, product.id);
       if (!variant) throw apiError(400, 'VARIANT_UNAVAILABLE', 'This size is not available', { variantId: dto.variantId });
-      price = D(variant.price);
+      const variantOverride = ctx.outletId ? await this.repo.findVariantOutletPrice(tx, variant.id, ctx.outletId) : null;
+      price = effectivePrice(D(variant.price), variantOverride ? D(variantOverride.price) : null);
       variantName = variant.name;
     }
 
@@ -123,10 +132,15 @@ export class OrderLineResolver {
     if (!isWithinSchedule(ctx.now, ctx.timezone, combo.days, combo.startTime, combo.endTime)) {
       throw apiError(400, 'COMBO_UNAVAILABLE', 'This combo is not available right now');
     }
-    const parts = await this.repo.findProductsFull(tx, combo.items.map((i) => i.productId));
+    const comboRow = ctx.outletId ? await this.repo.findComboOutlet(tx, combo.id, ctx.outletId) : null;
+    if (comboRow && !comboRow.listed) throw apiError(400, 'COMBO_UNAVAILABLE', 'This combo is not available');
+    const productIds = combo.items.map((i) => i.productId);
+    const parts = await this.repo.findProductsFull(tx, productIds);
+    const outletRows = ctx.outletId ? await this.repo.findProductOutlets(tx, productIds, ctx.outletId) : [];
     const unavailable = combo.items.some((ci) => {
       const p = parts.find((x) => x.id === ci.productId);
-      return !p || !p.isActive || p.deletedAt !== null || p.is86;
+      const row = outletRows.find((r) => r.productId === ci.productId);
+      return !p || !p.isActive || p.deletedAt !== null || (row !== undefined && (!row.listed || row.is86));
     });
     if (unavailable) throw apiError(400, 'COMBO_UNAVAILABLE', 'A part of this combo is out of stock');
 
@@ -143,7 +157,7 @@ export class OrderLineResolver {
       happyHourPercent: null,
       taxClassId: taxClass?.id ?? null,
       snapshot,
-      basePrice: D(combo.price),
+      basePrice: effectivePrice(D(combo.price), comboRow?.price ? D(comboRow.price) : null),
       modifiersDelta: ZERO,
     };
   }

@@ -16,6 +16,7 @@ import 'mobile_nav.dart';
 import 'nav_registry.dart';
 import 'notifications.dart';
 import 'notifications_panel.dart';
+import 'outlet_switcher.dart';
 import 'pinned_nav.dart';
 
 /// Breakpoints from the Shell board: >=1280 full nav, 768-1279 icon rail,
@@ -103,6 +104,7 @@ class AppShell extends ConsumerWidget {
                             narrow: narrow,
                             visible: visible,
                             title: navItemForPath(location)?.label,
+                            location: location,
                           ),
                           Expanded(child: child),
                         ],
@@ -145,27 +147,14 @@ class _TopBar extends ConsumerWidget {
     required this.narrow,
     required this.visible,
     required this.title,
+    required this.location,
   });
 
+  final String location;
   final Session? session;
   final bool narrow;
   final List<NavItem> visible;
   final String? title;
-
-  Future<void> _switchOutlet(
-      BuildContext context, WidgetRef ref, String outletId) async {
-    final ok = await ref.read(sessionProvider.notifier).switchOutlet(outletId);
-    if (!context.mounted) return;
-    if (ok) {
-      final home =
-          ref.read(sessionProvider).session?.persona.homeRoute ?? '/dashboard';
-      context.go(home);
-      showAppToast(context, 'Switched outlet');
-    } else {
-      showAppToast(context,
-          ref.read(sessionProvider).error ?? "Couldn't switch outlet.");
-    }
-  }
 
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
     await ref.read(sessionProvider.notifier).logout();
@@ -225,50 +214,10 @@ class _TopBar extends ConsumerWidget {
                           onTap: () => showCommandPalette(context, visible)),
                     ),
                   ),
-                PopupMenuButton<String>(
-                  tooltip: 'Switch outlet',
-                  onSelected: (id) => _switchOutlet(context, ref, id),
-                  itemBuilder: (_) => [
-                    for (final o in s?.outlets ?? const <OutletAccess>[])
-                      PopupMenuItem<String>(
-                        value: o.id,
-                        child: Row(
-                          children: [
-                            Icon(
-                                o.id == s?.outlet.id
-                                    ? Icons.check
-                                    : Icons.storefront_outlined,
-                                size: 18),
-                            SizedBox(width: t.spacing.sm),
-                            Text('${o.name} (${o.persona.name})'),
-                          ],
-                        ),
-                      ),
-                  ],
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: t.spacing.xs),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                              color: ext.statusGreen, shape: BoxShape.circle),
-                        ),
-                        SizedBox(width: t.spacing.xs),
-                        ConstrainedBox(
-                          constraints:
-                              BoxConstraints(maxWidth: narrow ? 110 : 160),
-                          child: Text(
-                            s?.outlet.name ?? 'Outlet',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const Icon(Icons.arrow_drop_down),
-                      ],
-                    ),
-                  ),
+                OutletSwitcher(
+                  session: s,
+                  narrow: narrow,
+                  headOfficeActive: location == '/ho' || location.startsWith('/ho/'),
                 ),
                 if (!narrow)
                   PopupMenuButton<String>(

@@ -25,6 +25,7 @@ import { OutletsModule } from './modules/outlets/outlets.module';
 import { DevicesModule } from './modules/devices/devices.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { MenuModule } from './modules/menu/menu.module';
+import { MenuOutletsModule } from './modules/menu-outlets/menu-outlets.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { ModifiersModule } from './modules/modifiers/modifiers.module';
 import { CombosModule } from './modules/combos/combos.module';
@@ -70,6 +71,12 @@ import { GuestRequestsModule } from './modules/guest-requests/guest-requests.mod
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { PermissionGuard } from './common/guards/permission.guard';
 import { RolesGuard } from './common/guards/roles.guard';
+import { FranchiseScopeGuard } from './common/guards/franchise-scope.guard';
+import { OutletScopeModule } from './common/tenancy/outlet-scope.module';
+import { MultiOutletModule } from './modules/multi-outlet/multi-outlet.module';
+import { SupplyModule } from './modules/supply/supply.module';
+import { HoModule } from './modules/ho/ho.module'; // Phase 9 M-D
+import { FranchiseModule } from './modules/franchise/franchise.module'; // Phase 9 M-D
 import { TenantContextMiddleware } from './common/tenancy/tenant-context.middleware';
 
 @Module({
@@ -80,6 +87,7 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     StockCoreModule,
     RealtimeModule,
     PermissionsModule,
+    OutletScopeModule, // Phase 9 M-A: global OutletScopeService + FranchiseScopeGuard provider
     AuthModule,
     UsersModule,
     PersonasModule,
@@ -96,6 +104,7 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     OutletSettingsModule,
     FloorModule,
     MenuModule,
+    MenuOutletsModule,
     PrintingModule,
     OrdersModule,
     PaymentsModule,
@@ -146,11 +155,16 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     HrTipsModule,
     HrPayrollModule,
     HrModule, // Phase 8 H-B: after HrConfigModule (literal /hr/config first); no GET /hr/:id
+    MultiOutletModule, // Phase 9 M-A: literal /multi-outlet/config
+    SupplyModule, // Phase 9 M-C: /supply/** (indents, board, recipes, production)
+    HoModule, // Phase 9 M-D: /ho/**
+    FranchiseModule, // Phase 9 M-D: /franchise/**
   ],
   providers: [
     // Registration order is run order: authenticate, then @Can, then legacy @Roles.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: PermissionGuard },
+    { provide: APP_GUARD, useClass: FranchiseScopeGuard }, // Phase 9: @CompanyScope() routes
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })

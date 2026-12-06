@@ -6,12 +6,18 @@ import { buildMeta } from '../../common/dto/pagination.dto';
 import { AccountingSetupService } from '../accounting-config/accounting-setup.service';
 import { AccountBalance, AccountRef, isoDate, money, plFrom, ProfitAndLoss, trialBalance } from './accounting-math';
 import { AccountingRepository, AccountRow } from './accounting.repository';
+import { BookScope } from './book';
 import { isDebitNormal } from './chart.service';
 import { toLedgerDate } from './ledger.service';
 import { LedgerQueryDto, PlQueryDto, TrialBalanceQueryDto } from './dto/ledger.dto';
 
 const ZERO = new Prisma.Decimal(0);
 const DAY_MS = 86_400_000;
+
+/** "company" | "outlet:<id>" as the client sent it; null when no book was applied (internal callers). */
+export function bookLabel(book?: BookScope): string | null {
+  return book ? (book.kind === 'company' ? 'company' : `outlet:${book.outletId}`) : null;
+}
 
 const ref = (a: AccountRow): AccountRef => ({ id: a.id, code: a.code, name: a.name, systemKey: a.systemKey });
 
@@ -81,7 +87,7 @@ export class AccountingReportsService {
    * balance on the account's natural side. `from` opens at the balance carried in; `partyId` narrows to one
    * vendor / customer (the opening balance follows it). Paged; the running balance is continuous across pages.
    */
-  async ledger(q: LedgerQueryDto, auth: Pick<AuthUser, 'tenantId'>) {
+  async ledger(q: LedgerQueryDto, auth: Pick<AuthUser, 'tenantId'>, book?: BookScope) {
     const accounts = await this.repo.listAccounts(auth.tenantId);
     const byId = new Map(accounts.map((a) => [a.id, a]));
     const account = byId.get(q.accountId);
@@ -93,13 +99,14 @@ export class AccountingReportsService {
 
     const sign = (d: Prisma.Decimal, c: Prisma.Decimal) => (isDebitNormal(account.type) ? d.minus(c) : c.minus(d));
     const opening = q.from
-      ? await this.repo.sumBefore(auth.tenantId, ids, toLedgerDate(q.from), { partyId: q.partyId, outletId: q.outletId })
+      ? await this.repo.sumBefore(auth.tenantId, ids, toLedgerDate(q.from), { partyId: q.partyId, outletId: q.outletId, book })
       : { debit: ZERO, credit: ZERO };
     const rows = await this.repo.ledgerLines(auth.tenantId, ids, {
       ...(q.from ? { from: toLedgerDate(q.from) } : {}),
       ...(q.to ? { to: toLedgerDate(q.to) } : {}),
       partyId: q.partyId,
       outletId: q.outletId,
+      book,
     });
 
     let running = sign(money(opening.debit), money(opening.credit));
@@ -145,7 +152,7 @@ export class AccountingReportsService {
     };
   }
 
-  private async balances(tenantId: string, accounts: AccountRow[], f: { from?: Date; to?: Date; outletId?: string }): Promise<AccountBalance[]> {
+  private async balances(tenantId: string, accounts: AccountRow[], f: { from?: Date; to?: Date; outletId?: string; book?: BookScope }): Promise<AccountBalance[]> {
     const byId = new Map(accounts.map((a) => [a.id, a]));
     const rows = await this.repo.balancesByAccount(tenantId, f);
     const out: AccountBalance[] = [];
@@ -161,11 +168,11 @@ export class AccountingReportsService {
    * the previous period of equal length (`previous`) and the change in `comparison` (percent, null when the previous
    * figure is zero). The fields of the P&L itself are at the top level.
    */
-  async pl(q: PlQueryDto, auth: Pick<AuthUser, 'tenantId'>) {
+  async pl(q: PlQueryDto, auth: Pick<AuthUser, 'tenantId'>, book?: BookScope) {
     if (q.from > q.to) throw apiError(400, 'VALIDATION_FAILED', 'from is after to', { field: 'from' });
     await this.setup.ensureChart(auth.tenantId);
     const accounts = await this.repo.listAccounts(auth.tenantId);
-    const outlet = q.outletId ? { outletId: q.outletId } : {};
+    const outlet = { ...(q.outletId ? { outletId: q.outletId } : {}), ...(book ? { book } : {}) };
     const days = spanDays(q.from, q.to);
     const prevTo = shiftDays(q.from, -1);
     const prevFrom = shiftDays(prevTo, -(days - 1));
@@ -176,6 +183,7 @@ export class AccountingReportsService {
       from: q.from,
       to: q.to,
       outletId: q.outletId ?? null,
+      book: bookLabel(book),
       ...plView(cur),
       previous: { from: prevFrom, to: prevTo, ...plView(prev) },
       comparison: {
@@ -188,14 +196,15 @@ export class AccountingReportsService {
   }
 
   /** GET /accounting/reports/trial-balance: every account's net balance as of `asOf` (default today), debits against credits. */
-  async trialBalance(q: TrialBalanceQueryDto, auth: Pick<AuthUser, 'tenantId'>) {
+  async trialBalance(q: TrialBalanceQueryDto, auth: Pick<AuthUser, 'tenantId'>, book?: BookScope) {
     await this.setup.ensureChart(auth.tenantId);
     const asOf = q.asOf ?? new Date().toISOString().slice(0, 10);
     const accounts = await this.repo.listAccounts(auth.tenantId);
-    const tb = trialBalance(await this.balances(auth.tenantId, accounts, { to: toLedgerDate(asOf), ...(q.outletId ? { outletId: q.outletId } : {}) }));
+    const tb = trialBalance(await this.balances(auth.tenantId, accounts, { to: toLedgerDate(asOf), ...(q.outletId ? { outletId: q.outletId } : {}), ...(book ? { book } : {}) }));
     return {
       asOf,
       outletId: q.outletId ?? null,
+      book: bookLabel(book),
       rows: tb.rows.map((r) => ({
         accountId: r.account.id ?? null,
         code: r.account.code,

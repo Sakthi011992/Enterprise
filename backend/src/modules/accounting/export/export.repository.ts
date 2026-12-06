@@ -1,15 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { BookScope, bookEntryWhere } from '../book';
 
 /** Read-only data access for the Tally and CSV exports. */
 @Injectable()
 export class ExportRepository {
   constructor(private prisma: PrismaService) {}
 
-  /** Journals dated in the range, in posting order, with their lines. */
-  journalsBetween(from: Date, to: Date) {
+  /** Journals dated in the range (and in the book, when given), in posting order, with their lines. */
+  journalsBetween(from: Date, to: Date, book?: BookScope) {
     return this.prisma.journalEntry.findMany({
-      where: { date: { gte: from, lte: to } },
+      where: { date: { gte: from, lte: to }, ...bookEntryWhere(book) },
       include: { lines: { orderBy: { id: 'asc' } } },
       orderBy: [{ date: 'asc' }, { number: 'asc' }],
     });

@@ -126,6 +126,16 @@ model Tenant {
   @@map("tenants")
 }
 
+enum OutletKind {
+  OUTLET
+  CENTRAL_KITCHEN
+}
+
+enum OutletOwnership {
+  COMPANY_OWNED
+  FRANCHISE
+}
+
 model Outlet {
   id          String   @id @default(uuid())
   tenantId    String
@@ -137,6 +147,20 @@ model Outlet {
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  // Phase 9 multi-outlet
+  kind        OutletKind      @default(OUTLET)
+  ownership   OutletOwnership @default(COMPANY_OWNED)
+  legalName   String? // printed on invoices; null = tenant name
+  gstin       String? // 15 chars, ^[0-9]{2}[A-Z0-9]{13}$
+  stateCode   String? // GST state code "33"; defaults to gstin[0..2] when gstin is set
+  phone       String?
+  franchise   FranchiseAgreement?
+  productOutlets      ProductOutlet[]
+  variantOutletPrices VariantOutletPrice[]
+  comboOutlets        ComboOutlet[]
+  indentsOut          Indent[] @relation("IndentFrom")
+  indentsIn           Indent[] @relation("IndentTo")
+  franchiseStatements FranchiseStatement[]
   userOutlets UserOutlet[]
   devices     Device[]
   orders      Order[]
@@ -373,8 +397,6 @@ model Product {
   category       Category?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   taxClassId     String?   // overrides category; null = category's, then taxPercentage / global tax
   taxClass       TaxClass? @relation(fields: [taxClassId], references: [id], onDelete: SetNull)
-  is86           Boolean   @default(false)
-  auto86         Boolean   @default(false)
   sortOrder      Int       @default(0)
   isActive       Boolean   @default(true)
   createdAt      DateTime  @default(now())
@@ -388,6 +410,7 @@ model Product {
   modifierGroups ProductModifierGroup[]
   comboItems     ComboItem[]
   recipes        Recipe[]
+  outletRows     ProductOutlet[]
 
   @@index([tenantId])
   @@index([name])
@@ -417,7 +440,7 @@ model Order {
   outletId      String? // nullable in Phase 1; set on new orders when the request has an outlet
   outlet        Outlet?      @relation(fields: [outletId], references: [id])
   orderNumber   String?      // "A-1043", unique per outlet
-  invoiceNumber String?      @unique // assigned when the order is PAID
+  invoiceNumber String? // assigned when the order is PAID; unique per outlet series
   type          OrderType    @default(DINE_IN)
   status        OrderStatus  @default(OPEN)
   tableId       String?
@@ -462,6 +485,7 @@ model Order {
   customer       Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
 
   @@unique([outletId, orderNumber])
+  @@unique([outletId, invoiceNumber])
   @@index([guestSessionId])
   @@index([customerId])
   @@index([tenantId])
@@ -782,16 +806,18 @@ model InvoiceCounter {
   id               String                @id @default(uuid())
   countryProfileId String
   countryProfile   InvoiceCountryProfile @relation(fields: [countryProfileId], references: [id])
+  seriesKey        String                @default("") // "<tenantId>:<outletId>"
   periodKey        String                // e.g. "2026", "2026-27"
   lastSeq          Int                   @default(0)
 
-  @@unique([countryProfileId, periodKey])
+  @@unique([countryProfileId, seriesKey, periodKey])
   @@map("invoice_counters")
 }
 
 model Invoice {
   id               String                @id @default(uuid())
-  invoiceNumber    String                @unique
+  invoiceNumber    String
+  seriesKey        String                @default("") // "<tenantId>:<outletId>"
   orderId          String
   order            Order                 @relation(fields: [orderId], references: [id])
   countryProfileId String
@@ -812,6 +838,7 @@ model Invoice {
 
   downloadLogs InvoiceDownloadLog[]
 
+  @@unique([seriesKey, invoiceNumber])
   @@index([orderId])
   @@index([status])
   @@index([issuedAt])
@@ -1085,6 +1112,7 @@ model ProductVariant {
   isDefault Boolean  @default(false)
   isActive  Boolean  @default(true)
   recipes   Recipe[]
+  outletPrices VariantOutletPrice[]
 
   @@index([productId])
   @@map("product_variants")
@@ -1147,6 +1175,7 @@ model Combo {
   endTime    String? // "23:59"
   isActive   Boolean  @default(true)
   items      ComboItem[]
+  outletRows ComboOutlet[]
 
   @@index([tenantId])
   @@map("combos")
@@ -1429,6 +1458,8 @@ enum StockMovementType {
   TRANSFER_OUT
   TRANSFER_IN
   COUNT_ADJUST
+  PRODUCTION_IN
+  PRODUCTION_OUT
 }
 
 enum WastageReason {
@@ -1535,9 +1566,13 @@ model StockItem {
   isLiquor           Boolean        @default(false)
   isKeg              Boolean        @default(false)
   shelfLifeDays      Int?
+  supplyGstPercent   Decimal?       @db.Decimal(5, 2) // GST on supplies to franchises; null = MultiOutletConfig default
   isActive           Boolean        @default(true)
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
+  indentLines        IndentLine[]
+  productionOutputs  ProductionRecipe[]
+  productionInputs   ProductionRecipeLine[]
   levels             StockLevel[]
   movements          StockMovement[]
   recipeLines        RecipeLine[]
@@ -2464,6 +2499,10 @@ enum JournalSource {
   BANK_MATCH
   OPENING
   TIP_PAYOUT
+  INTER_OUTLET
+  FRANCHISE_SUPPLY
+  ROYALTY
+  FRANCHISE_RECEIPT
 }
 
 enum BillStatus {
@@ -2916,4 +2955,264 @@ model HrConfig {
   updatedAt   DateTime @updatedAt
 
   @@map("hr_configs")
+}
+
+// ---------------------------------------------------------------------------
+// Phase 9: multi-outlet (docs/phase-9/PLAN.md 2.1)
+// ---------------------------------------------------------------------------
+
+model FranchiseAgreement {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  outletId            String   @unique
+  outlet              Outlet   @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  franchiseeName      String // "Green Valley Hospitality LLP"
+  contactName         String?
+  phone               String?
+  email               String?
+  startDate           DateTime @db.Date
+  royaltyPercent      Decimal  @db.Decimal(5, 2)
+  marketingFeePercent Decimal  @default(0) @db.Decimal(5, 2)
+  supplyMarkupPercent Decimal  @default(0) @db.Decimal(5, 2)
+  active              Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("franchise_agreements")
+}
+
+/// No row = listed, base price, not 86.
+model ProductOutlet {
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  outletId  String
+  outlet    Outlet   @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  tenantId  String
+  price     Decimal? @db.Decimal(12, 2) // null = base price
+  listed    Boolean  @default(true)
+  is86      Boolean  @default(false)
+  auto86    Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+
+  @@id([productId, outletId])
+  @@index([outletId])
+  @@map("product_outlets")
+}
+
+model VariantOutletPrice {
+  variantId String
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  outletId  String
+  outlet    Outlet         @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  tenantId  String
+  price     Decimal        @db.Decimal(12, 2)
+
+  @@id([variantId, outletId])
+  @@index([outletId])
+  @@map("variant_outlet_prices")
+}
+
+model ComboOutlet {
+  comboId  String
+  combo    Combo    @relation(fields: [comboId], references: [id], onDelete: Cascade)
+  outletId String
+  outlet   Outlet   @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  tenantId String
+  price    Decimal? @db.Decimal(12, 2)
+  listed   Boolean  @default(true)
+
+  @@id([comboId, outletId])
+  @@index([outletId])
+  @@map("combo_outlets")
+}
+
+enum IndentStatus {
+  DRAFT
+  SUBMITTED
+  ACCEPTED
+  DISPATCHED
+  RECEIVED
+  REJECTED
+  CANCELLED
+}
+
+model Indent {
+  id              String       @id @default(uuid())
+  tenantId        String
+  number          String // "IND-0001" per tenant (DocumentNumberRepository key "IND")
+  fromOutletId    String // supplier (usually the central kitchen)
+  fromOutlet      Outlet       @relation("IndentFrom", fields: [fromOutletId], references: [id])
+  toOutletId      String // requester
+  toOutlet        Outlet       @relation("IndentTo", fields: [toOutletId], references: [id])
+  toLocationId    String // receiving StockLocation (belongs to toOutlet)
+  fromLocationId  String? // set on dispatch (belongs to fromOutlet)
+  status          IndentStatus @default(DRAFT)
+  neededBy        DateTime     @db.Date
+  note            String?
+  rejectReason    String?
+  isFranchise     Boolean      @default(false) // snapshot: toOutlet.ownership == FRANCHISE at submit
+  supplyInvoiceNo String? // "SUP-0001" (key "SUP"), set on receipt when isFranchise
+  subtotal        Decimal?     @db.Decimal(14, 2) // franchise billing, set on receipt
+  cgst            Decimal?     @db.Decimal(14, 2)
+  sgst            Decimal?     @db.Decimal(14, 2)
+  igst            Decimal?     @db.Decimal(14, 2)
+  total           Decimal?     @db.Decimal(14, 2)
+  createdById     String
+  submittedAt     DateTime?
+  acceptedAt      DateTime?
+  acceptedById    String?
+  dispatchedAt    DateTime?
+  dispatchedById  String?
+  receivedAt      DateTime?
+  receivedById    String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  lines           IndentLine[]
+
+  @@unique([tenantId, number])
+  @@index([fromOutletId, status])
+  @@index([toOutletId, status])
+  @@map("indents")
+}
+
+model IndentLine {
+  id            String    @id @default(uuid())
+  indentId      String
+  indent        Indent    @relation(fields: [indentId], references: [id], onDelete: Cascade)
+  stockItemId   String
+  stockItem     StockItem @relation(fields: [stockItemId], references: [id])
+  qtyRequested  Decimal   @db.Decimal(14, 3) // base units
+  qtyApproved   Decimal?  @db.Decimal(14, 3)
+  qtyDispatched Decimal?  @db.Decimal(14, 3)
+  qtyReceived   Decimal?  @db.Decimal(14, 3)
+  unitCost      Decimal?  @db.Decimal(14, 6) // INR per base unit, avgCost snapshot at dispatch
+  unitPrice     Decimal?  @db.Decimal(14, 6) // franchise: unitCost x (1 + markup%); company: = unitCost
+  gstPercent    Decimal?  @db.Decimal(5, 2) // franchise only
+  shortReason   String? // "DAMAGED" | "SHORT_SHIPPED" | "EXPIRED" | "OTHER"
+  note          String?
+
+  @@index([indentId])
+  @@map("indent_lines")
+}
+
+model ProductionRecipe {
+  id                String                 @id @default(uuid())
+  tenantId          String
+  outputStockItemId String
+  outputStockItem   StockItem              @relation(fields: [outputStockItemId], references: [id])
+  outputQty         Decimal                @db.Decimal(14, 3) // base units made by one batch
+  note              String?
+  active            Boolean                @default(true)
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  lines             ProductionRecipeLine[]
+  batches           ProductionBatch[]
+
+  @@unique([tenantId, outputStockItemId])
+  @@map("production_recipes")
+}
+
+model ProductionRecipeLine {
+  id          String           @id @default(uuid())
+  recipeId    String
+  recipe      ProductionRecipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  stockItemId String
+  stockItem   StockItem        @relation(fields: [stockItemId], references: [id])
+  qty         Decimal          @db.Decimal(14, 3) // base units per batch
+
+  @@index([recipeId])
+  @@map("production_recipe_lines")
+}
+
+model ProductionBatch {
+  id          String           @id @default(uuid())
+  tenantId    String
+  outletId    String
+  locationId  String
+  number      String // "PB-0001" (key "PB")
+  recipeId    String
+  recipe      ProductionRecipe @relation(fields: [recipeId], references: [id])
+  multiplier  Decimal          @db.Decimal(10, 3) // batches made
+  outputQty   Decimal          @db.Decimal(14, 3)
+  inputs      Json // [{stockItemId, name, qty, unitCost, cost}] actually consumed
+  totalCost   Decimal          @db.Decimal(14, 2)
+  unitCost    Decimal          @db.Decimal(14, 6)
+  note        String?
+  createdById String
+  createdAt   DateTime         @default(now())
+
+  @@unique([tenantId, number])
+  @@index([outletId, createdAt])
+  @@map("production_batches")
+}
+
+enum FranchiseStatementStatus {
+  DRAFT
+  ISSUED
+  PAID
+  VOID
+}
+
+model FranchiseStatement {
+  id               String                   @id @default(uuid())
+  tenantId         String
+  outletId         String // the franchise outlet
+  outlet           Outlet                   @relation(fields: [outletId], references: [id])
+  number           String // "FRS-0001" (key "FRS")
+  month            String // "2026-11"
+  periodStart      DateTime                 @db.Date
+  periodEnd        DateTime                 @db.Date
+  netSales         Decimal                  @db.Decimal(14, 2)
+  royaltyPercent   Decimal                  @db.Decimal(5, 2)
+  royaltyAmount    Decimal                  @db.Decimal(14, 2)
+  marketingPercent Decimal                  @db.Decimal(5, 2)
+  marketingAmount  Decimal                  @db.Decimal(14, 2)
+  gstPercent       Decimal                  @db.Decimal(5, 2) // 18
+  cgst             Decimal                  @db.Decimal(14, 2)
+  sgst             Decimal                  @db.Decimal(14, 2)
+  igst             Decimal                  @db.Decimal(14, 2)
+  total            Decimal                  @db.Decimal(14, 2)
+  amountPaid       Decimal                  @default(0) @db.Decimal(14, 2)
+  status           FranchiseStatementStatus @default(DRAFT)
+  issuedAt         DateTime?
+  issuedById       String?
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+  receipts         FranchiseReceipt[]
+
+  @@unique([tenantId, number])
+  @@unique([outletId, month]) // one live statement per month; a VOID one is renamed month "2026-11#void-<n>"
+  @@map("franchise_statements")
+}
+
+model FranchiseReceipt {
+  id          String              @id @default(uuid())
+  tenantId    String
+  outletId    String
+  statementId String? // null = on account (e.g. against supply invoices)
+  statement   FranchiseStatement? @relation(fields: [statementId], references: [id], onDelete: Restrict)
+  indentId    String? // supply invoice paid
+  date        DateTime            @db.Date
+  amount      Decimal             @db.Decimal(14, 2)
+  method      String // "BANK" | "CASH" | "UPI"
+  reference   String?
+  createdById String
+  createdAt   DateTime            @default(now())
+
+  @@index([outletId, date])
+  @@index([statementId])
+  @@map("franchise_receipts")
+}
+
+/// One row per tenant.
+model MultiOutletConfig {
+  tenantId                String   @id
+  franchisorStateCode     String   @default("33") // decides CGST+SGST vs IGST on royalty and supplies
+  royaltyGstPercent       Decimal  @default(18) @db.Decimal(5, 2)
+  defaultSupplyGstPercent Decimal  @default(5) @db.Decimal(5, 2)
+  allowLiquorInterOutlet  Boolean  @default(false) // company outlets only; never to franchises
+  updatedAt               DateTime @updatedAt
+
+  @@map("multi_outlet_configs")
 }

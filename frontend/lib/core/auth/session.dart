@@ -126,6 +126,29 @@ class OutletPersona {
   Map<String, dynamic> toJson() => {'key': key, 'name': name};
 }
 
+/// Phase 9: the live line under an outlet on the picker ("Open · 22 tables
+/// occupied"). Optional: the server may send it as `live` on each outlet.
+class OutletLive {
+  const OutletLive({required this.dayStatus, this.occupiedTables = 0, this.openOrders = 0});
+
+  /// `NOT_STARTED`, `OPEN` or `LOCKED`.
+  final String dayStatus;
+  final int occupiedTables;
+  final int openOrders;
+
+  factory OutletLive.fromJson(Map<String, dynamic> json) => OutletLive(
+        dayStatus: (json['dayStatus'] as String?) ?? 'NOT_STARTED',
+        occupiedTables: (json['occupiedTables'] as num?)?.toInt() ?? 0,
+        openOrders: (json['openOrders'] as num?)?.toInt() ?? 0,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'dayStatus': dayStatus,
+        'occupiedTables': occupiedTables,
+        'openOrders': openOrders,
+      };
+}
+
 class OutletAccess {
   const OutletAccess({
     required this.id,
@@ -133,6 +156,10 @@ class OutletAccess {
     required this.code,
     required this.persona,
     required this.isDefault,
+    this.hoView,
+    this.live,
+    this.kind = 'OUTLET',
+    this.ownership = 'COMPANY_OWNED',
   });
 
   final String id;
@@ -141,12 +168,36 @@ class OutletAccess {
   final OutletPersona persona;
   final bool isDefault;
 
+  /// Phase 9: true when the person holds `ho.view` at this outlet. Null when the
+  /// server does not say (older backends), see [canHeadOffice].
+  final bool? hoView;
+
+  /// Phase 9: live status of the outlet, when the server sends it.
+  final OutletLive? live;
+
+  /// Phase 9: `OUTLET` or `CENTRAL_KITCHEN`.
+  final String kind;
+
+  /// Phase 9: `COMPANY_OWNED` or `FRANCHISE`.
+  final String ownership;
+
+  bool get isFranchise => ownership == 'FRANCHISE';
+  bool get isCentralKitchen => kind == 'CENTRAL_KITCHEN';
+
+  /// Whether the picker and switcher offer "All outlets (head office)" for
+  /// this outlet. Falls back to the personas that hold `ho.view` by default.
+  bool get canHeadOffice => hoView ?? (persona.key == 'admin' || persona.key == 'accountant');
+
   factory OutletAccess.fromJson(Map<String, dynamic> json) => OutletAccess(
         id: json['id'] as String,
         name: json['name'] as String,
         code: json['code'] as String,
         persona: OutletPersona.fromJson(json['persona'] as Map<String, dynamic>),
         isDefault: (json['isDefault'] as bool?) ?? false,
+        hoView: json['hoView'] as bool?,
+        live: json['live'] is Map ? OutletLive.fromJson(Map<String, dynamic>.from(json['live'] as Map)) : null,
+        kind: (json['kind'] as String?) ?? 'OUTLET',
+        ownership: (json['ownership'] as String?) ?? 'COMPANY_OWNED',
       );
 
   Map<String, dynamic> toJson() => {
@@ -155,6 +206,10 @@ class OutletAccess {
         'code': code,
         'persona': persona.toJson(),
         'isDefault': isDefault,
+        if (hoView != null) 'hoView': hoView,
+        if (live != null) 'live': live!.toJson(),
+        if (kind != 'OUTLET') 'kind': kind,
+        if (ownership != 'COMPANY_OWNED') 'ownership': ownership,
       };
 }
 

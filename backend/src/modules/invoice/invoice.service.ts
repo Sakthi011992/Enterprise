@@ -2,8 +2,9 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InvoiceStatus, DownloadContext, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BlobStorageService } from '../../common/storage/blob-storage.service';
-import { InvoiceNumberService } from './invoice-number.service';
+import { InvoiceNumberService, invoiceSeriesKey } from './invoice-number.service';
 import { InvoicePdfService } from './invoice-pdf.service';
+import { resolveInvoiceHeader } from './invoice-header';
 import { GenerateInvoiceDto, AuditQueryDto } from './dto/invoice.dto';
 import { apiError } from '../../common/filters/api-error';
 
@@ -37,17 +38,22 @@ export class InvoiceService {
 
     const profile = await this.resolveProfile(dto.countryCode ?? 'IN');
 
+    const seriesKey = invoiceSeriesKey(order.tenantId, profile.numberPrefix);
+
     return this.prisma.$transaction(async (tx) => {
       const invoiceNumber = await this.numberSvc.next(
         tx,
         profile.id,
+        seriesKey,
         profile.numberPrefix,
         profile.resetPeriod,
       );
 
       const taxBreakdown = this.buildTaxBreakdown(order.items as any[], profile.taxBreakdownMode);
 
+      const header = await this.headerFor(order.tenantId, order.outletId);
       const { buffer, contentHash } = await this.pdfSvc.generate({
+        header,
         invoiceNumber,
         orderId: order.id,
         issuedAt: new Date().toLocaleDateString(),
@@ -62,6 +68,7 @@ export class InvoiceService {
       return tx.invoice.create({
         data: {
           invoiceNumber,
+          seriesKey,
           orderId: order.id,
           countryProfileId: profile.id,
           taxBreakdown,
@@ -73,6 +80,20 @@ export class InvoiceService {
         },
       });
     });
+  }
+
+  /** Seller block of the invoice: the outlet's legal name (the business name when none) and GSTIN. */
+  private async headerFor(tenantId: string, outletId: string | null) {
+    const [tenant, outlet] = await Promise.all([
+      this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { name: true } }),
+      outletId
+        ? this.prisma.outlet.findFirst({
+            where: { id: outletId },
+            select: { name: true, address: true, legalName: true, gstin: true, stateCode: true },
+          })
+        : Promise.resolve(null),
+    ]);
+    return resolveInvoiceHeader(tenant?.name ?? '', outlet);
   }
 
   /**
@@ -89,15 +110,16 @@ export class InvoiceService {
       grandTotal: Prisma.Decimal;
       taxBreakdown: Prisma.JsonValue | null;
     },
-    opts: { countryCode: string; invoicePrefix: string },
+    opts: { countryCode: string; invoicePrefix: string; seriesKey: string },
   ): Promise<string> {
     const profile = await tx.invoiceCountryProfile.findUnique({ where: { countryCode: opts.countryCode } });
     if (!profile) throw apiError(409, 'INVOICE_PROFILE_MISSING', `No invoice profile for country: ${opts.countryCode}`);
 
-    const invoiceNumber = await this.numberSvc.next(tx, profile.id, opts.invoicePrefix, profile.resetPeriod);
+    const invoiceNumber = await this.numberSvc.next(tx, profile.id, opts.seriesKey, opts.invoicePrefix, profile.resetPeriod);
     await tx.invoice.create({
       data: {
         invoiceNumber,
+        seriesKey: opts.seriesKey,
         orderId: order.id,
         countryProfileId: profile.id,
         taxBreakdown: (order.taxBreakdown ?? []) as Prisma.InputJsonValue,

@@ -6,6 +6,7 @@ import '../../../core/providers.dart';
 import '../../pos/data/pos_models.dart' show asMap, asMaps;
 import '../domain/ledger_rules.dart';
 import 'ledger_models.dart';
+import 'accounting_book.dart';
 import 'mock_ledger_repository.dart';
 
 /// `--dart-define=ACCOUNTING_MOCK=true` runs the accounting screens on
@@ -81,14 +82,18 @@ typedef LedgerQuery = ({String accountId, String? from, String? to, String? part
 
 final ledgerRepositoryProvider = Provider<LedgerRepository>((ref) {
   if (accountingMockEnabled) return MockLedgerRepository();
-  return HttpLedgerRepository(ref.watch(dioProvider));
+  // Phase 9 (M-F): the Book selector's choice rides on every report call.
+  return HttpLedgerRepository(ref.watch(dioProvider), book: ref.watch(accountingBookProvider));
 });
 
 /// Real implementation against the staff API.
 class HttpLedgerRepository implements LedgerRepository {
-  HttpLedgerRepository(this._dio);
+  HttpLedgerRepository(this._dio, {this.book = companyBook});
 
   final Dio _dio;
+
+  /// `company` or `outlet:<id>` (PLAN 2.6), sent as `book` on report calls.
+  final String book;
 
   Future<T> _guard<T>(Future<T> Function() call) async {
     try {
@@ -105,7 +110,7 @@ class HttpLedgerRepository implements LedgerRepository {
   Future<List<LedgerAccount>> accounts({String? asOf}) => _guard(() async {
         final r = await _dio.get<dynamic>(
           '/accounting/accounts',
-          queryParameters: {if (asOf != null) 'asOf': asOf},
+          queryParameters: {if (asOf != null) 'asOf': asOf, ...bookQuery(book)},
         );
         return LedgerAccount.listFrom(r.data);
       });
@@ -130,6 +135,7 @@ class HttpLedgerRepository implements LedgerRepository {
           if (query.to != null) 'to': query.to,
           if (query.partyId != null) 'partyId': query.partyId,
           'page': query.page,
+          ...bookQuery(book),
         });
         return LedgerPage.fromJson(asMap(r.data));
       });
@@ -156,7 +162,7 @@ class HttpLedgerRepository implements LedgerRepository {
   Future<PlReport> profitLoss({required String from, required String to}) => _guard(() async {
         final r = await _dio.get<dynamic>(
           '/accounting/reports/pl',
-          queryParameters: {'from': from, 'to': to},
+          queryParameters: {'from': from, 'to': to, ...bookQuery(book)},
         );
         return PlReport.fromJson(asMap(r.data));
       });
@@ -165,7 +171,7 @@ class HttpLedgerRepository implements LedgerRepository {
   Future<TrialBalance> trialBalance({required String asOf}) => _guard(() async {
         final r = await _dio.get<dynamic>(
           '/accounting/reports/trial-balance',
-          queryParameters: {'asOf': asOf},
+          queryParameters: {'asOf': asOf, ...bookQuery(book)},
         );
         return TrialBalance.fromJson(asMap(r.data));
       });
@@ -256,7 +262,7 @@ class HttpLedgerRepository implements LedgerRepository {
         final isTally = format == ExportFormat.tally;
         final r = await _dio.get<List<int>>(
           isTally ? '/accounting/export/tally' : '/accounting/export/journals.csv',
-          queryParameters: {'from': from, 'to': to},
+          queryParameters: {'from': from, 'to': to, ...bookQuery(book)},
           options: Options(responseType: ResponseType.bytes),
         );
         final disposition = r.headers.value('content-disposition') ?? '';

@@ -187,6 +187,26 @@ const navItems = <NavItem>[
     group: 'Menu & stock',
     permission: Perm.stockPurchaseOrders,
   ),
+  // phase 9 M-F: Supply (requests, incoming, dispatch board, production) and
+  // Franchise (royalty statements, receipts, statement of account).
+  NavItem(
+    id: 'supply',
+    label: 'Supply',
+    icon: Icons.hub_outlined,
+    route: '/supply',
+    group: 'Menu & stock',
+    permission: Perm.supplyIndent,
+    alsoPermissions: [Perm.supplyDispatch, Perm.supplyProduction],
+  ),
+  NavItem(
+    id: 'franchise',
+    label: 'Franchise',
+    icon: Icons.handshake_outlined,
+    route: '/franchise',
+    group: 'People & money',
+    permission: Perm.franchiseManage,
+  ),
+  // end phase 9 M-F
   NavItem(
     id: 'my-shifts',
     label: 'My shifts',
@@ -349,6 +369,15 @@ const navItems = <NavItem>[
     route: '/settings/hr',
     group: 'Settings',
     permission: Perm.hrRoster,
+  ),
+  // phase 9 M-E: head office dashboard (ho.view).
+  NavItem(
+    id: 'ho',
+    label: 'Head office',
+    icon: Icons.domain_outlined,
+    route: '/ho',
+    group: 'Sales',
+    permission: Perm.hoView,
   ),
 ];
 

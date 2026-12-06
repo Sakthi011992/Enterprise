@@ -11,7 +11,7 @@ export interface MovementInput {
   stockItemId: string;
   type: StockMovementType;
   qty: Prisma.Decimal; // signed, base units
-  unitCost?: Prisma.Decimal; // receipts only; others use avgCost
+  unitCost?: Prisma.Decimal; // RECEIPT and PRODUCTION_IN (required, moves the average), TRANSFER_IN (optional, keeps the average); others use avgCost
   refType?: string;
   refId?: string;
   note?: string;
@@ -35,7 +35,7 @@ export interface SentItemForDeduction {
   station: string;
 }
 
-const RESTOCK_TYPES: StockMovementType[] = ['RECEIPT', 'TRANSFER_IN', 'COUNT_ADJUST'];
+const RESTOCK_TYPES: StockMovementType[] = ['RECEIPT', 'TRANSFER_IN', 'COUNT_ADJUST', 'PRODUCTION_IN'];
 
 /** Stock core: every change to stock goes through here (PLAN.md 1.3, 1.4). */
 @Injectable()
@@ -64,13 +64,17 @@ export class StockLedgerService {
       }
 
       let unitCost: Prisma.Decimal;
-      if (input.type === 'RECEIPT') {
+      if (input.type === 'RECEIPT' || input.type === 'PRODUCTION_IN') {
+        // Phase 9: a production batch's output is costed from its inputs and moves the weighted average like a receipt.
         if (!input.unitCost) throw apiError(400, 'UNIT_COST_REQUIRED', 'A receipt needs a unit cost');
         unitCost = input.unitCost;
         const onHandAll = await this.repo.totalOnHand(tx, ctx.tenantId, item.id);
         const avgCost = weightedAverage(onHandAll, item.avgCost, input.qty, unitCost);
         await this.repo.setAvgCost(tx, item.id, avgCost);
         item.avgCost = avgCost;
+      } else if (input.type === 'TRANSFER_IN' && input.unitCost) {
+        // Phase 9 indents: stock received from another outlet keeps the sender's cost and never moves the average.
+        unitCost = input.unitCost;
       } else {
         unitCost = item.avgCost;
       }
@@ -192,7 +196,7 @@ export class StockLedgerService {
     for (const productId of candidates) {
       const { product, outOfStock } = await this.recipeAvailability(tx, ctx.outletId, productId);
       if (!product || !outOfStock || product.is86) continue;
-      await this.repo.setEightySix(tx, productId, true, true);
+      await this.repo.setEightySix(tx, productId, true, true, { outletId: ctx.outletId, tenantId: ctx.tenantId });
       eightySixed.push({ productId, name: product.name });
       this.emit(ctx, {
         scope: 'outlet',
@@ -286,7 +290,7 @@ export class StockLedgerService {
     outletId: string,
     productId: string,
   ): Promise<{ product: LedgerProduct | null; outOfStock: boolean }> {
-    const [product] = await this.repo.findProductsForEightySix(tx, [productId]);
+    const [product] = await this.repo.findProductsForEightySix(tx, [productId], outletId);
     if (!product) return { product: null, outOfStock: false };
 
     const station = await this.repo.categoryStation(tx, product.categoryId);
@@ -307,11 +311,11 @@ export class StockLedgerService {
   /** Clears auto-86 on products whose recipe items are all above zero again. Manual 86 is kept. */
   private async autoUnEightySix(tx: Prisma.TransactionClient, ctx: MovementContext, stockItemIds: string[]) {
     if (stockItemIds.length === 0) return;
-    const productIds = await this.repo.auto86ProductsUsing(tx, stockItemIds);
+    const productIds = await this.repo.auto86ProductsUsing(tx, stockItemIds, ctx.outletId);
     for (const productId of productIds) {
       const { product, outOfStock } = await this.recipeAvailability(tx, ctx.outletId, productId);
       if (!product || !product.is86 || !product.auto86 || outOfStock) continue;
-      await this.repo.setEightySix(tx, productId, false, false);
+      await this.repo.setEightySix(tx, productId, false, false, { outletId: ctx.outletId, tenantId: ctx.tenantId });
       this.emit(ctx, {
         scope: 'outlet',
         outletId: ctx.outletId,

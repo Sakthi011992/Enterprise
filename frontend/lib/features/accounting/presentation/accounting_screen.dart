@@ -14,6 +14,7 @@ import 'expenses_tab.dart';
 import 'payables_tab.dart';
 import 'receivables_tab.dart';
 import 'bank_recon_tab.dart';
+import 'book_selector.dart';
 import 'chart_tab.dart';
 import 'export_dialog.dart';
 import 'ledger_tab.dart';
@@ -149,6 +150,12 @@ class _AccountingScreenState extends ConsumerState<AccountingScreen> {
                 onSelect: (x) => setState(() => _picked = x),
               ),
             ),
+            // phase 9 M-F: the Book dropdown above the report tabs.
+            if (tab == AccountingTab.ledger || tab == AccountingTab.pnl)
+              Padding(
+                padding: EdgeInsets.fromLTRB(t.spacing.md, t.spacing.sm, t.spacing.md, 0),
+                child: const Align(alignment: Alignment.centerLeft, child: BookSelector()),
+              ),
             Expanded(
               child: switch (tab) {
                 AccountingTab.dayClose => const DayCloseTab(),

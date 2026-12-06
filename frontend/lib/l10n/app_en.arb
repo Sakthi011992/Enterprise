@@ -3742,5 +3742,1081 @@
   "hr_me_err_forbidden": "You can't do that.",
   "hr_me_err_generic": "Something went wrong. Try again.",
   "hr_me_clock_ambiguous": "This PIN belongs to more than one person — pick your name",
-  "hr_me_clock_ambiguous_back": "Use a different PIN"
+  "hr_me_clock_ambiguous_back": "Use a different PIN",
+  "mo_cancel": "Cancel",
+  "mo_save": "Save",
+  "mo_outlets_title": "Outlets",
+  "mo_outlets_breadcrumb": "Settings",
+  "mo_outlets_new": "New outlet",
+  "mo_outlets_edit": "Edit",
+  "mo_outlets_empty_title": "No outlets yet",
+  "mo_outlets_empty_message": "Add your first outlet to assign staff and devices to it.",
+  "mo_outlets_created": "{name} created.",
+  "@mo_outlets_created": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mo_outlets_saved": "Outlet saved.",
+  "mo_outlet_kind_outlet": "Outlet",
+  "mo_outlet_kind_ck": "Central kitchen",
+  "mo_outlet_company": "Company-owned",
+  "mo_outlet_franchise": "Franchise",
+  "mo_outlet_inactive": "Inactive",
+  "mo_outlet_no_gstin": "No GSTIN",
+  "mo_outlet_gstin": "GSTIN {gstin} · state {state}",
+  "@mo_outlet_gstin": {
+    "placeholders": {
+      "gstin": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "mo_outlet_invoice_prefix": "Invoice prefix {prefix}",
+  "@mo_outlet_invoice_prefix": {
+    "placeholders": {
+      "prefix": {
+        "type": "String"
+      }
+    }
+  },
+  "mo_outlet_counts": "{users} users · {tables} tables · {devices} devices",
+  "@mo_outlet_counts": {
+    "placeholders": {
+      "users": {
+        "type": "int"
+      },
+      "tables": {
+        "type": "int"
+      },
+      "devices": {
+        "type": "int"
+      }
+    }
+  },
+  "mo_fr_terms_title": "Franchise terms",
+  "mo_fr_terms": "Terms",
+  "mo_fr_terms_value": "Royalty {royalty}% · marketing {marketing}% · supply markup {markup}%",
+  "@mo_fr_terms_value": {
+    "placeholders": {
+      "royalty": {
+        "type": "String"
+      },
+      "marketing": {
+        "type": "String"
+      },
+      "markup": {
+        "type": "String"
+      }
+    }
+  },
+  "mo_fr_since": "Since {date}",
+  "@mo_fr_since": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "mo_fr_franchisee": "Franchisee (legal name)",
+  "mo_fr_contact": "Contact person",
+  "mo_fr_phone": "Contact phone",
+  "mo_fr_email": "Contact email",
+  "mo_fr_start": "Start date",
+  "mo_fr_royalty": "Royalty (% of net sales)",
+  "mo_fr_marketing": "Marketing fee (% of net sales)",
+  "mo_fr_markup": "Supply markup (%)",
+  "mo_fr_markup_help": "Added to cost when this outlet is supplied from the central kitchen.",
+  "mo_form_name": "Name",
+  "mo_form_code": "Code",
+  "mo_form_code_help": "Short code shown on bills, for example ROOF",
+  "mo_form_prefix": "Invoice prefix",
+  "mo_form_prefix_help": "Capital letters and digits, up to 8. Each prefix has its own bill series.",
+  "mo_form_address": "Address",
+  "mo_form_timezone": "Timezone",
+  "mo_form_legal_name": "Legal name",
+  "mo_form_legal_help": "Printed on invoices. Leave empty to use the business name.",
+  "mo_form_gstin": "GSTIN",
+  "mo_form_state_code": "GST state code",
+  "mo_form_state_help": "Two digits, for example 33. Taken from the GSTIN when empty.",
+  "mo_form_phone": "Phone",
+  "mo_form_kind": "Type",
+  "mo_form_kind_outlet_help": "Sells to guests.",
+  "mo_form_kind_ck_help": "Produces and supplies other outlets. It does not sell over the POS.",
+  "mo_form_ownership": "Ownership",
+  "mo_form_own_company_help": "Owned by the company. Its sales and books are part of the company's.",
+  "mo_form_own_franchise_help": "Run by a franchisee under an agreement. It keeps its own books and cannot open head office.",
+  "mo_form_active": "Active",
+  "mo_form_active_help": "Inactive outlets stop taking orders.",
+  "mo_form_err_name": "Enter a name",
+  "mo_form_err_code": "2 to 10 letters, digits or dashes",
+  "mo_form_err_prefix": "1 to 8 capital letters or digits",
+  "mo_form_err_gstin": "GSTIN must be 15 characters, for example 33AAAAA0000A1Z5",
+  "mo_form_err_state": "Two digits",
+  "mo_form_err_franchisee": "Enter the franchisee's name",
+  "mo_form_err_percent": "Enter a valid percentage",
+  "mo_form_err_date": "Use the date format YYYY-MM-DD",
+  "mo_wiz_title": "New outlet",
+  "mo_wiz_step_of": "Step {step} of {total}: {label}",
+  "@mo_wiz_step_of": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "mo_wiz_step_details": "Details",
+  "mo_wiz_step_type": "Type and ownership",
+  "mo_wiz_step_franchise": "Franchise terms",
+  "mo_wiz_step_copy": "Copy setup",
+  "mo_wiz_step_review": "Review",
+  "mo_wiz_back": "Back",
+  "mo_wiz_next": "Next",
+  "mo_wiz_create": "Create outlet",
+  "mo_wiz_copy_intro": "Start from an existing outlet's setup. Devices, users, stock, orders and journals are never copied.",
+  "mo_wiz_copy_from": "Copy setup from",
+  "mo_wiz_copy_none": "Don't copy anything",
+  "mo_wiz_copy_never": "Choose what to copy. You can change everything afterwards.",
+  "mo_wiz_review_copy": "From {outlet}: {count} parts",
+  "@mo_wiz_review_copy": {
+    "placeholders": {
+      "outlet": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mo_wiz_copied": "Copied: {parts}",
+  "@mo_wiz_copied": {
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      }
+    }
+  },
+  "mo_part_settings": "Settings",
+  "mo_part_tax": "Tax",
+  "mo_part_floor": "Floor (areas and tables)",
+  "mo_part_printers": "Printers and routing",
+  "mo_part_stock_locations": "Stock locations",
+  "mo_part_menu": "Menu prices and availability",
+  "mo_part_price_rules": "Price rules",
+  "mo_part_hr_config": "HR settings",
+  "mo_part_stations": "Stations",
+  "mo_part_shift_templates": "Shift templates",
+  "mo_edit_title": "Edit {name}",
+  "@mo_edit_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mo_err_generic": "Something went wrong. Try again.",
+  "mo_err_network": "Couldn't reach the server. Check your connection.",
+  "mo_err_forbidden": "You can't do that.",
+  "mo_err_franchise_scope": "Signed in at a franchise outlet, you can only work on that outlet.",
+  "mo_err_outlet_scope": "You can't see one of these outlets.",
+  "mo_err_ownership_locked": "Ownership can't change once the outlet has journal entries.",
+  "mo_err_prefix_taken": "Another outlet already uses this invoice prefix.",
+  "mo_err_gstin_invalid": "That GSTIN isn't valid.",
+  "mo_err_franchise_terms": "Franchise terms are required for a franchise outlet.",
+  "mo_err_approval_forbidden": "You can't decide this request at that outlet.",
+  "mo_err_approval_not_pending": "This request has already been decided.",
+  "mo_err_approval_not_found": "This request no longer exists.",
+  "mo_wiz_copied_floor": "{areas} areas, {tables} tables",
+  "@mo_wiz_copied_floor": {
+    "placeholders": {
+      "areas": {
+        "type": "int"
+      },
+      "tables": {
+        "type": "int"
+      }
+    }
+  },
+  "mo_err_bad_input": "Check the dates, percentages and state code, then try again.",
+  "mo_op_tab": "Outlet prices",
+  "mo_op_title": "Outlet prices",
+  "mo_op_breadcrumb": "Menu",
+  "mo_op_adjust": "Adjust prices",
+  "mo_op_search": "Search",
+  "mo_op_search_hint": "Product name",
+  "mo_op_category": "Category",
+  "mo_op_category_all": "All categories",
+  "mo_op_col_product": "Product",
+  "mo_op_combos": "Combos",
+  "mo_op_variants": "Show sizes",
+  "mo_op_base": "Base {price}",
+  "@mo_op_base": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "mo_op_is86": "86'd at this outlet",
+  "mo_op_listed": "Listed. Tap to hide it at this outlet.",
+  "mo_op_not_listed": "Not listed. Tap to list it.",
+  "mo_op_apply_edit": "Apply",
+  "mo_op_invalid_price": "Enter a price",
+  "mo_op_pending": "{count, plural, =1{1 pending change} other{{count} pending changes}}",
+  "@mo_op_pending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mo_op_discard": "Discard",
+  "mo_op_saved": "{count, plural, =1{Saved 1 change} other{Saved {count} changes}}",
+  "@mo_op_saved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mo_op_adjusted": "{count, plural, =1{Adjusted 1 price} other{Adjusted {count} prices}}",
+  "@mo_op_adjusted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mo_op_empty_title": "Nothing to price yet",
+  "mo_op_empty_message": "Add products to the menu first.",
+  "mo_op_no_match": "No product matches",
+  "mo_op_pick_outlet": "Outlet",
+  "mo_adj_title": "Adjust prices",
+  "mo_adj_subtitle": "Change prices for one outlet. Percent changes start from the base price.",
+  "mo_adj_outlet": "Outlet",
+  "mo_adj_categories": "Categories",
+  "mo_adj_mode_percent": "Change by percent",
+  "mo_adj_mode_clear": "Back to base prices",
+  "mo_adj_percent": "Percent",
+  "mo_adj_percent_help": "For example 10 for +10%, or -5 to reduce",
+  "mo_adj_rounding": "Round to",
+  "mo_adj_round_none": "No rounding",
+  "mo_adj_round_1": "Nearest ₹1",
+  "mo_adj_round_5": "Nearest ₹5",
+  "mo_adj_round_10": "Nearest ₹10",
+  "mo_adj_preview": "Preview",
+  "mo_adj_preview_title": "{count, plural, =1{1 price will change} other{{count} prices will change}}",
+  "@mo_adj_preview_title": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mo_adj_preview_empty": "Nothing would change.",
+  "mo_adj_apply": "Apply",
+  "mo_adj_to_base": "Base",
+  "mo_adj_err_percent": "Enter a percentage between -100 and 1000",
+  "mo_adj_err_categories": "Pick at least one category",
+  "mo_ho_title": "Head office",
+  "mo_ho_breadcrumb": "All outlets",
+  "mo_ho_refresh": "Refresh",
+  "mo_ho_export": "Export to Excel",
+  "mo_ho_export_done": "Saved {filename}",
+  "@mo_ho_export_done": {
+    "placeholders": {
+      "filename": {
+        "type": "String"
+      }
+    }
+  },
+  "mo_ho_no_access": "You don't have access to head office.",
+  "mo_ho_period_today": "Today",
+  "mo_ho_period_yesterday": "Yesterday",
+  "mo_ho_period_week": "This week",
+  "mo_ho_period_month": "This month",
+  "mo_ho_period_custom": "Custom",
+  "mo_ho_custom_from": "From",
+  "mo_ho_custom_to": "To",
+  "mo_ho_custom_apply": "Apply",
+  "mo_ho_custom_invalid": "Use the date format YYYY-MM-DD",
+  "mo_ho_custom_order": "The start date is after the end date",
+  "mo_ho_outlets_all": "All outlets",
+  "mo_ho_kpi_net": "Net sales",
+  "mo_ho_kpi_orders": "Orders",
+  "mo_ho_kpi_covers": "Covers",
+  "mo_ho_kpi_per_cover": "Per cover",
+  "mo_ho_kpi_voids": "Voids",
+  "mo_ho_kpi_labour": "Labour %",
+  "mo_ho_kpi_vs_prev": "vs previous period",
+  "mo_ho_table_title": "Outlets compared",
+  "mo_ho_table_empty": "No sales in this period",
+  "mo_ho_col_outlet": "Outlet",
+  "mo_ho_col_net": "Net sales",
+  "mo_ho_col_change": "Change",
+  "mo_ho_col_orders": "Orders",
+  "mo_ho_col_covers": "Covers",
+  "mo_ho_col_per_cover": "Per cover",
+  "mo_ho_col_voids": "Voids",
+  "mo_ho_col_split": "Food / liquor",
+  "mo_ho_col_labour": "Labour",
+  "mo_ho_split_value": "{food}% food · {liquor}% liquor",
+  "@mo_ho_split_value": {
+    "placeholders": {
+      "food": {
+        "type": "int"
+      },
+      "liquor": {
+        "type": "int"
+      }
+    }
+  },
+  "mo_ho_hours_title": "Sales by hour",
+  "mo_ho_hours_empty": "No sales by hour yet",
+  "mo_ho_top_title": "Top products",
+  "mo_ho_top_empty": "No sales in this period",
+  "mo_ho_top_qty_revenue": "{qty} sold · {revenue}",
+  "@mo_ho_top_qty_revenue": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "revenue": {
+        "type": "String"
+      }
+    }
+  },
+  "mo_ho_dayclose_title": "Day close",
+  "mo_ho_dayclose_empty": "No outlets",
+  "mo_ho_dayclose_variance": "Cash variance {amount}",
+  "@mo_ho_dayclose_variance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "mo_ho_day_locked": "Day closed",
+  "mo_ho_day_open": "Open",
+  "mo_ho_day_not_started": "Not started",
+  "mo_ho_alerts_title": "Alerts",
+  "mo_ho_alerts_empty": "No alerts",
+  "mo_ho_appr_title": "Approvals from every outlet",
+  "mo_ho_appr_empty": "Nothing is waiting for approval",
+  "mo_ho_appr_approve": "Approve",
+  "mo_ho_appr_decline": "Decline",
+  "mo_ho_appr_approved": "Approved at {outlet}",
+  "@mo_ho_appr_approved": {
+    "placeholders": {
+      "outlet": {
+        "type": "String"
+      }
+    }
+  },
+  "mo_ho_appr_declined": "Declined at {outlet}",
+  "@mo_ho_appr_declined": {
+    "placeholders": {
+      "outlet": {
+        "type": "String"
+      }
+    }
+  },
+  "mo_ho_appr_requested_by": "Requested by {name}",
+  "@mo_ho_appr_requested_by": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mo_ho_appr_view_only": "You can see this request but not decide it.",
+  "mo_ho_appr_type_void": "Void",
+  "mo_ho_appr_type_discount": "Discount",
+  "mo_ho_appr_type_refund": "Refund",
+  "mo_ho_appr_type_no_sale": "No sale",
+  "mo_picker_ho_title": "All outlets (head office)",
+  "mo_picker_ho_subtitle": "Consolidated sales, approvals and alerts for every outlet you manage",
+  "mo_live_open": "Open · {tables} tables occupied",
+  "@mo_live_open": {
+    "placeholders": {
+      "tables": {
+        "type": "int"
+      }
+    }
+  },
+  "mo_live_closed": "Day closed",
+  "mo_live_not_started": "Day not started",
+  "mo_switch_tooltip": "Switch outlet",
+  "mo_switch_all_outlets": "All outlets",
+  "mo_switch_outlet": "Outlet",
+  "mo_switch_done": "Switched outlet",
+  "mo_switch_failed": "Couldn't switch outlet.",
+  "mo_dash_all": "All",
+  "mo_dash_all_today": "Today, all outlets",
+  "mo_dash_all_line": "{orders} orders · {covers} covers · {change} vs yesterday",
+  "@mo_dash_all_line": {
+    "placeholders": {
+      "orders": {
+        "type": "int"
+      },
+      "covers": {
+        "type": "int"
+      },
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "mo_dash_all_approvals": "{count, plural, =1{1 approval is waiting} other{{count} approvals are waiting}}",
+  "@mo_dash_all_approvals": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mo_dash_open_ho": "Open head office",
+  "sup_title": "Supply",
+  "sup_breadcrumb": "Menu & stock",
+  "sup_no_access": "You can’t see supply on this device.",
+  "sup_tab_requests": "Requests",
+  "sup_tab_incoming": "Incoming",
+  "sup_tab_board": "Dispatch board",
+  "sup_tab_production": "Production",
+  "sup_requests_hint": "What this outlet has asked other outlets for.",
+  "sup_new_request": "New request",
+  "sup_requests_empty": "No requests yet",
+  "sup_requests_empty_hint": "Raise a request to the central kitchen to restock.",
+  "sup_view": "View",
+  "sup_edit": "Edit",
+  "sup_submit": "Submit",
+  "sup_save_draft": "Save draft",
+  "sup_save": "Save",
+  "sup_cancel": "Cancel",
+  "sup_close": "Close",
+  "sup_cancel_request": "Cancel request",
+  "sup_cancel_request_title": "Cancel {number}?",
+  "@sup_cancel_request_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_cancel_request_message": "The supplier will no longer see this request.",
+  "sup_cancel_request_confirm": "Yes, cancel it",
+  "sup_franchise_badge": "Franchise",
+  "sup_status_draft": "Draft",
+  "sup_status_submitted": "Submitted",
+  "sup_status_accepted": "Accepted",
+  "sup_status_dispatched": "On the way",
+  "sup_status_received": "Received",
+  "sup_status_rejected": "Rejected",
+  "sup_status_cancelled": "Cancelled",
+  "sup_needed_by": "Needed by",
+  "sup_needed_by_on": "Needed by {date}",
+  "@sup_needed_by_on": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_items_count": "Items: {count}",
+  "@sup_items_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sup_invoice_no": "Invoice {number}",
+  "@sup_invoice_no": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_rejected_reason": "Rejected: {reason}",
+  "@sup_rejected_reason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_toast_submitted": "{number} submitted",
+  "@sup_toast_submitted": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_toast_draft_saved": "{number} saved as a draft",
+  "@sup_toast_draft_saved": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_toast_cancelled": "{number} cancelled",
+  "@sup_toast_cancelled": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_toast_received": "{number} received",
+  "@sup_toast_received": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_toast_accepted": "{number} accepted",
+  "@sup_toast_accepted": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_toast_rejected": "{number} rejected",
+  "@sup_toast_rejected": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_toast_dispatched": "{number} dispatched",
+  "@sup_toast_dispatched": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_toast_batch": "{number} recorded: {qty} made for {cost}",
+  "@sup_toast_batch": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      },
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_new_title": "New request",
+  "sup_edit_title": "Edit request",
+  "sup_supplier": "Supplier",
+  "sup_receiving_location": "Receiving location",
+  "sup_date_hint": "YYYY-MM-DD",
+  "sup_lines": "Items",
+  "sup_suggest_par": "Suggest from par",
+  "sup_suggest_none": "Nothing is below par.",
+  "sup_item_n": "Item {n}",
+  "@sup_item_n": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sup_qty_label": "Quantity ({unit})",
+  "@sup_qty_label": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_remove_line": "Remove item",
+  "sup_add_item": "Add item",
+  "sup_note_optional": "Note (optional)",
+  "sup_note": "Note",
+  "sup_detail_title": "Request",
+  "sup_from": "From",
+  "sup_to": "To",
+  "sup_col_requested": "Requested",
+  "sup_col_approved": "Approved",
+  "sup_col_dispatched": "Dispatched",
+  "sup_col_received": "Received",
+  "sup_supply_invoice": "Supply invoice",
+  "sup_subtotal": "Subtotal",
+  "sup_cgst": "CGST",
+  "sup_sgst": "SGST",
+  "sup_igst": "IGST",
+  "sup_total": "Total",
+  "sup_receive": "Receive",
+  "sup_receive_title": "Receive {number}",
+  "@sup_receive_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_receive_hint": "Count what arrived. A short line needs a reason.",
+  "sup_receive_franchise_hint": "Count what arrived. You are billed for the quantity you receive.",
+  "sup_confirm_receipt": "Confirm receipt",
+  "sup_sent_qty": "Sent: {qty}",
+  "@sup_sent_qty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_received_qty": "Received ({unit})",
+  "@sup_received_qty": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_short_reason": "Reason for the shortage",
+  "sup_reason_damaged": "Damaged",
+  "sup_reason_short_shipped": "Short shipped",
+  "sup_reason_expired": "Expired",
+  "sup_reason_other": "Other",
+  "sup_incoming_hint": "Requests other outlets have sent to this outlet.",
+  "sup_filter_action": "Needs action",
+  "sup_filter_on_the_way": "On the way",
+  "sup_filter_done": "Done",
+  "sup_filter_all": "All",
+  "sup_incoming_empty": "Nothing waiting",
+  "sup_incoming_empty_hint": "New requests from other outlets show up here.",
+  "sup_accept": "Accept",
+  "sup_accept_title": "Accept {number}",
+  "@sup_accept_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_accept_hint": "Trim any quantity you can’t send. The rest isn’t back-ordered. Requested by {name}.",
+  "@sup_accept_hint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_requested_qty": "Requested: {qty}",
+  "@sup_requested_qty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_approved_qty": "Approved: {qty}",
+  "@sup_approved_qty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_approve_qty": "Approve ({unit})",
+  "@sup_approve_qty": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_on_hand_qty": "On hand: {qty}",
+  "@sup_on_hand_qty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_reject": "Reject",
+  "sup_reject_title": "Reject {number}",
+  "@sup_reject_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_reject_reason": "Reason",
+  "sup_dispatch": "Dispatch",
+  "sup_dispatch_title": "Dispatch {number}",
+  "@sup_dispatch_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_dispatch_hint": "Sending to {name}. One request is one dispatch; what you don’t send isn’t back-ordered.",
+  "@sup_dispatch_hint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_dispatch_from": "Dispatch from",
+  "sup_dispatch_qty": "Send ({unit})",
+  "@sup_dispatch_qty": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_board_hint": "Open requests by needed-by date, with what to pick for all of them.",
+  "sup_board_all_open": "All open",
+  "sup_board_today": "Today",
+  "sup_board_tomorrow": "Tomorrow",
+  "sup_board_empty": "No open requests",
+  "sup_board_empty_hint": "Submitted and accepted requests appear here.",
+  "sup_pick_list": "Pick list",
+  "sup_pick_requests": "Requests: {count}",
+  "@sup_pick_requests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sup_pick_short_by": "Short by {qty}",
+  "@sup_pick_short_by": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_production_hint": "Make prepared items from recipes. A batch costs what its inputs cost.",
+  "sup_recipe_new": "New recipe",
+  "sup_batch_record": "Record batch",
+  "sup_recipes": "Recipes",
+  "sup_recipes_empty": "No recipes yet",
+  "sup_recipes_empty_hint": "Add a recipe to make a prepared item such as gravy base.",
+  "sup_recipe_makes": "Makes {qty} from {count} inputs",
+  "@sup_recipe_makes": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sup_recipe_make": "Make a batch",
+  "sup_batches": "Batches",
+  "sup_batches_empty": "No batches yet",
+  "sup_batch_cost_line": "Cost {cost}",
+  "@sup_batch_cost_line": {
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_cost_per": "{amount} / {unit}",
+  "@sup_cost_per": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_recipe_new_title": "New recipe",
+  "sup_recipe_edit_title": "Edit recipe",
+  "sup_recipe_output": "Makes (stock item)",
+  "sup_recipe_output_qty": "Quantity made per batch ({unit})",
+  "@sup_recipe_output_qty": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_recipe_inputs": "Inputs per batch",
+  "sup_recipe_remove": "Remove recipe",
+  "sup_recipe_remove_title": "Remove this recipe?",
+  "sup_recipe_remove_message": "It stops being offered for new batches. Past batches stay.",
+  "sup_recipe_remove_confirm": "Remove",
+  "sup_toast_recipe_saved": "Recipe saved",
+  "sup_batch_title": "Record batch",
+  "sup_batch_recipe": "Recipe",
+  "sup_batch_location": "Make in",
+  "sup_batch_multiplier": "Batches",
+  "sup_batch_inputs": "Inputs used",
+  "sup_batch_output": "Output",
+  "sup_batch_total_cost": "Total cost",
+  "sup_batch_unit_cost": "Cost per unit",
+  "sup_err_generic": "Something went wrong. Please try again.",
+  "sup_err_network": "Couldn’t reach the server. Check your connection.",
+  "sup_err_forbidden": "You don’t have permission to do that.",
+  "sup_err_insufficient_stock": "There isn’t enough stock for this.",
+  "sup_err_short_reason": "Give a reason for each short line.",
+  "sup_err_over_dispatched": "You can’t receive more than was sent.",
+  "sup_err_over_approved": "That is more than was approved.",
+  "sup_err_over_requested": "That is more than was requested.",
+  "sup_err_supplier_invalid": "That outlet can’t supply you.",
+  "sup_err_location_invalid": "That location doesn’t belong to the right outlet.",
+  "sup_err_liquor": "Liquor can’t be moved to that outlet.",
+  "sup_err_production_liquor": "Liquor can’t be a production input.",
+  "sup_err_invalid_status": "This has changed since you opened it. Refresh and try again.",
+  "sup_err_recipe_exists": "This item already has a recipe.",
+  "sup_err_franchise_scope": "Signed in at a franchise outlet, you can only work on that outlet.",
+  "sup_err_days_not_closed": "These days aren’t closed yet: {dates}. Lock them in Day close, then issue again.",
+  "@sup_err_days_not_closed": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_err_statement_exists": "A statement for this month already exists.",
+  "sup_err_amount_over_due": "That is more than is due.",
+  "sup_err_indent_forbidden": "That request belongs to the other outlet.",
+  "sup_err_nothing_to_dispatch": "There is nothing to send. Set a quantity above zero on at least one line.",
+  "sup_err_statement_state": "This statement can’t be changed in its current state.",
+  "sup_err_nothing_to_bill": "There is nothing to bill for this month.",
+  "sup_err_statement_has_receipts": "This statement has receipts and can’t be voided.",
+  "sup_err_receipt_target": "That receipt can’t be matched to a statement or supply invoice.",
+  "sup_err_date": "Enter a date as YYYY-MM-DD",
+  "sup_err_number": "Enter a valid number",
+  "sup_err_duplicate_item": "Each item can appear only once.",
+  "sup_err_line_incomplete": "Pick an item and a quantity above zero for each line.",
+  "sup_err_no_lines": "Add at least one item.",
+  "sup_err_no_inputs": "Add at least one input.",
+  "sup_err_pick_supplier": "Pick a supplier.",
+  "sup_err_pick_location": "Pick a location.",
+  "sup_err_pick_reason": "Choose a reason for the short line",
+  "sup_err_pick_output": "Pick the item this recipe makes.",
+  "sup_err_output_qty": "Enter how much one batch makes.",
+  "sup_err_multiplier": "Enter how many batches.",
+  "sup_err_reason_required": "Enter a reason.",
+  "sup_err_nothing_to_send": "Enter a quantity to send for at least one item.",
+  "sup_fr_title": "Franchise",
+  "sup_fr_breadcrumb": "People & money",
+  "sup_fr_no_access": "You can’t see franchise statements on this device.",
+  "sup_fr_tab_statements": "Statements",
+  "sup_fr_tab_account": "Statement of account",
+  "sup_fr_new_statement": "New statement",
+  "sup_fr_statements_hint": "Monthly royalty statements, one per franchise outlet.",
+  "sup_fr_outlet": "Outlet",
+  "sup_fr_all_outlets": "All outlets",
+  "sup_fr_status": "Status",
+  "sup_fr_all_statuses": "All statuses",
+  "sup_fr_status_draft": "Draft",
+  "sup_fr_status_issued": "Issued",
+  "sup_fr_status_paid": "Paid",
+  "sup_fr_status_void": "Void",
+  "sup_fr_statements_empty": "No statements",
+  "sup_fr_statements_empty_hint": "Create one for a finished month.",
+  "sup_fr_row_net": "Net sales {amount}",
+  "@sup_fr_row_net": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_fr_row_total": "Total {amount}",
+  "@sup_fr_row_total": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_fr_row_paid": "Paid {amount}",
+  "@sup_fr_row_paid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_fr_new_title": "New royalty statement",
+  "sup_fr_new_hint": "Pick the outlet and month, then preview before creating the draft.",
+  "sup_fr_month": "Month",
+  "sup_fr_preview": "Preview",
+  "sup_fr_create_draft": "Create draft",
+  "sup_fr_unlocked_warning": "{count} days of this month aren’t closed yet ({dates}). You can create the draft, but it can’t be issued until they are locked.",
+  "@sup_fr_unlocked_warning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_fr_net_sales": "Net sales",
+  "sup_fr_royalty": "Royalty ({percent}%)",
+  "@sup_fr_royalty": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_fr_marketing": "Marketing fee ({percent}%)",
+  "@sup_fr_marketing": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_fr_taxable": "Taxable value",
+  "sup_fr_cgst": "CGST ({percent}%)",
+  "@sup_fr_cgst": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_fr_sgst": "SGST ({percent}%)",
+  "@sup_fr_sgst": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_fr_igst": "IGST ({percent}%)",
+  "@sup_fr_igst": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_fr_supply_invoices": "Supply invoices",
+  "sup_fr_invoice_open": "Open",
+  "sup_fr_invoice_paid": "Paid",
+  "sup_fr_toast_draft": "{number} created as a draft",
+  "@sup_fr_toast_draft": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_fr_statement": "Statement",
+  "sup_fr_period": "Period",
+  "sup_fr_paid": "Paid",
+  "sup_fr_due": "Due",
+  "sup_fr_receipts": "Receipts",
+  "sup_fr_issue": "Issue",
+  "sup_fr_record_receipt": "Record receipt",
+  "sup_fr_void": "Void",
+  "sup_fr_pdf": "PDF",
+  "sup_fr_void_title": "Void {number}?",
+  "@sup_fr_void_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_fr_void_message": "The entries it posted are reversed. Only a statement with no receipts can be voided.",
+  "sup_fr_void_confirm": "Void statement",
+  "sup_fr_toast_issued": "{number} issued",
+  "@sup_fr_toast_issued": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_fr_toast_voided": "{number} voided",
+  "@sup_fr_toast_voided": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_fr_toast_receipt": "Receipt recorded",
+  "sup_fr_toast_pdf": "Saved {filename}",
+  "@sup_fr_toast_pdf": {
+    "placeholders": {
+      "filename": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_fr_receipt_title": "Record receipt",
+  "sup_fr_receipt_for": "Against {number}, {due} due",
+  "@sup_fr_receipt_for": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_fr_receipt_on_account": "On account, not against one statement",
+  "sup_fr_amount": "Amount",
+  "sup_fr_method": "Method",
+  "sup_fr_method_bank": "Bank",
+  "sup_fr_method_cash": "Cash",
+  "sup_fr_method_upi": "UPI",
+  "sup_fr_receipt_date": "Date",
+  "sup_fr_reference": "Reference (optional)",
+  "sup_fr_receipt_save": "Save receipt",
+  "sup_fr_err_amount": "Enter an amount above zero.",
+  "sup_fr_account_hint": "Supply invoices, royalty statements and receipts with a running balance.",
+  "sup_fr_account_empty": "Nothing billed yet",
+  "sup_fr_balance": "Balance due",
+  "sup_fr_kind_supply": "Supply invoice",
+  "sup_fr_kind_statement": "Royalty statement",
+  "sup_fr_kind_receipt": "Receipt",
+  "sup_fr_row_balance": "Balance {amount}",
+  "@sup_fr_row_balance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "sup_fr_no_outlets": "No franchise outlets",
+  "sup_fr_no_outlets_hint": "Franchise outlets appear here once they are set up.",
+  "sup_book_label": "Book",
+  "sup_book_company": "Company book"
 }

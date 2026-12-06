@@ -19,7 +19,9 @@ export type MovementKind =
   | 'WASTAGE'
   | 'TRANSFER_OUT'
   | 'TRANSFER_IN'
-  | 'COUNT_ADJUST';
+  | 'COUNT_ADJUST'
+  | 'PRODUCTION_IN'
+  | 'PRODUCTION_OUT';
 
 /** Up to 3 decimals, trailing zeros and a trailing point removed. */
 function trimmed(v: Prisma.Decimal): string {
@@ -132,9 +134,11 @@ export function varianceRow(movements: VarianceMovement[], openingQty: Num): Var
         received = received.plus(q);
         break;
       case 'TRANSFER_IN':
+      case 'PRODUCTION_IN': // made here from other items: stock arriving at this location
         transfersIn = transfersIn.plus(q);
         break;
       case 'TRANSFER_OUT':
+      case 'PRODUCTION_OUT': // used up making another item: stock leaving this location
         transfersOutSigned = transfersOutSigned.plus(q);
         break;
       case 'SALE':

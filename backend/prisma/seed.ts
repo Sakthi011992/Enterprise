@@ -2,6 +2,8 @@ import {
   PrismaClient,
   Prisma,
   LoginMethod,
+  OutletKind,
+  OutletOwnership,
   PaymentMethod,
   OrderType,
   Platform,
@@ -31,6 +33,8 @@ import { AccountingSetupService } from '../src/modules/accounting-config/account
 import { DEFAULT_HR_CONFIG } from '../src/modules/hr-config/hr-config.types';
 import { leaveYearOf, mondayOf, shiftInstants, weekDates } from '../src/modules/hr/hr-math';
 import { DEFAULT_GUEST_CONFIG, DEFAULT_STATIC_OTP } from '../src/modules/guest-config/guest-config.types';
+import { adjustPrice } from '../src/modules/multi-outlet/multi-outlet-math';
+import { MULTI_OUTLET_DEFAULTS } from '../src/modules/multi-outlet/multi-outlet-config.types';
 
 // Plain client, no tenant extension: every write below passes tenantId explicitly.
 const prisma = new PrismaClient();
@@ -1126,6 +1130,378 @@ async function seedHrDemo(tenantId: string, outletId: string): Promise<void> {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Phase 9 multi-outlet demo (docs/phase-9/PLAN.md 3, M-A). Idempotent: every row is looked up or upserted on a
+// unique key and left alone when it exists, so admin edits survive a re-seed.
+// ---------------------------------------------------------------------------
+
+const LIQUOR_CATEGORY_NAMES = ['Spirits', 'Beer & draught', 'Cocktails', 'Wine'];
+const MO_TIMEZONE = 'Asia/Kolkata';
+
+interface MoOutletDef {
+  code: string;
+  name: string;
+  kind: OutletKind;
+  ownership: OutletOwnership;
+  invoicePrefix: string;
+  orderPrefix: string;
+  legalName?: string;
+  gstin?: string;
+  stateCode?: string;
+  phone?: string;
+  serviceChargePercent: string;
+  locations: { name: string; kind: StockLocationKind; stations: string[]; isDefaultSales: boolean; sortOrder: number }[];
+}
+
+const MO_OUTLETS: MoOutletDef[] = [
+  {
+    code: 'ROOF', name: 'Rooftop bar', kind: OutletKind.OUTLET, ownership: OutletOwnership.COMPANY_OWNED,
+    invoicePrefix: 'RTB', orderPrefix: 'R', serviceChargePercent: '5.00',
+    locations: [
+      { name: 'Main store', kind: StockLocationKind.STORE, stations: [], isDefaultSales: false, sortOrder: 0 },
+      { name: 'Bar', kind: StockLocationKind.BAR, stations: ['BAR'], isDefaultSales: false, sortOrder: 1 },
+      { name: 'Kitchen', kind: StockLocationKind.KITCHEN, stations: ['KITCHEN', 'TANDOOR', 'GRILL'], isDefaultSales: true, sortOrder: 2 },
+    ],
+  },
+  {
+    code: 'CK', name: 'Central kitchen Peelamedu', kind: OutletKind.CENTRAL_KITCHEN, ownership: OutletOwnership.COMPANY_OWNED,
+    invoicePrefix: 'CKT', orderPrefix: 'K', serviceChargePercent: '0.00',
+    locations: [
+      { name: 'Central store', kind: StockLocationKind.STORE, stations: [], isDefaultSales: false, sortOrder: 0 },
+      { name: 'Production kitchen', kind: StockLocationKind.KITCHEN, stations: ['KITCHEN'], isDefaultSales: true, sortOrder: 1 },
+    ],
+  },
+  {
+    code: 'POL', name: 'Pollachi', kind: OutletKind.OUTLET, ownership: OutletOwnership.FRANCHISE,
+    invoicePrefix: 'POL', orderPrefix: 'P', serviceChargePercent: '5.00',
+    legalName: 'Green Valley Hospitality LLP', gstin: '33AAAAA0000A1Z5', stateCode: '33',
+    locations: [
+      { name: 'Main store', kind: StockLocationKind.STORE, stations: [], isDefaultSales: false, sortOrder: 0 },
+      { name: 'Kitchen', kind: StockLocationKind.KITCHEN, stations: ['KITCHEN', 'TANDOOR', 'GRILL', 'BAR'], isDefaultSales: true, sortOrder: 1 },
+    ],
+  },
+];
+
+interface MoStockDef {
+  name: string;
+  category: string;
+  unit: StockUnit;
+  packSize: number;
+  packName: string;
+  purchaseUnitName: string;
+  purchaseUnitQty: number;
+  avgCost: string; // INR per base unit
+  supplyGstPercent?: string;
+}
+
+// Raw inputs of the production recipes and the two prepared items the outlets request. Base units: g and pc, so
+// "6 kg" of gravy base is 6000 g. Gravy base costs INR 180/kg (0.18 per g) and a patty INR 45, the exit test numbers.
+const MO_STOCK: MoStockDef[] = [
+  { name: 'Onion', category: 'Produce', unit: StockUnit.G, packSize: 1000, packName: 'kg', purchaseUnitName: 'Kg', purchaseUnitQty: 1000, avgCost: '0.050000' },
+  { name: 'Tomato', category: 'Produce', unit: StockUnit.G, packSize: 1000, packName: 'kg', purchaseUnitName: 'Kg', purchaseUnitQty: 1000, avgCost: '0.060000' },
+  { name: 'Curry masala', category: 'Dry goods', unit: StockUnit.G, packSize: 1000, packName: 'kg', purchaseUnitName: 'Kg', purchaseUnitQty: 1000, avgCost: '1.320000' },
+  { name: 'Minced chicken', category: 'Produce', unit: StockUnit.G, packSize: 1000, packName: 'kg', purchaseUnitName: 'Kg', purchaseUnitQty: 1000, avgCost: '0.280000' },
+  { name: 'Bread crumbs', category: 'Dry goods', unit: StockUnit.G, packSize: 1000, packName: 'kg', purchaseUnitName: 'Kg', purchaseUnitQty: 1000, avgCost: '0.100000' },
+  { name: 'Burger spice mix', category: 'Dry goods', unit: StockUnit.G, packSize: 1000, packName: 'kg', purchaseUnitName: 'Kg', purchaseUnitQty: 1000, avgCost: '1.000000' },
+  { name: 'Gravy base', category: 'Prepared', unit: StockUnit.G, packSize: 1000, packName: 'kg', purchaseUnitName: 'Kg', purchaseUnitQty: 1000, avgCost: '0.180000', supplyGstPercent: '5.00' },
+  { name: 'Burger patty', category: 'Prepared', unit: StockUnit.PC, packSize: 1, packName: 'pc', purchaseUnitName: 'Pack of 10', purchaseUnitQty: 10, avgCost: '45.000000', supplyGstPercent: '5.00' },
+];
+
+// Opening stock and par per outlet code and location, base units. ROOF is below par on both items (the HO alert
+// and "Suggest from par" give 6 kg and 40 pc); POL has none, so it asks for 20 kg gravy base.
+const MO_LEVELS: { outlet: string; location: string; item: string; onHand: number; par: number }[] = [
+  { outlet: 'CK', location: 'Central store', item: 'Gravy base', onHand: 18000, par: 0 },
+  { outlet: 'CK', location: 'Central store', item: 'Burger patty', onHand: 100, par: 0 },
+  { outlet: 'CK', location: 'Production kitchen', item: 'Onion', onHand: 30000, par: 0 },
+  { outlet: 'CK', location: 'Production kitchen', item: 'Tomato', onHand: 15000, par: 0 },
+  { outlet: 'CK', location: 'Production kitchen', item: 'Curry masala', onHand: 5000, par: 0 },
+  { outlet: 'CK', location: 'Production kitchen', item: 'Minced chicken', onHand: 20000, par: 0 },
+  { outlet: 'CK', location: 'Production kitchen', item: 'Bread crumbs', onHand: 5000, par: 0 },
+  { outlet: 'CK', location: 'Production kitchen', item: 'Burger spice mix', onHand: 2000, par: 0 },
+  { outlet: 'ROOF', location: 'Kitchen', item: 'Gravy base', onHand: 2000, par: 8000 },
+  { outlet: 'ROOF', location: 'Kitchen', item: 'Burger patty', onHand: 10, par: 50 },
+  { outlet: 'POL', location: 'Kitchen', item: 'Gravy base', onHand: 0, par: 20000 },
+  { outlet: 'POL', location: 'Kitchen', item: 'Burger patty', onHand: 0, par: 40 },
+];
+
+// Output per batch (PLAN: 10 kg gravy base, 40 patties) and inputs per batch. Gravy: 300 + 180 + 1,320 = INR 1,800
+// per 10 kg = 180/kg. Patty: 1,400 + 100 + 300 = INR 1,800 per 40 = 45 each.
+const MO_RECIPES: { output: string; outputQty: number; lines: { item: string; qty: number }[] }[] = [
+  { output: 'Gravy base', outputQty: 10000, lines: [{ item: 'Onion', qty: 6000 }, { item: 'Tomato', qty: 3000 }, { item: 'Curry masala', qty: 1000 }] },
+  { output: 'Burger patty', outputQty: 40, lines: [{ item: 'Minced chicken', qty: 5000 }, { item: 'Bread crumbs', qty: 1000 }, { item: 'Burger spice mix', qty: 300 }] },
+];
+
+async function seedMultiOutlet(
+  tenantId: string,
+  mainOutletId: string,
+  adminId: string,
+  personaIds: Map<string, string>,
+  userRoleId: string,
+): Promise<void> {
+  // Tenant settings
+  await prisma.multiOutletConfig.upsert({
+    where: { tenantId },
+    update: {},
+    create: {
+      tenantId,
+      franchisorStateCode: MULTI_OUTLET_DEFAULTS.franchisorStateCode,
+      royaltyGstPercent: MULTI_OUTLET_DEFAULTS.royaltyGstPercent,
+      defaultSupplyGstPercent: MULTI_OUTLET_DEFAULTS.defaultSupplyGstPercent,
+      allowLiquorInterOutlet: MULTI_OUTLET_DEFAULTS.allowLiquorInterOutlet,
+    },
+  });
+
+  // Outlets, settings and stock locations
+  const outletIds = new Map<string, string>([[MAIN_OUTLET_CODE, mainOutletId]]);
+  const locationIds = new Map<string, string>(); // "CODE|Location name"
+  for (const def of MO_OUTLETS) {
+    const outlet = await prisma.outlet.upsert({
+      where: { tenantId_code: { tenantId, code: def.code } },
+      update: {},
+      create: {
+        tenantId,
+        code: def.code,
+        name: def.name,
+        timezone: MO_TIMEZONE,
+        kind: def.kind,
+        ownership: def.ownership,
+        legalName: def.legalName ?? null,
+        gstin: def.gstin ?? null,
+        stateCode: def.stateCode ?? null,
+        phone: def.phone ?? null,
+      },
+    });
+    outletIds.set(def.code, outlet.id);
+    await prisma.outletSettings.upsert({
+      where: { outletId: outlet.id },
+      update: {},
+      create: {
+        outletId: outlet.id,
+        serviceChargePercent: def.serviceChargePercent,
+        serviceChargeTypes: [OrderType.DINE_IN],
+        roundingMode: RoundingMode.NEAREST_1,
+        orderPrefix: def.orderPrefix,
+        invoicePrefix: def.invoicePrefix,
+        countryCode: 'IN',
+      },
+    });
+    for (const loc of def.locations) {
+      const row = await prisma.stockLocation.upsert({
+        where: { outletId_name: { outletId: outlet.id, name: loc.name } },
+        update: {},
+        create: { tenantId, outletId: outlet.id, name: loc.name, kind: loc.kind, stations: loc.stations, isDefaultSales: loc.isDefaultSales, sortOrder: loc.sortOrder },
+      });
+      locationIds.set(`${def.code}|${loc.name}`, row.id);
+    }
+  }
+  const outletId = (code: string) => {
+    const id = outletIds.get(code);
+    if (!id) throw new Error(`Outlet ${code} was not seeded`);
+    return id;
+  };
+  const locationId = (code: string, name: string) => {
+    const id = locationIds.get(`${code}|${name}`);
+    if (!id) throw new Error(`Location ${code}/${name} was not seeded`);
+    return id;
+  };
+
+  // Franchise agreement of Pollachi: royalty 6 %, marketing fee 2 %, supply markup 10 %, from 1 Nov 2026
+  await prisma.franchiseAgreement.upsert({
+    where: { outletId: outletId('POL') },
+    update: {},
+    create: {
+      tenantId,
+      outletId: outletId('POL'),
+      franchiseeName: 'Green Valley Hospitality LLP',
+      contactName: 'Gopal',
+      phone: '+91 98765 43210',
+      email: 'gopal@example.com',
+      startDate: new Date('2026-11-01T00:00:00.000Z'),
+      royaltyPercent: '6.00',
+      marketingFeePercent: '2.00',
+      supplyMarkupPercent: '10.00',
+    },
+  });
+
+  // Stock items, levels (with par) and opening movements
+  const itemIds = new Map<string, string>();
+  for (const def of MO_STOCK) {
+    const item = await prisma.stockItem.upsert({
+      where: { tenantId_name: { tenantId, name: def.name } },
+      update: {},
+      create: {
+        tenantId,
+        name: def.name,
+        categoryName: def.category,
+        baseUnit: def.unit,
+        packSize: def.packSize,
+        packName: def.packName,
+        purchaseUnitName: def.purchaseUnitName,
+        purchaseUnitQty: def.purchaseUnitQty,
+        avgCost: def.avgCost,
+        supplyGstPercent: def.supplyGstPercent ?? null,
+      },
+    });
+    itemIds.set(def.name, item.id);
+  }
+  const businessDay = toDateOnly(businessDateFor(new Date(), MO_TIMEZONE, '05:00'));
+  for (const lv of MO_LEVELS) {
+    const itemId = itemIds.get(lv.item)!;
+    const locId = locationId(lv.outlet, lv.location);
+    await prisma.stockLevel.upsert({
+      where: { locationId_stockItemId: { locationId: locId, stockItemId: itemId } },
+      update: {},
+      create: { locationId: locId, stockItemId: itemId, onHand: lv.onHand, parLevel: lv.par },
+    });
+    if (lv.onHand > 0) {
+      const written = await prisma.stockMovement.count({ where: { tenantId, stockItemId: itemId, locationId: locId, type: 'OPENING' } });
+      if (written === 0) {
+        await prisma.stockMovement.create({
+          data: {
+            tenantId,
+            outletId: outletId(lv.outlet),
+            locationId: locId,
+            stockItemId: itemId,
+            type: 'OPENING',
+            qty: lv.onHand,
+            unitCost: MO_STOCK.find((d) => d.name === lv.item)!.avgCost,
+            businessDate: businessDay,
+            note: 'Opening stock (seed)',
+          },
+        });
+      }
+    }
+  }
+
+  // Production recipes of the central kitchen
+  for (const r of MO_RECIPES) {
+    const outputStockItemId = itemIds.get(r.output)!;
+    const recipe = await prisma.productionRecipe.upsert({
+      where: { tenantId_outputStockItemId: { tenantId, outputStockItemId } },
+      update: {},
+      create: { tenantId, outputStockItemId, outputQty: r.outputQty },
+    });
+    const have = await prisma.productionRecipeLine.count({ where: { recipeId: recipe.id } });
+    if (have === 0) {
+      await prisma.productionRecipeLine.createMany({
+        data: r.lines.map((l) => ({ recipeId: recipe.id, stockItemId: itemIds.get(l.item)!, qty: l.qty })),
+      });
+    }
+  }
+
+  // Rooftop: cocktails +10 % rounded to INR 5. Pollachi does not list liquor (spirits, beer, cocktails, wine).
+  const cocktails = await prisma.product.findMany({ where: { tenantId, deletedAt: null, category: { name: 'Cocktails' } } });
+  for (const p of cocktails) {
+    await prisma.productOutlet.upsert({
+      where: { productId_outletId: { productId: p.id, outletId: outletId('ROOF') } },
+      update: {},
+      create: {
+        productId: p.id,
+        outletId: outletId('ROOF'),
+        tenantId,
+        price: adjustPrice(new Prisma.Decimal(p.price), new Prisma.Decimal(10), 'NEAREST_5').toFixed(2),
+      },
+    });
+  }
+  const liquorProducts = await prisma.product.findMany({
+    where: { tenantId, deletedAt: null, category: { name: { in: LIQUOR_CATEGORY_NAMES } } },
+    select: { id: true },
+  });
+  for (const p of liquorProducts) {
+    await prisma.productOutlet.upsert({
+      where: { productId_outletId: { productId: p.id, outletId: outletId('POL') } },
+      update: {},
+      create: { productId: p.id, outletId: outletId('POL'), tenantId, listed: false },
+    });
+  }
+  const liquorCombos = await prisma.combo.findMany({
+    where: { tenantId, items: { some: { productId: { in: liquorProducts.map((p) => p.id) } } } },
+    select: { id: true },
+  });
+  for (const c of liquorCombos) {
+    await prisma.comboOutlet.upsert({
+      where: { comboId_outletId: { comboId: c.id, outletId: outletId('POL') } },
+      update: {},
+      create: { comboId: c.id, outletId: outletId('POL'), tenantId, listed: false },
+    });
+  }
+
+  // Users. Access rows are only created when missing.
+  const grant = async (userId: string, code: string, persona: string, isDefault: boolean) => {
+    await prisma.userOutlet.upsert({
+      where: { userId_outletId: { userId, outletId: outletId(code) } },
+      update: {},
+      create: { userId, outletId: outletId(code), personaId: requireId(personaIds, persona), isDefault },
+    });
+  };
+  const demoUser = async (username: string, displayName: string, password: string, pin: string) => {
+    const user = await prisma.user.upsert({
+      where: { username },
+      update: {},
+      create: {
+        tenantId,
+        username,
+        email: `${username}@example.com`,
+        displayName,
+        passwordHash: await bcrypt.hash(password, 10),
+        roleId: userRoleId,
+        isActive: true,
+      },
+    });
+    await prisma.staffPin.upsert({
+      where: { userId: user.id },
+      update: {},
+      create: { userId: user.id, pinHash: await bcrypt.hash(pin, 10) },
+    });
+    return user;
+  };
+  // admin at every outlet
+  for (const code of ['ROOF', 'CK', 'POL']) await grant(adminId, code, 'admin', false);
+  // priya (manager at MAIN) also manages Rooftop; storekeeper1 is the Rooftop storekeeper of the indent demo
+  const priya = await prisma.user.findUnique({ where: { username: 'priya' } });
+  if (priya) await grant(priya.id, 'ROOF', 'manager', false);
+  const storekeeper = await prisma.user.findUnique({ where: { username: 'storekeeper1' } });
+  if (storekeeper) await grant(storekeeper.id, 'ROOF', 'storekeeper', false);
+  const karthik = await demoUser('karthik', 'Karthik', 'Store@123', '7813');
+  await grant(karthik.id, 'CK', 'storekeeper', true);
+  const selvi = await demoUser('selvi', 'Selvi', 'Chef@123', '7824');
+  await grant(selvi.id, 'CK', 'chef', true);
+  const gopal = await demoUser('gopal', 'Gopal', 'Franchise@123', '7835');
+  await grant(gopal.id, 'POL', 'admin', true);
+
+  // One SUBMITTED indent Rooftop -> central kitchen: 6 kg gravy base and 40 patties (what "Suggest from par" adds)
+  const indentNumber = 'IND-0001';
+  const hasIndent = await prisma.indent.findFirst({ where: { tenantId, number: indentNumber } });
+  if (!hasIndent) {
+    const now = new Date();
+    await prisma.indent.create({
+      data: {
+        tenantId,
+        number: indentNumber,
+        fromOutletId: outletId('CK'),
+        toOutletId: outletId('ROOF'),
+        toLocationId: locationId('ROOF', 'Kitchen'),
+        status: 'SUBMITTED',
+        neededBy: new Date(businessDay.getTime() + 86_400_000),
+        note: 'Weekend rush (seed)',
+        createdById: storekeeper?.id ?? adminId,
+        submittedAt: now,
+        lines: {
+          create: [
+            { stockItemId: itemIds.get('Gravy base')!, qtyRequested: 6000 },
+            { stockItemId: itemIds.get('Burger patty')!, qtyRequested: 40 },
+          ],
+        },
+      },
+    });
+  }
+  await prisma.documentCounter.upsert({
+    where: { tenantId_key: { tenantId, key: 'IND' } },
+    update: {},
+    create: { tenantId, key: 'IND', value: 1 },
+  });
+}
+
 async function main() {
   // Roles (legacy, kept until Phase 2)
   const adminRole = await prisma.role.upsert({
@@ -1326,6 +1702,9 @@ async function main() {
   // Phase 8 staff & HR demo (docs/phase-8/PLAN.md 3, H-A): needs the DEMO_USERS above
   await seedHrDemo(tenantId, outlet.id);
 
+  // Phase 9 multi-outlet demo (docs/phase-9/PLAN.md 3, M-A): needs the DEMO_USERS above (priya, storekeeper1)
+  await seedMultiOutlet(tenantId, outlet.id, admin.id, personaIds, userRole.id);
+
   // Global tax
   const taxPct = new Prisma.Decimal(process.env.SEED_GLOBAL_TAX || '18');
   const existingTax = await prisma.globalTaxSetting.findFirst({ where: { tenantId, isActive: true } });
@@ -1430,7 +1809,7 @@ async function main() {
   // Phase 4 guest QR ordering (docs/phase-4/PLAN.md 2.1, 2.2)
   await seedGuestOrdering(userRole.id);
 
-  console.log(`Seed complete. Admin login: ${username} / ${password}. Demo: bartender1 / Bartender@123, PIN 2580; manager1, cashier1, captain1, waiter1, chef1, storekeeper1, riya (accountant), kiosk1 (password <Persona>@123). Guest static OTP: ${DEFAULT_STATIC_OTP}.`);
+  console.log(`Seed complete. Admin login: ${username} / ${password}. Demo: bartender1 / Bartender@123, PIN 2580; manager1, cashier1, captain1, waiter1, chef1, storekeeper1, riya (accountant), kiosk1 (password <Persona>@123). Phase 9: karthik (storekeeper) / Store@123 PIN 7813 and selvi (chef) / Chef@123 PIN 7824 at CK; gopal (franchise admin, POL only) / Franchise@123 PIN 7835. Guest static OTP: ${DEFAULT_STATIC_OTP}.`);
 }
 
 main()

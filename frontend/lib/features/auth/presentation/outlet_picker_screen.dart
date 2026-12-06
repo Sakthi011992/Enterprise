@@ -6,6 +6,7 @@ import '../../../core/auth/session.dart';
 import '../../../core/auth/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/ui.dart';
+import '../../ho/presentation/mo_l10n.dart';
 import 'auth_scaffold.dart';
 
 /// Shown after a password login when the user belongs to several outlets.
@@ -60,6 +61,20 @@ class OutletPickerScreen extends ConsumerWidget {
             const LinearProgressIndicator(),
             SizedBox(height: t.spacing.md),
           ],
+          // phase 9 M-E: "All outlets (head office)" for anyone who holds ho.view at any outlet.
+          if (outlets.any((o) => o.canHeadOffice)) ...[
+            _HeadOfficeCard(
+              enabled: !state.loading,
+              onTap: () {
+                final entry = outlets.firstWhere(
+                  (o) => o.canHeadOffice && o.isDefault,
+                  orElse: () => outlets.firstWhere((o) => o.canHeadOffice),
+                );
+                ref.read(sessionProvider.notifier).selectHeadOffice(entry.id);
+              },
+            ),
+            SizedBox(height: t.spacing.sm),
+          ],
           if (outlets.isEmpty)
             EmptyState(title: 'No outlets', message: 'Ask your admin to link you to an outlet.')
           else
@@ -81,6 +96,43 @@ class OutletPickerScreen extends ConsumerWidget {
             },
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// "All outlets (head office)": opens the consolidated dashboard (phase 9 M-E).
+class _HeadOfficeCard extends StatelessWidget {
+  const _HeadOfficeCard({required this.enabled, required this.onTap});
+
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final l = context.moL10n;
+    return AppCard(
+      key: const ValueKey('mo-picker-ho'),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(t.radius.md),
+        onTap: enabled ? onTap : null,
+        child: Row(
+          children: [
+            Icon(Icons.domain_outlined, color: t.color.content.secondary),
+            SizedBox(width: t.spacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.mo_picker_ho_title, style: Theme.of(context).textTheme.titleSmall),
+                  Text(l.mo_picker_ho_subtitle, style: TextStyle(color: t.color.content.secondary)),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: t.color.content.secondary),
+          ],
+        ),
       ),
     );
   }
@@ -108,6 +160,13 @@ class _OutletCard extends StatelessWidget {
                 children: [
                   Text(outlet.name, style: Theme.of(context).textTheme.titleSmall),
                   Text(outlet.code, style: TextStyle(color: t.color.content.muted)),
+                  // phase 9 M-E: live line ("Open · 22 tables occupied") when the server sends it.
+                  if (outlet.live != null)
+                    Text(
+                      moLiveLine(context.moL10n, outlet.live!.dayStatus, outlet.live!.occupiedTables),
+                      key: ValueKey('mo-picker-live-${outlet.id}'),
+                      style: TextStyle(color: t.color.content.secondary),
+                    ),
                 ],
               ),
             ),

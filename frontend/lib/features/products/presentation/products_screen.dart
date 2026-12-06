@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/auth/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_mode_toggle.dart';
+import '../../ho/presentation/mo_l10n.dart';
 import '../data/product.dart';
 import '../data/products_repository.dart';
 import 'product_images_dialog.dart';
@@ -36,6 +38,13 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
           TextButton(onPressed: () => context.go('/menu/modifiers'), child: const Text('Modifiers')),
           TextButton(onPressed: () => context.go('/menu/combos'), child: const Text('Combos')),
           TextButton(onPressed: () => context.go('/menu/happy-hours'), child: const Text('Happy hours')),
+          // phase 9 M-E: the outlet prices matrix, for people who work at more than one outlet.
+          if ((ref.watch(sessionProvider).session?.outlets.length ?? 0) > 1)
+            TextButton(
+              key: const ValueKey('mo-menu-tab-outlet-prices'),
+              onPressed: () => context.go('/menu/outlet-prices'),
+              child: Text(context.moL10n.mo_op_tab),
+            ),
           const ThemeModeToggle(),
         ],
       ),

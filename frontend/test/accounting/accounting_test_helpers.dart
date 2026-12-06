@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:pos_billing/features/supply/data/mock_supply_repository.dart';
+import 'package:pos_billing/features/supply/data/outlet_directory.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_billing/core/auth/permission_keys.dart';
@@ -64,6 +66,8 @@ Widget accountingTestApp({
       // The ledger, bank, chart and P&L tabs (A-F) run on their mock repository.
       ledgerRepositoryProvider.overrideWithValue(MockLedgerRepository()),
       ledgerClockProvider.overrideWithValue(() => boardNow),
+      // Phase 9 (M-F): the Book selector reads the outlet list; keep it off the network.
+      outletDirectoryProvider.overrideWithValue(MockOutletDirectory()),
     ],
     child: TokenTheme(
       tokens: testTokens.forBrightness(Brightness.light),

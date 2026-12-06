@@ -10,7 +10,8 @@ export class PrintingRepository {
   // ---- outlets -----------------------------------------------------------
 
   findOutlet(outletId: string) {
-    return this.prisma.outlet.findFirst({ where: { id: outletId }, select: { id: true, name: true, address: true, timezone: true } });
+    return this.prisma.outlet.findFirst({ where: { id: outletId }, select: { id: true, name: true, address: true, timezone: true, legalName: true, gstin: true, tenant: { select: { name: true } } },
+    });
   }
 
   // ---- printers ----------------------------------------------------------

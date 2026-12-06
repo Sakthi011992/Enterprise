@@ -61,6 +61,21 @@ describe('default chart', () => {
     for (const k of needed) expect(SYSTEM_KEYS.includes(k)).toBe(true);
   });
 
+  it('has the Phase 9 multi-outlet accounts (docs/phase-9/PLAN.md 2.1)', () => {
+    const want: [string, string, string, string][] = [
+      ['1070', 'FRANCHISE_RECEIVABLE', 'ASSET', '1000'],
+      ['1150', 'INTER_OUTLET_CLEARING', 'ASSET', '1000'],
+      ['2080', 'FRANCHISOR_PAYABLE', 'LIABILITY', '2000'],
+      ['4980', 'ROYALTY_INCOME', 'INCOME', '4000'],
+      ['4985', 'MARKETING_FEE_INCOME', 'INCOME', '4000'],
+      ['4990', 'SUPPLY_SALES', 'INCOME', '4000'],
+      ['6130', 'EXP_ROYALTY', 'EXPENSE', '6000'],
+    ];
+    for (const [code, systemKey, type, parentCode] of want) {
+      expect(DEFAULT_CHART.find((d) => d.code === code)).toMatchObject({ systemKey, type, parentCode });
+    }
+  });
+
   it('types follow the code ranges', () => {
     const typeOf = (code: string) => DEFAULT_CHART.find((d) => d.code === code)!.type;
     expect(typeOf('1010')).toBe('ASSET');

@@ -1,226 +1,225 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:pos_billing/core/auth/permission_keys.dart';
-import 'package:pos_billing/core/auth/permissions.dart';
-import 'package:pos_billing/core/auth/session.dart';
-import 'package:pos_billing/core/theme/app_theme.dart';
-import 'package:pos_billing/core/ui/ui.dart';
-import 'package:pos_billing/features/personas/data/admin_api.dart';
 
+import '../../../core/auth/permission_keys.dart';
+import '../../../core/auth/permissions.dart';
+import '../../../core/auth/session.dart';
+import '../../../core/ui/ui.dart';
+import '../../ho/presentation/mo_l10n.dart';
+import '../data/outlets_models.dart';
 import '../data/outlets_repository.dart';
+import 'outlet_edit_dialog.dart';
+import 'outlet_wizard.dart';
 
-/// Settings > Outlets. Lists outlets; create and edit happen in a dialog.
+/// Settings > Outlets (PLAN 2.7): one card per outlet with kind and ownership
+/// badges, GSTIN, counts and the franchise terms; the new-outlet wizard and
+/// the edit dialog need `outlets.manage` EDIT.
 class OutletsScreen extends ConsumerWidget {
   const OutletsScreen({super.key});
 
-  Future<void> _openForm(BuildContext context, WidgetRef ref, Outlet? outlet) async {
+  Future<void> _newOutlet(BuildContext context, WidgetRef ref, List<Outlet> outlets) async {
+    final l = context.moL10n;
+    final result = await showDialog<CreateOutletResult>(
+      context: context,
+      builder: (_) => OutletWizardDialog(outlets: outlets),
+    );
+    if (result == null) return;
+    ref.invalidate(outletsListProvider);
+    if (context.mounted) {
+      final copied = clonedSummary(l, result.cloned);
+      showAppToast(
+        context,
+        copied.isEmpty ? l.mo_outlets_created(result.outlet.name) : '${l.mo_outlets_created(result.outlet.name)} $copied',
+      );
+    }
+  }
+
+  Future<void> _edit(BuildContext context, WidgetRef ref, Outlet outlet) async {
+    final l = context.moL10n;
     final saved = await showDialog<bool>(
       context: context,
-      builder: (_) => _OutletFormDialog(outlet: outlet),
+      builder: (_) => OutletEditDialog(outlet: outlet),
     );
     if (saved != true) return;
     ref.invalidate(outletsListProvider);
-    if (context.mounted) {
-      showAppToast(context, outlet == null ? 'Outlet created' : 'Outlet saved');
-    }
+    if (context.mounted) showAppToast(context, l.mo_outlets_saved);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final canEdit = can(ref, Perm.adminSettings, AccessLevel.edit);
-    final outlets = ref.watch(outletsListProvider);
     final t = context.tokens;
+    final l = context.moL10n;
+    final canEdit = can(ref, Perm.outletsManage, AccessLevel.edit);
+    final outlets = ref.watch(outletsListProvider);
+    final list = outlets.valueOrNull ?? const <Outlet>[];
 
-    return Scaffold(
-      body: Padding(
-        padding: EdgeInsets.all(t.spacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PageHeader(
-              title: 'Outlets',
-              breadcrumb: 'Settings',
-              actions: [
-                if (canEdit)
-                  AppButton(
-                    label: 'New outlet',
-                    icon: Icons.add,
-                    variant: AppButtonVariant.primary,
-                    onPressed: () => _openForm(context, ref, null),
-                  ),
-              ],
-            ),
-            SizedBox(height: t.spacing.md),
-            Expanded(
-              child: SingleChildScrollView(
-                child: AppDataTable<Outlet>(
-                  columns: [
-                    AppColumn<Outlet>(
-                      label: 'Name',
-                      cell: (o) => Text(o.name, style: Theme.of(context).textTheme.titleMedium),
-                    ),
-                    AppColumn<Outlet>(label: 'Code', cell: (o) => Text(o.code)),
-                    AppColumn<Outlet>(label: 'Address', cell: (o) => Text(o.address ?? '—')),
-                    AppColumn<Outlet>(label: 'Timezone', cell: (o) => Text(o.timezone)),
-                    AppColumn<Outlet>(
-                      label: 'Status',
-                      cell: (o) => StatusBadge(
-                        label: o.isActive ? 'Active' : 'Inactive',
-                        tone: o.isActive ? StatusTone.success : StatusTone.neutral,
-                      ),
-                    ),
-                  ],
-                  rows: outlets.valueOrNull ?? const <Outlet>[],
-                  loading: outlets.isLoading && !outlets.hasValue,
-                  error: outlets.hasError && !outlets.hasValue
-                      ? AdminApiError.from(outlets.error!).friendly
-                      : null,
-                  onRetry: () => ref.invalidate(outletsListProvider),
-                  onRowTap: canEdit ? (o) => _openForm(context, ref, o) : null,
-                  empty: EmptyState(
-                    title: 'No outlets yet',
-                    message: 'Add your first outlet to assign staff and devices to it.',
-                    actionLabel: canEdit ? 'New outlet' : null,
-                    onAction: canEdit ? () => _openForm(context, ref, null) : null,
+    Widget body;
+    if (outlets.hasError && !outlets.hasValue) {
+      body = ErrorState(
+        message: moErrorMessage(l, outlets.error!),
+        onRetry: () => ref.invalidate(outletsListProvider),
+      );
+    } else if (!outlets.hasValue) {
+      body = const Center(child: CircularProgressIndicator());
+    } else if (list.isEmpty) {
+      body = EmptyState(
+        title: l.mo_outlets_empty_title,
+        message: l.mo_outlets_empty_message,
+        actionLabel: canEdit ? l.mo_outlets_new : null,
+        onAction: canEdit ? () => _newOutlet(context, ref, list) : null,
+      );
+    } else {
+      body = LayoutBuilder(builder: (context, c) {
+        final two = c.maxWidth >= moTableMinWidth;
+        final cardWidth = two ? (c.maxWidth - t.spacing.md) / 2 : c.maxWidth;
+        return SingleChildScrollView(
+          child: Wrap(
+            spacing: t.spacing.md,
+            runSpacing: t.spacing.md,
+            children: [
+              for (final o in list)
+                SizedBox(
+                  width: cardWidth,
+                  child: _OutletCard(
+                    outlet: o,
+                    onEdit: canEdit ? () => _edit(context, ref, o) : null,
                   ),
                 ),
+            ],
+          ),
+        );
+      });
+    }
+
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.all(t.spacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PageHeader(
+                title: l.mo_outlets_title,
+                breadcrumb: l.mo_outlets_breadcrumb,
+                actions: [
+                  if (canEdit)
+                    AppButton(
+                      key: const ValueKey('mo-outlet-new'),
+                      label: l.mo_outlets_new,
+                      icon: Icons.add,
+                      variant: AppButtonVariant.primary,
+                      onPressed: outlets.hasValue ? () => _newOutlet(context, ref, list) : null,
+                    ),
+                ],
               ),
-            ),
-          ],
+              SizedBox(height: t.spacing.sm),
+              Expanded(child: body),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _OutletFormDialog extends ConsumerStatefulWidget {
-  const _OutletFormDialog({this.outlet});
+class _OutletCard extends StatelessWidget {
+  const _OutletCard({required this.outlet, required this.onEdit});
 
-  final Outlet? outlet;
-
-  @override
-  ConsumerState<_OutletFormDialog> createState() => _OutletFormDialogState();
-}
-
-class _OutletFormDialogState extends ConsumerState<_OutletFormDialog> {
-  late final _name = TextEditingController(text: widget.outlet?.name ?? '');
-  late final _code = TextEditingController(text: widget.outlet?.code ?? '');
-  late final _address = TextEditingController(text: widget.outlet?.address ?? '');
-  late final _timezone = TextEditingController(text: widget.outlet?.timezone ?? 'Asia/Kolkata');
-  late bool _active = widget.outlet?.isActive ?? true;
-  String? _nameError;
-  String? _codeError;
-  String? _error;
-  bool _saving = false;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _code.dispose();
-    _address.dispose();
-    _timezone.dispose();
-    super.dispose();
-  }
-
-  bool _validate() {
-    final nameOk = _name.text.trim().isNotEmpty;
-    final code = _code.text.trim();
-    final codeOk = RegExp(r'^[A-Za-z0-9-]{2,10}$').hasMatch(code);
-    setState(() {
-      _nameError = nameOk ? null : 'Enter a name';
-      _codeError = codeOk ? null : '2 to 10 letters, digits or dashes';
-    });
-    return nameOk && codeOk;
-  }
-
-  Future<void> _save() async {
-    if (!_validate()) return;
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    final address = _address.text.trim();
-    final repo = ref.read(outletsRepositoryProvider);
-    final body = <String, dynamic>{
-      'name': _name.text.trim(),
-      'code': _code.text.trim().toUpperCase(),
-      'address': address.isEmpty ? null : address,
-      'timezone': _timezone.text.trim().isEmpty ? 'Asia/Kolkata' : _timezone.text.trim(),
-    };
-    try {
-      if (widget.outlet == null) {
-        await repo.create(body);
-      } else {
-        await repo.update(widget.outlet!.id, {...body, 'isActive': _active});
-      }
-      if (mounted) Navigator.of(context).pop(true);
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _saving = false;
-          _error = AdminApiError.from(e).friendly;
-        });
-      }
-    }
-  }
+  final Outlet outlet;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final gap = SizedBox(height: t.spacing.md);
-    final isNew = widget.outlet == null;
-    return AlertDialog(
-      title: Text(isNew ? 'New outlet' : 'Edit ${widget.outlet!.name}'),
-      content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    final l = context.moL10n;
+    final text = Theme.of(context).textTheme;
+    final o = outlet;
+    final muted = text.bodySmall?.copyWith(color: t.color.content.secondary);
+    final fr = o.franchise;
+    return AppCard(
+      key: ValueKey('mo-outlet-${o.id}'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (_error != null) ...[
-                InlineAlert(message: _error!),
-                gap,
-              ],
-              AppTextField(label: 'Name', controller: _name, errorText: _nameError),
-              gap,
-              AppTextField(
-                label: 'Code',
-                controller: _code,
-                errorText: _codeError,
-                helperText: 'Short code shown on bills, for example MAIN',
-              ),
-              gap,
-              AppTextField(label: 'Address', controller: _address),
-              gap,
-              AppTextField(label: 'Timezone', controller: _timezone),
-              if (!isNew) ...[
-                gap,
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Active'),
-                  subtitle: const Text('Inactive outlets stop taking orders.'),
-                  value: _active,
-                  onChanged: (v) => setState(() => _active = v),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(o.name, style: text.titleMedium),
+                    Text(o.code, style: muted),
+                  ],
                 ),
-              ],
+              ),
+              if (onEdit != null)
+                AppButton(
+                  key: ValueKey('mo-outlet-edit-${o.id}'),
+                  label: l.mo_outlets_edit,
+                  icon: Icons.edit_outlined,
+                  onPressed: onEdit,
+                ),
             ],
           ),
-        ),
+          SizedBox(height: t.spacing.sm),
+          Wrap(
+            spacing: t.spacing.xs,
+            runSpacing: t.spacing.xs,
+            children: [
+              StatusBadge(
+                key: ValueKey('mo-outlet-kind-${o.id}'),
+                label: o.isCentralKitchen ? l.mo_outlet_kind_ck : l.mo_outlet_kind_outlet,
+                tone: o.isCentralKitchen ? StatusTone.info : StatusTone.neutral,
+              ),
+              StatusBadge(
+                key: ValueKey('mo-outlet-own-${o.id}'),
+                label: o.isFranchise ? l.mo_outlet_franchise : l.mo_outlet_company,
+                tone: o.isFranchise ? StatusTone.warning : StatusTone.success,
+              ),
+              if (!o.isActive) StatusBadge(label: l.mo_outlet_inactive),
+            ],
+          ),
+          SizedBox(height: t.spacing.sm),
+          if (o.legalName != null) Text(o.legalName!),
+          Text(
+            o.gstin == null ? l.mo_outlet_no_gstin : l.mo_outlet_gstin(o.gstin!, o.stateCode ?? '—'),
+            key: ValueKey('mo-outlet-gstin-${o.id}'),
+            style: muted,
+          ),
+          if (o.invoicePrefix != null) Text(l.mo_outlet_invoice_prefix(o.invoicePrefix!), style: muted),
+          if (o.address != null) Text(o.address!, style: muted),
+          SizedBox(height: t.spacing.xs),
+          Text(
+            l.mo_outlet_counts(o.counts.users, o.counts.tables, o.counts.devices),
+            key: ValueKey('mo-outlet-counts-${o.id}'),
+            style: muted,
+          ),
+          if (fr != null) ...[
+            SizedBox(height: t.spacing.sm),
+            Container(
+              key: ValueKey('mo-outlet-franchise-${o.id}'),
+              padding: EdgeInsets.all(t.spacing.sm),
+              decoration: BoxDecoration(
+                color: context.ext.subtleFill,
+                borderRadius: BorderRadius.circular(t.radius.md),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.mo_fr_terms_title, style: text.labelMedium),
+                  Text(fr.franchiseeName),
+                  Text(
+                    l.mo_fr_terms_value(fr.royaltyPercent, fr.marketingFeePercent, fr.supplyMarkupPercent),
+                    style: muted,
+                  ),
+                  Text(l.mo_fr_since(fr.startDate), style: muted),
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
-      actions: [
-        AppButton(
-          label: 'Cancel',
-          variant: AppButtonVariant.ghost,
-          onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-        ),
-        AppButton(
-          label: _saving ? 'Saving…' : 'Save',
-          variant: AppButtonVariant.primary,
-          loading: _saving,
-          onPressed: _saving ? null : _save,
-        ),
-      ],
     );
   }
 }
