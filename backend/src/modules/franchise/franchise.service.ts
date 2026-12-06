@@ -539,7 +539,7 @@ export class FranchiseService {
     ]);
 
     const sources: AccountSource[] = [];
-    const invoices: Parameters<typeof openItems>[0] = [];
+    const invoices: Array<Parameters<typeof openItems>[0][number]> = [];
     for (const i of indents) {
       if (!i.receivedAt || !i.supplyInvoiceNo) continue;
       const total = i.total ?? ZERO;

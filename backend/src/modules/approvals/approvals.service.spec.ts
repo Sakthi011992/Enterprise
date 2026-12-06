@@ -90,7 +90,8 @@ describe('ApprovalsService.approveWithPin', () => {
 });
 
 describe('ApprovalsService.decide / decideAt', () => {
-  const grants = (level: string) => ({ 'sales.void': { level, limit: null } });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const grants = (level: string): Record<string, any> => ({ 'sales.void': { level, limit: null } });
   const pending = { id: 'a1', type: 'VOID', status: 'PENDING', orderId: 'o1' };
 
   function build(row: any = pending) {
