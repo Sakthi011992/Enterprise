@@ -8159,5 +8159,1050 @@
   "hr_me_clock_ambiguous_back": "Use a different PIN",
   "@hr_me_clock_ambiguous_back": {
     "x-untranslated": true
+  },
+  "mo_cancel": "Cancel",
+  "@mo_cancel": {
+    "x-untranslated": true
+  },
+  "mo_save": "Save",
+  "@mo_save": {
+    "x-untranslated": true
+  },
+  "mo_outlets_title": "Outlets",
+  "@mo_outlets_title": {
+    "x-untranslated": true
+  },
+  "mo_outlets_breadcrumb": "Settings",
+  "@mo_outlets_breadcrumb": {
+    "x-untranslated": true
+  },
+  "mo_outlets_new": "New outlet",
+  "@mo_outlets_new": {
+    "x-untranslated": true
+  },
+  "mo_outlets_edit": "Edit",
+  "@mo_outlets_edit": {
+    "x-untranslated": true
+  },
+  "mo_outlets_empty_title": "No outlets yet",
+  "@mo_outlets_empty_title": {
+    "x-untranslated": true
+  },
+  "mo_outlets_empty_message": "Add your first outlet to assign staff and devices to it.",
+  "@mo_outlets_empty_message": {
+    "x-untranslated": true
+  },
+  "mo_outlets_created": "{name} created.",
+  "@mo_outlets_created": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_outlets_saved": "Outlet saved.",
+  "@mo_outlets_saved": {
+    "x-untranslated": true
+  },
+  "mo_outlet_kind_outlet": "Outlet",
+  "@mo_outlet_kind_outlet": {
+    "x-untranslated": true
+  },
+  "mo_outlet_kind_ck": "Central kitchen",
+  "@mo_outlet_kind_ck": {
+    "x-untranslated": true
+  },
+  "mo_outlet_company": "Company-owned",
+  "@mo_outlet_company": {
+    "x-untranslated": true
+  },
+  "mo_outlet_franchise": "Franchise",
+  "@mo_outlet_franchise": {
+    "x-untranslated": true
+  },
+  "mo_outlet_inactive": "Inactive",
+  "@mo_outlet_inactive": {
+    "x-untranslated": true
+  },
+  "mo_outlet_no_gstin": "No GSTIN",
+  "@mo_outlet_no_gstin": {
+    "x-untranslated": true
+  },
+  "mo_outlet_gstin": "GSTIN {gstin} · state {state}",
+  "@mo_outlet_gstin": {
+    "placeholders": {
+      "gstin": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_outlet_invoice_prefix": "Invoice prefix {prefix}",
+  "@mo_outlet_invoice_prefix": {
+    "placeholders": {
+      "prefix": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_outlet_counts": "{users} users · {tables} tables · {devices} devices",
+  "@mo_outlet_counts": {
+    "placeholders": {
+      "users": {
+        "type": "int"
+      },
+      "tables": {
+        "type": "int"
+      },
+      "devices": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_fr_terms_title": "Franchise terms",
+  "@mo_fr_terms_title": {
+    "x-untranslated": true
+  },
+  "mo_fr_terms": "Terms",
+  "@mo_fr_terms": {
+    "x-untranslated": true
+  },
+  "mo_fr_terms_value": "Royalty {royalty}% · marketing {marketing}% · supply markup {markup}%",
+  "@mo_fr_terms_value": {
+    "placeholders": {
+      "royalty": {
+        "type": "String"
+      },
+      "marketing": {
+        "type": "String"
+      },
+      "markup": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_fr_since": "Since {date}",
+  "@mo_fr_since": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_fr_franchisee": "Franchisee (legal name)",
+  "@mo_fr_franchisee": {
+    "x-untranslated": true
+  },
+  "mo_fr_contact": "Contact person",
+  "@mo_fr_contact": {
+    "x-untranslated": true
+  },
+  "mo_fr_phone": "Contact phone",
+  "@mo_fr_phone": {
+    "x-untranslated": true
+  },
+  "mo_fr_email": "Contact email",
+  "@mo_fr_email": {
+    "x-untranslated": true
+  },
+  "mo_fr_start": "Start date",
+  "@mo_fr_start": {
+    "x-untranslated": true
+  },
+  "mo_fr_royalty": "Royalty (% of net sales)",
+  "@mo_fr_royalty": {
+    "x-untranslated": true
+  },
+  "mo_fr_marketing": "Marketing fee (% of net sales)",
+  "@mo_fr_marketing": {
+    "x-untranslated": true
+  },
+  "mo_fr_markup": "Supply markup (%)",
+  "@mo_fr_markup": {
+    "x-untranslated": true
+  },
+  "mo_fr_markup_help": "Added to cost when this outlet is supplied from the central kitchen.",
+  "@mo_fr_markup_help": {
+    "x-untranslated": true
+  },
+  "mo_form_name": "Name",
+  "@mo_form_name": {
+    "x-untranslated": true
+  },
+  "mo_form_code": "Code",
+  "@mo_form_code": {
+    "x-untranslated": true
+  },
+  "mo_form_code_help": "Short code shown on bills, for example ROOF",
+  "@mo_form_code_help": {
+    "x-untranslated": true
+  },
+  "mo_form_prefix": "Invoice prefix",
+  "@mo_form_prefix": {
+    "x-untranslated": true
+  },
+  "mo_form_prefix_help": "Capital letters and digits, up to 8. Each prefix has its own bill series.",
+  "@mo_form_prefix_help": {
+    "x-untranslated": true
+  },
+  "mo_form_address": "Address",
+  "@mo_form_address": {
+    "x-untranslated": true
+  },
+  "mo_form_timezone": "Timezone",
+  "@mo_form_timezone": {
+    "x-untranslated": true
+  },
+  "mo_form_legal_name": "Legal name",
+  "@mo_form_legal_name": {
+    "x-untranslated": true
+  },
+  "mo_form_legal_help": "Printed on invoices. Leave empty to use the business name.",
+  "@mo_form_legal_help": {
+    "x-untranslated": true
+  },
+  "mo_form_gstin": "GSTIN",
+  "@mo_form_gstin": {
+    "x-untranslated": true
+  },
+  "mo_form_state_code": "GST state code",
+  "@mo_form_state_code": {
+    "x-untranslated": true
+  },
+  "mo_form_state_help": "Two digits, for example 33. Taken from the GSTIN when empty.",
+  "@mo_form_state_help": {
+    "x-untranslated": true
+  },
+  "mo_form_phone": "Phone",
+  "@mo_form_phone": {
+    "x-untranslated": true
+  },
+  "mo_form_kind": "Type",
+  "@mo_form_kind": {
+    "x-untranslated": true
+  },
+  "mo_form_kind_outlet_help": "Sells to guests.",
+  "@mo_form_kind_outlet_help": {
+    "x-untranslated": true
+  },
+  "mo_form_kind_ck_help": "Produces and supplies other outlets. It does not sell over the POS.",
+  "@mo_form_kind_ck_help": {
+    "x-untranslated": true
+  },
+  "mo_form_ownership": "Ownership",
+  "@mo_form_ownership": {
+    "x-untranslated": true
+  },
+  "mo_form_own_company_help": "Owned by the company. Its sales and books are part of the company's.",
+  "@mo_form_own_company_help": {
+    "x-untranslated": true
+  },
+  "mo_form_own_franchise_help": "Run by a franchisee under an agreement. It keeps its own books and cannot open head office.",
+  "@mo_form_own_franchise_help": {
+    "x-untranslated": true
+  },
+  "mo_form_active": "Active",
+  "@mo_form_active": {
+    "x-untranslated": true
+  },
+  "mo_form_active_help": "Inactive outlets stop taking orders.",
+  "@mo_form_active_help": {
+    "x-untranslated": true
+  },
+  "mo_form_err_name": "Enter a name",
+  "@mo_form_err_name": {
+    "x-untranslated": true
+  },
+  "mo_form_err_code": "2 to 10 letters, digits or dashes",
+  "@mo_form_err_code": {
+    "x-untranslated": true
+  },
+  "mo_form_err_prefix": "1 to 8 capital letters or digits",
+  "@mo_form_err_prefix": {
+    "x-untranslated": true
+  },
+  "mo_form_err_gstin": "GSTIN must be 15 characters, for example 33AAAAA0000A1Z5",
+  "@mo_form_err_gstin": {
+    "x-untranslated": true
+  },
+  "mo_form_err_state": "Two digits",
+  "@mo_form_err_state": {
+    "x-untranslated": true
+  },
+  "mo_form_err_franchisee": "Enter the franchisee's name",
+  "@mo_form_err_franchisee": {
+    "x-untranslated": true
+  },
+  "mo_form_err_percent": "Enter a valid percentage",
+  "@mo_form_err_percent": {
+    "x-untranslated": true
+  },
+  "mo_form_err_date": "Use the date format YYYY-MM-DD",
+  "@mo_form_err_date": {
+    "x-untranslated": true
+  },
+  "mo_wiz_title": "New outlet",
+  "@mo_wiz_title": {
+    "x-untranslated": true
+  },
+  "mo_wiz_step_of": "Step {step} of {total}: {label}",
+  "@mo_wiz_step_of": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "label": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_wiz_step_details": "Details",
+  "@mo_wiz_step_details": {
+    "x-untranslated": true
+  },
+  "mo_wiz_step_type": "Type and ownership",
+  "@mo_wiz_step_type": {
+    "x-untranslated": true
+  },
+  "mo_wiz_step_franchise": "Franchise terms",
+  "@mo_wiz_step_franchise": {
+    "x-untranslated": true
+  },
+  "mo_wiz_step_copy": "Copy setup",
+  "@mo_wiz_step_copy": {
+    "x-untranslated": true
+  },
+  "mo_wiz_step_review": "Review",
+  "@mo_wiz_step_review": {
+    "x-untranslated": true
+  },
+  "mo_wiz_back": "Back",
+  "@mo_wiz_back": {
+    "x-untranslated": true
+  },
+  "mo_wiz_next": "Next",
+  "@mo_wiz_next": {
+    "x-untranslated": true
+  },
+  "mo_wiz_create": "Create outlet",
+  "@mo_wiz_create": {
+    "x-untranslated": true
+  },
+  "mo_wiz_copy_intro": "Start from an existing outlet's setup. Devices, users, stock, orders and journals are never copied.",
+  "@mo_wiz_copy_intro": {
+    "x-untranslated": true
+  },
+  "mo_wiz_copy_from": "Copy setup from",
+  "@mo_wiz_copy_from": {
+    "x-untranslated": true
+  },
+  "mo_wiz_copy_none": "Don't copy anything",
+  "@mo_wiz_copy_none": {
+    "x-untranslated": true
+  },
+  "mo_wiz_copy_never": "Choose what to copy. You can change everything afterwards.",
+  "@mo_wiz_copy_never": {
+    "x-untranslated": true
+  },
+  "mo_wiz_review_copy": "From {outlet}: {count} parts",
+  "@mo_wiz_review_copy": {
+    "placeholders": {
+      "outlet": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_wiz_copied": "Copied: {parts}",
+  "@mo_wiz_copied": {
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_part_settings": "Settings",
+  "@mo_part_settings": {
+    "x-untranslated": true
+  },
+  "mo_part_tax": "Tax",
+  "@mo_part_tax": {
+    "x-untranslated": true
+  },
+  "mo_part_floor": "Floor (areas and tables)",
+  "@mo_part_floor": {
+    "x-untranslated": true
+  },
+  "mo_part_printers": "Printers and routing",
+  "@mo_part_printers": {
+    "x-untranslated": true
+  },
+  "mo_part_stock_locations": "Stock locations",
+  "@mo_part_stock_locations": {
+    "x-untranslated": true
+  },
+  "mo_part_menu": "Menu prices and availability",
+  "@mo_part_menu": {
+    "x-untranslated": true
+  },
+  "mo_part_price_rules": "Price rules",
+  "@mo_part_price_rules": {
+    "x-untranslated": true
+  },
+  "mo_part_hr_config": "HR settings",
+  "@mo_part_hr_config": {
+    "x-untranslated": true
+  },
+  "mo_part_stations": "Stations",
+  "@mo_part_stations": {
+    "x-untranslated": true
+  },
+  "mo_part_shift_templates": "Shift templates",
+  "@mo_part_shift_templates": {
+    "x-untranslated": true
+  },
+  "mo_edit_title": "Edit {name}",
+  "@mo_edit_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_err_generic": "Something went wrong. Try again.",
+  "@mo_err_generic": {
+    "x-untranslated": true
+  },
+  "mo_err_network": "Couldn't reach the server. Check your connection.",
+  "@mo_err_network": {
+    "x-untranslated": true
+  },
+  "mo_err_forbidden": "You can't do that.",
+  "@mo_err_forbidden": {
+    "x-untranslated": true
+  },
+  "mo_err_franchise_scope": "Signed in at a franchise outlet, you can only work on that outlet.",
+  "@mo_err_franchise_scope": {
+    "x-untranslated": true
+  },
+  "mo_err_outlet_scope": "You can't see one of these outlets.",
+  "@mo_err_outlet_scope": {
+    "x-untranslated": true
+  },
+  "mo_err_ownership_locked": "Ownership can't change once the outlet has journal entries.",
+  "@mo_err_ownership_locked": {
+    "x-untranslated": true
+  },
+  "mo_err_prefix_taken": "Another outlet already uses this invoice prefix.",
+  "@mo_err_prefix_taken": {
+    "x-untranslated": true
+  },
+  "mo_err_gstin_invalid": "That GSTIN isn't valid.",
+  "@mo_err_gstin_invalid": {
+    "x-untranslated": true
+  },
+  "mo_err_franchise_terms": "Franchise terms are required for a franchise outlet.",
+  "@mo_err_franchise_terms": {
+    "x-untranslated": true
+  },
+  "mo_err_approval_forbidden": "You can't decide this request at that outlet.",
+  "@mo_err_approval_forbidden": {
+    "x-untranslated": true
+  },
+  "mo_err_approval_not_pending": "This request has already been decided.",
+  "@mo_err_approval_not_pending": {
+    "x-untranslated": true
+  },
+  "mo_err_approval_not_found": "This request no longer exists.",
+  "@mo_err_approval_not_found": {
+    "x-untranslated": true
+  },
+  "mo_op_tab": "Outlet prices",
+  "@mo_op_tab": {
+    "x-untranslated": true
+  },
+  "mo_op_title": "Outlet prices",
+  "@mo_op_title": {
+    "x-untranslated": true
+  },
+  "mo_op_breadcrumb": "Menu",
+  "@mo_op_breadcrumb": {
+    "x-untranslated": true
+  },
+  "mo_op_adjust": "Adjust prices",
+  "@mo_op_adjust": {
+    "x-untranslated": true
+  },
+  "mo_op_search": "Search",
+  "@mo_op_search": {
+    "x-untranslated": true
+  },
+  "mo_op_search_hint": "Product name",
+  "@mo_op_search_hint": {
+    "x-untranslated": true
+  },
+  "mo_op_category": "Category",
+  "@mo_op_category": {
+    "x-untranslated": true
+  },
+  "mo_op_category_all": "All categories",
+  "@mo_op_category_all": {
+    "x-untranslated": true
+  },
+  "mo_op_col_product": "Product",
+  "@mo_op_col_product": {
+    "x-untranslated": true
+  },
+  "mo_op_combos": "Combos",
+  "@mo_op_combos": {
+    "x-untranslated": true
+  },
+  "mo_op_variants": "Show sizes",
+  "@mo_op_variants": {
+    "x-untranslated": true
+  },
+  "mo_op_base": "Base {price}",
+  "@mo_op_base": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_op_is86": "86'd at this outlet",
+  "@mo_op_is86": {
+    "x-untranslated": true
+  },
+  "mo_op_listed": "Listed. Tap to hide it at this outlet.",
+  "@mo_op_listed": {
+    "x-untranslated": true
+  },
+  "mo_op_not_listed": "Not listed. Tap to list it.",
+  "@mo_op_not_listed": {
+    "x-untranslated": true
+  },
+  "mo_op_apply_edit": "Apply",
+  "@mo_op_apply_edit": {
+    "x-untranslated": true
+  },
+  "mo_op_invalid_price": "Enter a price",
+  "@mo_op_invalid_price": {
+    "x-untranslated": true
+  },
+  "mo_op_pending": "{count, plural, =1{1 pending change} other{{count} pending changes}}",
+  "@mo_op_pending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_op_discard": "Discard",
+  "@mo_op_discard": {
+    "x-untranslated": true
+  },
+  "mo_op_saved": "{count, plural, =1{Saved 1 change} other{Saved {count} changes}}",
+  "@mo_op_saved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_op_adjusted": "{count, plural, =1{Adjusted 1 price} other{Adjusted {count} prices}}",
+  "@mo_op_adjusted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_op_empty_title": "Nothing to price yet",
+  "@mo_op_empty_title": {
+    "x-untranslated": true
+  },
+  "mo_op_empty_message": "Add products to the menu first.",
+  "@mo_op_empty_message": {
+    "x-untranslated": true
+  },
+  "mo_op_no_match": "No product matches",
+  "@mo_op_no_match": {
+    "x-untranslated": true
+  },
+  "mo_op_pick_outlet": "Outlet",
+  "@mo_op_pick_outlet": {
+    "x-untranslated": true
+  },
+  "mo_adj_title": "Adjust prices",
+  "@mo_adj_title": {
+    "x-untranslated": true
+  },
+  "mo_adj_subtitle": "Change prices for one outlet. Percent changes start from the base price.",
+  "@mo_adj_subtitle": {
+    "x-untranslated": true
+  },
+  "mo_adj_outlet": "Outlet",
+  "@mo_adj_outlet": {
+    "x-untranslated": true
+  },
+  "mo_adj_categories": "Categories",
+  "@mo_adj_categories": {
+    "x-untranslated": true
+  },
+  "mo_adj_mode_percent": "Change by percent",
+  "@mo_adj_mode_percent": {
+    "x-untranslated": true
+  },
+  "mo_adj_mode_clear": "Back to base prices",
+  "@mo_adj_mode_clear": {
+    "x-untranslated": true
+  },
+  "mo_adj_percent": "Percent",
+  "@mo_adj_percent": {
+    "x-untranslated": true
+  },
+  "mo_adj_percent_help": "For example 10 for +10%, or -5 to reduce",
+  "@mo_adj_percent_help": {
+    "x-untranslated": true
+  },
+  "mo_adj_rounding": "Round to",
+  "@mo_adj_rounding": {
+    "x-untranslated": true
+  },
+  "mo_adj_round_none": "No rounding",
+  "@mo_adj_round_none": {
+    "x-untranslated": true
+  },
+  "mo_adj_round_1": "Nearest ₹1",
+  "@mo_adj_round_1": {
+    "x-untranslated": true
+  },
+  "mo_adj_round_5": "Nearest ₹5",
+  "@mo_adj_round_5": {
+    "x-untranslated": true
+  },
+  "mo_adj_round_10": "Nearest ₹10",
+  "@mo_adj_round_10": {
+    "x-untranslated": true
+  },
+  "mo_adj_preview": "Preview",
+  "@mo_adj_preview": {
+    "x-untranslated": true
+  },
+  "mo_adj_preview_title": "{count, plural, =1{1 price will change} other{{count} prices will change}}",
+  "@mo_adj_preview_title": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_adj_preview_empty": "Nothing would change.",
+  "@mo_adj_preview_empty": {
+    "x-untranslated": true
+  },
+  "mo_adj_apply": "Apply",
+  "@mo_adj_apply": {
+    "x-untranslated": true
+  },
+  "mo_adj_to_base": "Base",
+  "@mo_adj_to_base": {
+    "x-untranslated": true
+  },
+  "mo_adj_err_percent": "Enter a percentage between -100 and 1000",
+  "@mo_adj_err_percent": {
+    "x-untranslated": true
+  },
+  "mo_adj_err_categories": "Pick at least one category",
+  "@mo_adj_err_categories": {
+    "x-untranslated": true
+  },
+  "mo_ho_title": "Head office",
+  "@mo_ho_title": {
+    "x-untranslated": true
+  },
+  "mo_ho_breadcrumb": "All outlets",
+  "@mo_ho_breadcrumb": {
+    "x-untranslated": true
+  },
+  "mo_ho_refresh": "Refresh",
+  "@mo_ho_refresh": {
+    "x-untranslated": true
+  },
+  "mo_ho_export": "Export to Excel",
+  "@mo_ho_export": {
+    "x-untranslated": true
+  },
+  "mo_ho_export_done": "Saved {filename}",
+  "@mo_ho_export_done": {
+    "placeholders": {
+      "filename": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_ho_no_access": "You don't have access to head office.",
+  "@mo_ho_no_access": {
+    "x-untranslated": true
+  },
+  "mo_ho_period_today": "Today",
+  "@mo_ho_period_today": {
+    "x-untranslated": true
+  },
+  "mo_ho_period_yesterday": "Yesterday",
+  "@mo_ho_period_yesterday": {
+    "x-untranslated": true
+  },
+  "mo_ho_period_week": "This week",
+  "@mo_ho_period_week": {
+    "x-untranslated": true
+  },
+  "mo_ho_period_month": "This month",
+  "@mo_ho_period_month": {
+    "x-untranslated": true
+  },
+  "mo_ho_period_custom": "Custom",
+  "@mo_ho_period_custom": {
+    "x-untranslated": true
+  },
+  "mo_ho_custom_from": "From",
+  "@mo_ho_custom_from": {
+    "x-untranslated": true
+  },
+  "mo_ho_custom_to": "To",
+  "@mo_ho_custom_to": {
+    "x-untranslated": true
+  },
+  "mo_ho_custom_apply": "Apply",
+  "@mo_ho_custom_apply": {
+    "x-untranslated": true
+  },
+  "mo_ho_custom_invalid": "Use the date format YYYY-MM-DD",
+  "@mo_ho_custom_invalid": {
+    "x-untranslated": true
+  },
+  "mo_ho_custom_order": "The start date is after the end date",
+  "@mo_ho_custom_order": {
+    "x-untranslated": true
+  },
+  "mo_ho_outlets_all": "All outlets",
+  "@mo_ho_outlets_all": {
+    "x-untranslated": true
+  },
+  "mo_ho_kpi_net": "Net sales",
+  "@mo_ho_kpi_net": {
+    "x-untranslated": true
+  },
+  "mo_ho_kpi_orders": "Orders",
+  "@mo_ho_kpi_orders": {
+    "x-untranslated": true
+  },
+  "mo_ho_kpi_covers": "Covers",
+  "@mo_ho_kpi_covers": {
+    "x-untranslated": true
+  },
+  "mo_ho_kpi_per_cover": "Per cover",
+  "@mo_ho_kpi_per_cover": {
+    "x-untranslated": true
+  },
+  "mo_ho_kpi_voids": "Voids",
+  "@mo_ho_kpi_voids": {
+    "x-untranslated": true
+  },
+  "mo_ho_kpi_labour": "Labour %",
+  "@mo_ho_kpi_labour": {
+    "x-untranslated": true
+  },
+  "mo_ho_kpi_vs_prev": "vs previous period",
+  "@mo_ho_kpi_vs_prev": {
+    "x-untranslated": true
+  },
+  "mo_ho_table_title": "Outlets compared",
+  "@mo_ho_table_title": {
+    "x-untranslated": true
+  },
+  "mo_ho_table_empty": "No sales in this period",
+  "@mo_ho_table_empty": {
+    "x-untranslated": true
+  },
+  "mo_ho_col_outlet": "Outlet",
+  "@mo_ho_col_outlet": {
+    "x-untranslated": true
+  },
+  "mo_ho_col_net": "Net sales",
+  "@mo_ho_col_net": {
+    "x-untranslated": true
+  },
+  "mo_ho_col_change": "Change",
+  "@mo_ho_col_change": {
+    "x-untranslated": true
+  },
+  "mo_ho_col_orders": "Orders",
+  "@mo_ho_col_orders": {
+    "x-untranslated": true
+  },
+  "mo_ho_col_covers": "Covers",
+  "@mo_ho_col_covers": {
+    "x-untranslated": true
+  },
+  "mo_ho_col_per_cover": "Per cover",
+  "@mo_ho_col_per_cover": {
+    "x-untranslated": true
+  },
+  "mo_ho_col_voids": "Voids",
+  "@mo_ho_col_voids": {
+    "x-untranslated": true
+  },
+  "mo_ho_col_split": "Food / liquor",
+  "@mo_ho_col_split": {
+    "x-untranslated": true
+  },
+  "mo_ho_col_labour": "Labour",
+  "@mo_ho_col_labour": {
+    "x-untranslated": true
+  },
+  "mo_ho_split_value": "{food}% food · {liquor}% liquor",
+  "@mo_ho_split_value": {
+    "placeholders": {
+      "food": {
+        "type": "int"
+      },
+      "liquor": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_ho_hours_title": "Sales by hour",
+  "@mo_ho_hours_title": {
+    "x-untranslated": true
+  },
+  "mo_ho_hours_empty": "No sales by hour yet",
+  "@mo_ho_hours_empty": {
+    "x-untranslated": true
+  },
+  "mo_ho_top_title": "Top products",
+  "@mo_ho_top_title": {
+    "x-untranslated": true
+  },
+  "mo_ho_top_empty": "No sales in this period",
+  "@mo_ho_top_empty": {
+    "x-untranslated": true
+  },
+  "mo_ho_top_qty_revenue": "{qty} sold · {revenue}",
+  "@mo_ho_top_qty_revenue": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "revenue": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_ho_dayclose_title": "Day close",
+  "@mo_ho_dayclose_title": {
+    "x-untranslated": true
+  },
+  "mo_ho_dayclose_empty": "No outlets",
+  "@mo_ho_dayclose_empty": {
+    "x-untranslated": true
+  },
+  "mo_ho_dayclose_variance": "Cash variance {amount}",
+  "@mo_ho_dayclose_variance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_ho_day_locked": "Day closed",
+  "@mo_ho_day_locked": {
+    "x-untranslated": true
+  },
+  "mo_ho_day_open": "Open",
+  "@mo_ho_day_open": {
+    "x-untranslated": true
+  },
+  "mo_ho_day_not_started": "Not started",
+  "@mo_ho_day_not_started": {
+    "x-untranslated": true
+  },
+  "mo_ho_alerts_title": "Alerts",
+  "@mo_ho_alerts_title": {
+    "x-untranslated": true
+  },
+  "mo_ho_alerts_empty": "No alerts",
+  "@mo_ho_alerts_empty": {
+    "x-untranslated": true
+  },
+  "mo_ho_appr_title": "Approvals from every outlet",
+  "@mo_ho_appr_title": {
+    "x-untranslated": true
+  },
+  "mo_ho_appr_empty": "Nothing is waiting for approval",
+  "@mo_ho_appr_empty": {
+    "x-untranslated": true
+  },
+  "mo_ho_appr_approve": "Approve",
+  "@mo_ho_appr_approve": {
+    "x-untranslated": true
+  },
+  "mo_ho_appr_decline": "Decline",
+  "@mo_ho_appr_decline": {
+    "x-untranslated": true
+  },
+  "mo_ho_appr_approved": "Approved at {outlet}",
+  "@mo_ho_appr_approved": {
+    "placeholders": {
+      "outlet": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_ho_appr_declined": "Declined at {outlet}",
+  "@mo_ho_appr_declined": {
+    "placeholders": {
+      "outlet": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_ho_appr_requested_by": "Requested by {name}",
+  "@mo_ho_appr_requested_by": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_ho_appr_view_only": "You can see this request but not decide it.",
+  "@mo_ho_appr_view_only": {
+    "x-untranslated": true
+  },
+  "mo_ho_appr_type_void": "Void",
+  "@mo_ho_appr_type_void": {
+    "x-untranslated": true
+  },
+  "mo_ho_appr_type_discount": "Discount",
+  "@mo_ho_appr_type_discount": {
+    "x-untranslated": true
+  },
+  "mo_ho_appr_type_refund": "Refund",
+  "@mo_ho_appr_type_refund": {
+    "x-untranslated": true
+  },
+  "mo_ho_appr_type_no_sale": "No sale",
+  "@mo_ho_appr_type_no_sale": {
+    "x-untranslated": true
+  },
+  "mo_picker_ho_title": "All outlets (head office)",
+  "@mo_picker_ho_title": {
+    "x-untranslated": true
+  },
+  "mo_picker_ho_subtitle": "Consolidated sales, approvals and alerts for every outlet you manage",
+  "@mo_picker_ho_subtitle": {
+    "x-untranslated": true
+  },
+  "mo_live_open": "Open · {tables} tables occupied",
+  "@mo_live_open": {
+    "placeholders": {
+      "tables": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_live_closed": "Day closed",
+  "@mo_live_closed": {
+    "x-untranslated": true
+  },
+  "mo_live_not_started": "Day not started",
+  "@mo_live_not_started": {
+    "x-untranslated": true
+  },
+  "mo_switch_tooltip": "Switch outlet",
+  "@mo_switch_tooltip": {
+    "x-untranslated": true
+  },
+  "mo_switch_all_outlets": "All outlets",
+  "@mo_switch_all_outlets": {
+    "x-untranslated": true
+  },
+  "mo_switch_outlet": "Outlet",
+  "@mo_switch_outlet": {
+    "x-untranslated": true
+  },
+  "mo_switch_done": "Switched outlet",
+  "@mo_switch_done": {
+    "x-untranslated": true
+  },
+  "mo_switch_failed": "Couldn't switch outlet.",
+  "@mo_switch_failed": {
+    "x-untranslated": true
+  },
+  "mo_dash_all": "All",
+  "@mo_dash_all": {
+    "x-untranslated": true
+  },
+  "mo_dash_all_today": "Today, all outlets",
+  "@mo_dash_all_today": {
+    "x-untranslated": true
+  },
+  "mo_dash_all_line": "{orders} orders · {covers} covers · {change} vs yesterday",
+  "@mo_dash_all_line": {
+    "placeholders": {
+      "orders": {
+        "type": "int"
+      },
+      "covers": {
+        "type": "int"
+      },
+      "change": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_dash_all_approvals": "{count, plural, =1{1 approval is waiting} other{{count} approvals are waiting}}",
+  "@mo_dash_all_approvals": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "mo_dash_open_ho": "Open head office",
+  "@mo_dash_open_ho": {
+    "x-untranslated": true
   }
 }
