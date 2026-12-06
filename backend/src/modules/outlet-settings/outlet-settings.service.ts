@@ -28,6 +28,16 @@ export class OutletSettingsService {
     if (dto.countryCode !== undefined && !/^[A-Z]{2}$/.test(dto.countryCode)) {
       throw apiError(400, 'COUNTRY_CODE_INVALID', 'countryCode must be two upper case letters');
     }
+    // Invoice prefixes are unique per tenant (each prefix is one gap-free series). Keeping the current prefix is always
+    // fine, so tenants whose outlets still share one (older data) can save other settings.
+    const current = await this.repo.find(auth.outletId);
+    if (dto.invoicePrefix !== (current?.invoicePrefix ?? 'INV')) {
+      if (await this.repo.prefixTaken(auth.tenantId, dto.invoicePrefix, auth.outletId)) {
+        throw apiError(409, 'INVOICE_PREFIX_TAKEN', 'Another outlet already uses this invoice prefix', {
+          invoicePrefix: dto.invoicePrefix,
+        });
+      }
+    }
     const types = [...new Set(dto.serviceChargeTypes)];
     await this.repo.upsert(auth.outletId, {
       serviceChargePercent: new Prisma.Decimal(dto.serviceChargePercent),
