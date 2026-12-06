@@ -34,8 +34,9 @@ export interface PostJournalInput {
 /**
  * Sources that may post (and be reversed) on a locked day: the day close itself, the stock journals it triggers,
  * and bank-settlement matches (statement lines mostly fall on locked days; a settlement is not a sale).
+ * Phase 8 H-C: TIP_PAYOUT (the weekly tips lock is dated the week's last day, which is usually already day-closed).
  */
-export const LOCK_EXEMPT_SOURCES: readonly JournalSource[] = ['DAY_CLOSE', 'COGS', 'WASTAGE', 'BANK_MATCH'];
+export const LOCK_EXEMPT_SOURCES: readonly JournalSource[] = ['DAY_CLOSE', 'COGS', 'WASTAGE', 'BANK_MATCH', 'TIP_PAYOUT'];
 
 const KEY_CACHE_MS = 60_000;
 
@@ -78,7 +79,7 @@ export class LedgerService {
    * - `accountKey` is resolved through the system key (cached per tenant); group and inactive accounts are refused
    *   (`ACCOUNT_IS_GROUP`, `ACCOUNT_INACTIVE`, unknown: `ACCOUNT_NOT_FOUND`, all 400).
    * - `assertBalanced` (`JOURNAL_UNBALANCED` 400).
-   * - Every source except DAY_CLOSE / COGS / WASTAGE / BANK_MATCH refuses a locked day (`DAY_LOCKED` 409). A journal without an
+   * - Every source except DAY_CLOSE / COGS / WASTAGE / BANK_MATCH / TIP_PAYOUT refuses a locked day (`DAY_LOCKED` 409). A journal without an
    *   outletId is refused when any outlet of the tenant has the date locked.
    * - Numbered JV-000001 per tenant. The numbering lock is an advisory transaction lock, so concurrent posts queue
    *   instead of clashing; the unique index (tenantId, number) remains the safety net.
@@ -134,7 +135,7 @@ export class LedgerService {
    * given, and links it with `reversalOfId`. Journals are immutable, so this is the only way to undo one.
    * - 404 `JOURNAL_NOT_FOUND`; 409 `ALREADY_REVERSED`; 409 `JOURNAL_IS_REVERSAL` (a reversal cannot be
    *   reversed); 409 `JOURNAL_RECONCILED` when a line is matched to a bank line.
-   * - A locked day refuses the reversal (`DAY_LOCKED`) except for DAY_CLOSE / COGS / WASTAGE / BANK_MATCH entries.
+   * - A locked day refuses the reversal (`DAY_LOCKED`) except for DAY_CLOSE / COGS / WASTAGE / BANK_MATCH / TIP_PAYOUT entries.
    * - The reversal keeps the original's source; its sourceId is `${original.sourceId ?? original.id}#rev-${number}`.
    * - The original's (source, sourceId) is retagged `<sourceId>~reversed~<number>`: the schema's unique index on
    *   (tenantId, source, sourceId) allows one row per pair, so this is what lets a fresh `post()` with the original

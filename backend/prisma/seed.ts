@@ -28,6 +28,8 @@ import { DEFAULT_RESERVATION_CONFIG } from '../src/modules/reservation-config/re
 import { zonedInstant } from '../src/modules/reservations/reservation-math';
 import { AccountingConfigRepository } from '../src/modules/accounting-config/accounting-config.repository';
 import { AccountingSetupService } from '../src/modules/accounting-config/accounting-setup.service';
+import { DEFAULT_HR_CONFIG } from '../src/modules/hr-config/hr-config.types';
+import { leaveYearOf, mondayOf, shiftInstants, weekDates } from '../src/modules/hr/hr-math';
 import { DEFAULT_GUEST_CONFIG, DEFAULT_STATIC_OTP } from '../src/modules/guest-config/guest-config.types';
 
 // Plain client, no tenant extension: every write below passes tenantId explicitly.
@@ -948,6 +950,182 @@ async function seedAccountingDemo(tenantId: string, outletId: string, adminId: s
   }
 }
 
+/**
+ * Staff & HR demo (docs/phase-8/PLAN.md 3, H-A), idempotent: every row is looked up (or upserted on its unique key)
+ * first and existing rows are left alone, so admin edits survive a re-seed. The users (Meera, Arun, Priya, Daniel,
+ * Ravi and the HR user Lena) come from DEMO_USERS in main().
+ *
+ * - HrConfig with the defaults (created once), four stations, the Evening and Late templates.
+ * - A StaffProfile per user (Lena is a cashier so she is the cover for Ravi); hourly cost for the five board staff.
+ * - A PUBLISHED roster for the current outlet-local week (Monday to Sunday) with the grid of Staff.dc.html.
+ * - Leave balances for the leave year, two earlier approved days (Meera casual 2, Ravi sick 1: balances 6 and 5)
+ *   and the board's three PENDING requests at the same offsets from the roster week: Ravi sick on the Friday,
+ *   Meera casual on the Sunday of the next week (13 days on), Daniel earned Monday to Friday two weeks on.
+ */
+async function seedHrDemo(tenantId: string, outletId: string): Promise<void> {
+  const outlet = await prisma.outlet.findUniqueOrThrow({ where: { id: outletId }, select: { timezone: true } });
+  const tz = outlet.timezone;
+  const today = businessDateFor(new Date(), tz, '00:00');
+  const week = weekDates(mondayOf(today));
+  const year = leaveYearOf(today, DEFAULT_HR_CONFIG.leaveYearStartMonth);
+
+  await prisma.hrConfig.upsert({
+    where: { outletId },
+    update: {},
+    create: { outletId, tenantId, config: DEFAULT_HR_CONFIG as unknown as Prisma.InputJsonValue },
+  });
+
+  const stationIds = new Map<string, string>();
+  for (const name of ['Main bar', 'Rooftop bar', 'Kitchen', 'Floor']) {
+    const st = await prisma.station.upsert({
+      where: { outletId_name: { outletId, name } },
+      update: {},
+      create: { tenantId, outletId, name },
+    });
+    stationIds.set(name, st.id);
+  }
+
+  const templateIds = new Map<string, string>();
+  const templates = [
+    { name: 'Evening', startTime: '16:00', endTime: '00:00', breakMinutes: 30, color: 'accent' },
+    { name: 'Late', startTime: '19:00', endTime: '02:00', breakMinutes: 30, color: 'info' },
+  ];
+  for (const t of templates) {
+    const row = await prisma.shiftTemplate.upsert({
+      where: { outletId_name: { outletId, name: t.name } },
+      update: {},
+      create: { tenantId, outletId, ...t },
+    });
+    templateIds.set(t.name, row.id);
+  }
+
+  // Board staff. `grid` is Monday to Sunday: E = Evening, L = Late, - = off.
+  const staffDefs: {
+    username: string;
+    roleKey: string;
+    designation: string;
+    station: string;
+    hourlyCost: string | null;
+    consent: boolean;
+    phone: string;
+    joinedOn: string;
+    grid: string;
+  }[] = [
+    { username: 'meera', roleKey: 'bartender', designation: 'Bartender', station: 'Main bar', hourlyCost: '220.00', consent: true, phone: '+919876500201', joinedOn: '2024-02-01', grid: '-EELLLE' },
+    { username: 'arun', roleKey: 'captain', designation: 'Captain', station: 'Floor', hourlyCost: '260.00', consent: true, phone: '+919876500202', joinedOn: '2023-06-15', grid: 'EE-ELLE' },
+    { username: 'priya', roleKey: 'manager', designation: 'Manager', station: 'Floor', hourlyCost: '300.00', consent: true, phone: '+919876500203', joinedOn: '2022-09-01', grid: 'E-EELL-' },
+    { username: 'daniel', roleKey: 'chef', designation: 'Chef', station: 'Kitchen', hourlyCost: '250.00', consent: false, phone: '+919876500204', joinedOn: '2023-01-10', grid: 'EEE-EEE' },
+    { username: 'ravi', roleKey: 'cashier', designation: 'Cashier', station: 'Floor', hourlyCost: '180.00', consent: true, phone: '+919876500205', joinedOn: '2024-08-05', grid: '-EEEEL-' },
+    // Lena (HR): a cashier, not rostered, no hourly cost yet: the cover candidate for Ravi.
+    { username: 'lena', roleKey: 'cashier', designation: 'HR & cashier', station: 'Floor', hourlyCost: null, consent: true, phone: '+919876500206', joinedOn: '2025-01-06', grid: '-------' },
+  ];
+
+  const staffIds = new Map<string, string>();
+  for (const def of staffDefs) {
+    const user = await prisma.user.findUnique({ where: { username: def.username }, select: { id: true, phone: true } });
+    if (!user) throw new Error(`Demo user "${def.username}" was not seeded`);
+    if (!user.phone) await prisma.user.update({ where: { id: user.id }, data: { phone: def.phone } });
+    const profile = await prisma.staffProfile.upsert({
+      where: { outletId_userId: { outletId, userId: user.id } },
+      update: {},
+      create: {
+        tenantId,
+        outletId,
+        userId: user.id,
+        roleKey: def.roleKey,
+        designation: def.designation,
+        defaultStationId: stationIds.get(def.station)!,
+        hourlyCost: def.hourlyCost ? new Prisma.Decimal(def.hourlyCost) : null,
+        maxWeeklyHours: 48,
+        joinedOn: toDateOnly(def.joinedOn),
+        whatsappConsent: def.consent,
+      },
+    });
+    staffIds.set(def.username, profile.id);
+  }
+
+  // The published roster of the current week.
+  const now = new Date();
+  for (const def of staffDefs) {
+    const staffId = staffIds.get(def.username)!;
+    for (let i = 0; i < 7; i++) {
+      const code = def.grid[i];
+      if (code !== 'E' && code !== 'L') continue;
+      const date = toDateOnly(week[i]);
+      const exists = await prisma.shift.findFirst({
+        where: { tenantId, outletId, staffId, date, status: { not: 'CANCELLED' } },
+        select: { id: true },
+      });
+      if (exists) continue;
+      const tpl = templates.find((t) => t.name === (code === 'E' ? 'Evening' : 'Late'))!;
+      const { startAt, endAt } = shiftInstants(week[i], tpl.startTime, tpl.endTime, tz);
+      const rooftop = def.username === 'meera' && i === 5; // Saturday on the rooftop bar
+      await prisma.shift.create({
+        data: {
+          tenantId,
+          outletId,
+          staffId,
+          date,
+          startAt,
+          endAt,
+          templateId: templateIds.get(tpl.name)!,
+          stationId: stationIds.get(rooftop ? 'Rooftop bar' : def.station)!,
+          breakMinutes: tpl.breakMinutes,
+          status: 'PUBLISHED',
+          publishedAt: now,
+        },
+      });
+    }
+  }
+
+  // Leave balances for the leave year, from the config entitlements.
+  for (const def of staffDefs) {
+    const staffId = staffIds.get(def.username)!;
+    for (const lt of DEFAULT_HR_CONFIG.leaveTypes) {
+      await prisma.leaveBalance.upsert({
+        where: { staffId_typeKey_year: { staffId, typeKey: lt.key, year } },
+        update: {},
+        create: { tenantId, staffId, typeKey: lt.key, year, entitled: new Prisma.Decimal(lt.perYear) },
+      });
+    }
+  }
+
+  // Leave requests, created only when no request of that person, type and start date exists.
+  const addDaysTo = (iso: string, n: number) => new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10) + n)).toISOString().slice(0, 10);
+  const leaves: { username: string; typeKey: string; from: string; to: string; days: string; status: 'APPROVED' | 'PENDING'; reason: string | null }[] = [
+    // Earlier this leave year, so the balances read Meera casual 6 and Ravi sick 5.
+    { username: 'meera', typeKey: 'casual', from: `${year}-03-09`, to: `${year}-03-10`, days: '2.0', status: 'APPROVED', reason: 'Family event' },
+    { username: 'ravi', typeKey: 'sick', from: `${year}-08-14`, to: `${year}-08-14`, days: '1.0', status: 'APPROVED', reason: 'Fever' },
+    // The board's three waiting requests.
+    { username: 'ravi', typeKey: 'sick', from: week[4], to: week[4], days: '1.0', status: 'PENDING', reason: 'Not well' },
+    { username: 'meera', typeKey: 'casual', from: addDaysTo(week[0], 13), to: addDaysTo(week[0], 13), days: '1.0', status: 'PENDING', reason: null },
+    { username: 'daniel', typeKey: 'earned', from: addDaysTo(week[0], 21), to: addDaysTo(week[0], 25), days: '5.0', status: 'PENDING', reason: 'Family trip' },
+  ];
+  for (const l of leaves) {
+    const staffId = staffIds.get(l.username)!;
+    const fromDate = toDateOnly(l.from);
+    const exists = await prisma.leaveRequest.findFirst({
+      where: { tenantId, outletId, staffId, typeKey: l.typeKey, fromDate },
+      select: { id: true },
+    });
+    if (exists) continue;
+    await prisma.leaveRequest.create({
+      data: {
+        tenantId,
+        outletId,
+        staffId,
+        typeKey: l.typeKey,
+        fromDate,
+        toDate: toDateOnly(l.to),
+        days: new Prisma.Decimal(l.days),
+        reason: l.reason,
+        status: l.status,
+        ...(l.status === 'APPROVED' ? { decidedAt: now } : {}),
+      },
+    });
+  }
+}
+
 async function main() {
   // Roles (legacy, kept until Phase 2)
   const adminRole = await prisma.role.upsert({
@@ -1093,6 +1271,13 @@ async function main() {
     { username: 'storekeeper1', displayName: 'Storekeeper 1', persona: 'storekeeper', password: 'Storekeeper@123', pin: '8462' },
     // Phase 7: the accountant of the exit test (password login; the PIN is for approvals / quick unlock).
     { username: 'riya', displayName: 'Riya', persona: 'accountant', password: 'Accountant@123', pin: '9051' },
+    // Phase 8: the staff of the Staff.dc.html board and the HR user Lena (password login; PINs clock in on the POS).
+    { username: 'lena', displayName: 'Lena', persona: 'hr', password: 'Hr@12345', pin: '6802' },
+    { username: 'meera', displayName: 'Meera', persona: 'bartender', password: 'Bartender@123', pin: '1357' },
+    { username: 'arun', displayName: 'Arun', persona: 'captain', password: 'Captain@123', pin: '2468' },
+    { username: 'priya', displayName: 'Priya', persona: 'manager', password: 'Manager@123', pin: '3579' },
+    { username: 'daniel', displayName: 'Daniel', persona: 'chef', password: 'Chef@123', pin: '4680' },
+    { username: 'ravi', displayName: 'Ravi', persona: 'cashier', password: 'Cashier@123', pin: '5791' },
     { username: 'kiosk1', displayName: 'Kiosk display', persona: 'kiosk', password: 'Kiosk@123', pin: null },
   ];
   for (const d of DEMO_USERS) {
@@ -1137,6 +1322,9 @@ async function main() {
 
   // Phase 7 accounting demo (docs/phase-7/PLAN.md 3, A-A)
   await seedAccountingDemo(tenantId, outlet.id, admin.id);
+
+  // Phase 8 staff & HR demo (docs/phase-8/PLAN.md 3, H-A): needs the DEMO_USERS above
+  await seedHrDemo(tenantId, outlet.id);
 
   // Global tax
   const taxPct = new Prisma.Decimal(process.env.SEED_GLOBAL_TAX || '18');

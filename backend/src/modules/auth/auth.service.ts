@@ -277,6 +277,48 @@ export class AuthService {
     throw apiError(401, 'PIN_INVALID', 'Incorrect PIN', { attemptsLeft: MAX_PIN_ATTEMPTS - failed });
   }
 
+  // Phase 8 H-C: PIN owner lookup for the clock-in/out kiosk flow (same lockout as pinLogin).
+  /**
+   * Finds which of `candidateIds` owns `pin`. Wrong PINs count against `actorId`'s own PIN record (the signed-in
+   * POS user): 3 wrong tries lock it for 5 minutes (`PIN_LOCKED` 423); `PIN_INVALID` 401 otherwise. Returns the
+   * matching user id. A candidate whose own PIN is locked is skipped.
+   */
+  async verifyPinAmong(actorId: string, pin: string, candidateIds: string[]): Promise<string> {
+    const now = new Date();
+    const own = await this.repo.findStaffPin(actorId);
+    if (own?.lockedUntil && own.lockedUntil > now) throw this.lockedError(own.lockedUntil);
+
+    // PINs are hashed and not unique, so check every candidate: two matches means we can't tell who it is.
+    const matches: { userId: string; failedAttempts: number; lockedUntil: Date | null }[] = [];
+    for (const userId of candidateIds) {
+      const row = userId === actorId ? own : await this.repo.findStaffPin(userId);
+      if (!row) continue;
+      if (row.lockedUntil && row.lockedUntil > now) continue;
+      if (await bcrypt.compare(pin, row.pinHash)) matches.push({ userId, failedAttempts: row.failedAttempts, lockedUntil: row.lockedUntil });
+    }
+    if (matches.length > 1) {
+      // The caller asks the person to pick their name, then retries with that one candidate.
+      throw apiError(409, 'PIN_AMBIGUOUS', 'This PIN belongs to more than one person. Pick your name.', {
+        candidateUserIds: matches.map((m) => m.userId),
+      });
+    }
+    if (matches.length === 1) {
+      const m = matches[0];
+      if (m.failedAttempts > 0 || m.lockedUntil) await this.repo.updateStaffPin(m.userId, { failedAttempts: 0, lockedUntil: null });
+      return m.userId;
+    }
+
+    if (!own) throw apiError(401, 'PIN_INVALID', 'Incorrect PIN');
+    const failed = (own.lockedUntil ? 0 : own.failedAttempts) + 1;
+    if (failed >= MAX_PIN_ATTEMPTS) {
+      const lockedUntil = new Date(now.getTime() + PIN_LOCK_MS);
+      await this.repo.updateStaffPin(actorId, { failedAttempts: failed, lockedUntil });
+      throw this.lockedError(lockedUntil);
+    }
+    await this.repo.updateStaffPin(actorId, { failedAttempts: failed, lockedUntil: null });
+    throw apiError(401, 'PIN_INVALID', 'Incorrect PIN', { attemptsLeft: MAX_PIN_ATTEMPTS - failed });
+  }
+
   // ---------------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------------

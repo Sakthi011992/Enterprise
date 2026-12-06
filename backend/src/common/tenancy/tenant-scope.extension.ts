@@ -70,6 +70,18 @@ export const TENANT_MODELS = [
   'HouseAccountEntry',
   'BankStatementLine',
   'AccountingConfig',
+  // Phase 8 (staff & HR). All carry a tenantId except TipPoolLine (poolId only), which is deliberately NOT listed:
+  // it is only reached through TipPool (same rule as ReservationTable and VendorPaymentAllocation).
+  'StaffProfile',
+  'Station',
+  'ShiftTemplate',
+  'Shift',
+  'AttendanceEvent',
+  'LeaveRequest',
+  'LeaveBalance',
+  'ShiftSwap',
+  'TipPool',
+  'HrConfig',
 ] as const;
 
 export type TenantModel = (typeof TENANT_MODELS)[number];

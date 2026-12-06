@@ -84,6 +84,17 @@ Map<String, PermissionGrant> accountantMatrix() => {
       Perm.crmCustomers: g(AccessLevel.view),
     };
 
+/// HR column (Phase 8): the five hr keys EDIT, users and accounting VIEW. No sales, reports or stock keys.
+Map<String, PermissionGrant> hrMatrix() => {
+      Perm.hrRoster: g(AccessLevel.edit),
+      Perm.hrAttendance: g(AccessLevel.edit),
+      Perm.hrLeave: g(AccessLevel.edit),
+      Perm.hrTips: g(AccessLevel.edit),
+      Perm.hrPayroll: g(AccessLevel.edit),
+      Perm.adminUsers: g(AccessLevel.view),
+      Perm.accountingView: g(AccessLevel.view),
+    };
+
 /// Waiter column: orders, menu view, kitchen display view.
 Map<String, PermissionGrant> waiterMatrix() => {
       Perm.salesOrdersTake: g(AccessLevel.edit),
@@ -125,6 +136,12 @@ Map<String, PermissionGrant> adminMatrix() => {
         Perm.kdsBump,
         // Phase 7 (A-F): Accounting settings.
         Perm.accountingLedger,
+        // Phase 8 (H-D): Staff & shifts and HR settings.
+        Perm.hrRoster,
+        Perm.hrAttendance,
+        Perm.hrLeave,
+        Perm.hrTips,
+        Perm.hrPayroll,
       ])
         key: g(AccessLevel.edit),
     };
@@ -271,6 +288,54 @@ void main() {
     expect(tabs, ['accounting', 'procurement', 'customers', 'accounting-settings']);
   });
 
+  test('the hr persona footer bar opens Staff & shifts first, then the pages it can open', () {
+    final session = Session(
+      user: const SessionUser(id: 'u', username: 'lena', displayName: 'Lena'),
+      tenant: const NamedRef(id: 't', name: 'Default venue'),
+      outlet: const OutletRef(id: 'o', name: 'Main outlet', code: 'MAIN'),
+      persona: const PersonaRef(id: 'p', key: 'hr', name: 'HR', homeRoute: '/staff'),
+      permissions: hrMatrix(),
+      outlets: const [],
+      role: 'USER',
+    );
+    final tabs = mobileTabs(session, visibleNavItems(session)).map((i) => i.id).toList();
+    expect(tabs, ['staff', 'accounting', 'users', 'personas']);
+    expect(tabs, isNot(contains('dashboard')));
+    expect(tabs, isNot(contains('pos')));
+  });
+
+  test('Staff & shifts shows for any hr.* key at VIEW, under People & money', () {
+    final item = navItems.firstWhere((i) => i.id == 'staff');
+    expect(item.route, '/staff');
+    expect(item.group, 'People & money');
+    expect(item.placeholder, isFalse);
+    expect(item.min, AccessLevel.view);
+    for (final key in [Perm.hrRoster, Perm.hrAttendance, Perm.hrLeave, Perm.hrTips, Perm.hrPayroll]) {
+      expect(visibleIds({key: g(AccessLevel.view)}), contains('staff'), reason: key);
+      expect(visibleIds({key: g(AccessLevel.none)}), isNot(contains('staff')), reason: key);
+    }
+    expect(visibleIds(hrMatrix()), contains('staff'));
+    // The accountant's catalog grants: hr.tips VIEW and hr.payroll EDIT.
+    expect(visibleIds({Perm.hrTips: g(AccessLevel.view), Perm.hrPayroll: g(AccessLevel.edit)}), contains('staff'));
+    expect(visibleIds(adminMatrix(), role: 'ADMIN'), contains('staff'));
+    for (final none in [bartenderMatrix(), chefMatrix(), waiterMatrix(), storekeeperMatrix()]) {
+      expect(visibleIds(none), isNot(contains('staff')));
+    }
+    expect(navItemForPath('/staff')?.id, 'staff');
+  });
+
+  test('HR settings needs hr.roster and has its own route', () {
+    final item = navItems.firstWhere((i) => i.id == 'hr-settings');
+    expect(item.route, '/settings/hr');
+    expect(item.group, 'Settings');
+    expect(item.permission, Perm.hrRoster);
+    expect(visibleIds({Perm.hrRoster: g(AccessLevel.view)}), contains('hr-settings'));
+    expect(visibleIds({Perm.hrTips: g(AccessLevel.edit)}), isNot(contains('hr-settings')));
+    expect(visibleIds(hrMatrix()), contains('hr-settings'));
+    expect(visibleIds(waiterMatrix()), isNot(contains('hr-settings')));
+    expect(navItemForPath('/settings/hr')?.id, 'hr-settings');
+  });
+
   test('Accounting settings needs accounting.ledger and has its own route', () {
     final item = navItems.firstWhere((i) => i.id == 'accounting-settings');
     expect(item.route, '/settings/accounting');
@@ -279,6 +344,20 @@ void main() {
     expect(visibleIds({Perm.accountingView: g(AccessLevel.edit)}), isNot(contains('accounting-settings')));
     expect(visibleIds(waiterMatrix()), isNot(contains('accounting-settings')));
     expect(navItemForPath('/settings/accounting')?.id, 'accounting-settings');
+  });
+
+  // Phase 8 (H-E): My shifts is the staff app, no longer a placeholder.
+  test('My shifts is a real page for anyone who can take orders', () {
+    final item = navItems.firstWhere((i) => i.id == 'my-shifts');
+    expect(item.route, '/my-shifts');
+    expect(item.group, 'People & money');
+    expect(item.placeholder, isFalse);
+    // The nav model can't say "has a staff profile", so it follows sales.orders.take.
+    expect(item.permission, Perm.salesOrdersTake);
+    expect(visibleIds(waiterMatrix()), contains('my-shifts'));
+    expect(visibleIds(bartenderMatrix()), contains('my-shifts'));
+    expect(visibleIds(chefMatrix()), isNot(contains('my-shifts')));
+    expect(navItemForPath('/my-shifts')?.id, 'my-shifts');
   });
 
   test('stock count is a real page now, not a placeholder', () {

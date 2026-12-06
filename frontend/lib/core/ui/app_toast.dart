@@ -15,6 +15,9 @@ void showAppToast(
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
   final t = context.tokens;
+  // A new message replaces the one on screen instead of queueing behind it (up to 4 s each), so quick actions
+  // in a row each show their own result right away.
+  messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
       behavior: SnackBarBehavior.floating,

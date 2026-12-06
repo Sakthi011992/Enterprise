@@ -193,8 +193,10 @@ const navItems = <NavItem>[
     icon: Icons.schedule_outlined,
     route: '/my-shifts',
     group: 'People & money',
+    // Phase 8 (H-E): the staff app is real now. The nav model can't say "has a
+    // staff profile", so it stays on sales.orders.take; a user without a profile
+    // sees an explanation on the page itself.
     permission: Perm.salesOrdersTake,
-    placeholder: true,
   ),
   NavItem(
     id: 'users',
@@ -222,6 +224,16 @@ const navItems = <NavItem>[
     group: 'People & money',
     permission: Perm.accountingView,
     alsoPermissions: [Perm.reportsView],
+  ),
+  // Phase 8 (H-D): Staff & shifts. Opens with any hr.* key at VIEW.
+  NavItem(
+    id: 'staff',
+    label: 'Staff & shifts',
+    icon: Icons.groups_outlined,
+    route: '/staff',
+    group: 'People & money',
+    permission: Perm.hrRoster,
+    alsoPermissions: [Perm.hrAttendance, Perm.hrLeave, Perm.hrTips, Perm.hrPayroll],
   ),
   NavItem(
     id: 'outlets',
@@ -328,6 +340,15 @@ const navItems = <NavItem>[
     route: '/settings/accounting',
     group: 'Settings',
     permission: Perm.accountingLedger,
+  ),
+  // Phase 8 (H-D): roles, leave types, attendance rules, tips split.
+  NavItem(
+    id: 'hr-settings',
+    label: 'HR settings',
+    icon: Icons.badge_outlined,
+    route: '/settings/hr',
+    group: 'Settings',
+    permission: Perm.hrRoster,
   ),
 ];
 
