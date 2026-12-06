@@ -6,6 +6,7 @@ import '../../../core/files/pick_file.dart';
 import '../../../core/providers.dart';
 import '../../pos/data/pos_models.dart';
 import '../../reports/data/day_close_repository.dart';
+import 'accounting_book.dart';
 import 'accounting_models.dart';
 import 'mock_accounting_repository.dart';
 
@@ -79,14 +80,18 @@ abstract interface class AccountingRepository {
 
 final accountingRepositoryProvider = Provider<AccountingRepository>((ref) {
   if (accountingMockEnabled) return MockAccountingRepository();
-  return HttpAccountingRepository(ref.watch(dioProvider));
+  // Phase 9 (M-F): the Book selector's choice rides on the payables and receivables calls.
+  return HttpAccountingRepository(ref.watch(dioProvider), book: ref.watch(accountingBookProvider));
 });
 
 /// Real implementation against the staff API.
 class HttpAccountingRepository implements AccountingRepository {
-  HttpAccountingRepository(this._dio);
+  HttpAccountingRepository(this._dio, {this.book = companyBook});
 
   final Dio _dio;
+
+  /// `company` or `outlet:<id>` (PLAN 2.6), sent as `book` on list calls.
+  final String book;
 
   Future<T> _guard<T>(Future<T> Function() call) async {
     try {
@@ -163,7 +168,7 @@ class HttpAccountingRepository implements AccountingRepository {
   Future<BillList> bills({String? status}) => _guard(() async {
         final r = await _dio.get<dynamic>(
           '/accounting/bills',
-          queryParameters: {if (status != null && status.isNotEmpty) 'status': status},
+          queryParameters: {if (status != null && status.isNotEmpty) 'status': status, ...bookQuery(book)},
         );
         return BillList.fromJson(asMap(r.data));
       });
@@ -188,7 +193,7 @@ class HttpAccountingRepository implements AccountingRepository {
 
   @override
   Future<List<HouseAccount>> houseAccounts() => _guard(() async {
-        final r = await _dio.get<dynamic>('/accounting/house-accounts');
+        final r = await _dio.get<dynamic>('/accounting/house-accounts', queryParameters: bookQuery(book));
         final body = r.data;
         return [for (final j in asMaps(body is Map ? body['data'] : body)) HouseAccount.fromJson(j)];
       });

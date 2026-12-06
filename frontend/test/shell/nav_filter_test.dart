@@ -136,6 +136,11 @@ Map<String, PermissionGrant> adminMatrix() => {
         Perm.kdsBump,
         // Phase 7 (A-F): Accounting settings.
         Perm.accountingLedger,
+        // phase 9 M-F: Supply and Franchise.
+        Perm.supplyIndent,
+        Perm.supplyDispatch,
+        Perm.supplyProduction,
+        Perm.franchiseManage,
         // Phase 8 (H-D): Staff & shifts and HR settings.
         Perm.hrRoster,
         Perm.hrAttendance,
