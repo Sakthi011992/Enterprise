@@ -61,6 +61,24 @@ String? supCodeMessage(AppLocalizations l, ApiError e) {
       return l.sup_err_statement_exists;
     case 'AMOUNT_OVER_DUE':
       return l.sup_err_amount_over_due;
+    case 'INDENT_FORBIDDEN':
+      return l.sup_err_indent_forbidden;
+    case 'NOTHING_TO_DISPATCH':
+      return l.sup_err_nothing_to_dispatch;
+    case 'EMPTY_INDENT':
+      return l.sup_err_no_lines;
+    case 'STATEMENT_NOT_DRAFT':
+    case 'STATEMENT_NOT_ISSUED':
+    case 'STATEMENT_VOID':
+      return l.sup_err_statement_state;
+    case 'NOTHING_TO_BILL':
+      return l.sup_err_nothing_to_bill;
+    case 'STATEMENT_HAS_RECEIPTS':
+      return l.sup_err_statement_has_receipts;
+    case 'RECEIPT_TARGET_AMBIGUOUS':
+    case 'SUPPLY_INVOICE_NOT_FOUND':
+    case 'STATEMENT_NOT_FOUND':
+      return l.sup_err_receipt_target;
   }
   return null;
 }

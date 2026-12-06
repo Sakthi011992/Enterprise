@@ -151,10 +151,7 @@ class _AccountingScreenState extends ConsumerState<AccountingScreen> {
               ),
             ),
             // phase 9 M-F: the Book dropdown above the report tabs.
-            if (tab == AccountingTab.ledger ||
-                tab == AccountingTab.payables ||
-                tab == AccountingTab.receivables ||
-                tab == AccountingTab.pnl)
+            if (tab == AccountingTab.ledger || tab == AccountingTab.pnl)
               Padding(
                 padding: EdgeInsets.fromLTRB(t.spacing.md, t.spacing.sm, t.spacing.md, 0),
                 child: const Align(alignment: Alignment.centerLeft, child: BookSelector()),

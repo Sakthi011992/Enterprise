@@ -284,15 +284,49 @@ class FrAccountRow {
       );
 }
 
+/// An unpaid statement or supply invoice (`openItems` of the account).
+class FrOpenItem {
+  const FrOpenItem({
+    required this.id,
+    required this.kind,
+    required this.number,
+    required this.date,
+    required this.total,
+    required this.paid,
+    required this.due,
+  });
+
+  /// Statement id, or the indent id for a supply invoice.
+  final String id;
+  final String kind;
+  final String number;
+  final String date;
+  final String total;
+  final String paid;
+  final String due;
+
+  factory FrOpenItem.fromJson(Map<String, dynamic> j) => FrOpenItem(
+        id: jsonStr(j, 'id'),
+        kind: jsonStr(j, 'kind', FrKind.statement),
+        number: jsonStr(j, 'number'),
+        date: jsonStr(j, 'date').length >= 10 ? jsonStr(j, 'date').substring(0, 10) : jsonStr(j, 'date'),
+        total: jsonDecimal(j, 'total', '0.00'),
+        paid: jsonDecimal(j, 'paid', '0.00'),
+        due: jsonDecimal(j, 'due', '0.00'),
+      );
+}
+
 class FrAccount {
-  const FrAccount({required this.rows, required this.balance});
+  const FrAccount({required this.rows, required this.balance, this.openItems = const []});
 
   final List<FrAccountRow> rows;
   final String balance;
+  final List<FrOpenItem> openItems;
 
   factory FrAccount.fromJson(Map<String, dynamic> j) => FrAccount(
         rows: [for (final r in jsonMaps(j['rows'])) FrAccountRow.fromJson(r)],
         balance: jsonDecimal(j, 'balance', '0.00'),
+        openItems: [for (final o in jsonMaps(j['openItems'])) FrOpenItem.fromJson(o)],
       );
 }
 

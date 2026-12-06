@@ -324,16 +324,22 @@ class Indent {
 
   factory Indent.fromJson(Map<String, dynamic> j) {
     final lines = [for (final l in jsonMaps(j['lines'])) IndentLine.fromJson(l)];
+    // M-C sends nested refs; the flat names are kept as a fallback.
+    Map<String, dynamic> ref(String k) => j[k] is Map ? Map<String, dynamic>.from(j[k] as Map) : const {};
+    final fromO = ref('fromOutlet');
+    final toO = ref('toOutlet');
+    final toL = ref('toLocation');
+    final fromL = ref('fromLocation');
     return Indent(
       id: jsonStr(j, 'id'),
       number: jsonStr(j, 'number'),
       status: jsonStr(j, 'status', IndentStatus.draft),
-      fromOutletId: jsonStr(j, 'fromOutletId'),
-      fromOutletName: jsonStr(j, 'fromOutletName'),
-      toOutletId: jsonStr(j, 'toOutletId'),
-      toOutletName: jsonStr(j, 'toOutletName'),
-      toLocationId: jsonStr(j, 'toLocationId'),
-      fromLocationId: jsonStrOrNull(j, 'fromLocationId'),
+      fromOutletId: jsonStr(fromO, 'id', jsonStr(j, 'fromOutletId')),
+      fromOutletName: jsonStr(fromO, 'name', jsonStr(j, 'fromOutletName')),
+      toOutletId: jsonStr(toO, 'id', jsonStr(j, 'toOutletId')),
+      toOutletName: jsonStr(toO, 'name', jsonStr(j, 'toOutletName')),
+      toLocationId: jsonStr(toL, 'id', jsonStr(j, 'toLocationId')),
+      fromLocationId: jsonStrOrNull(fromL, 'id') ?? jsonStrOrNull(j, 'fromLocationId'),
       neededBy: jsonStr(j, 'neededBy').length >= 10 ? jsonStr(j, 'neededBy').substring(0, 10) : jsonStr(j, 'neededBy'),
       note: jsonStrOrNull(j, 'note'),
       rejectReason: jsonStrOrNull(j, 'rejectReason'),
@@ -530,7 +536,8 @@ class ProdBatch {
         unitCost: jsonDecimal(j, 'unitCost', '0.000000'),
         note: jsonStrOrNull(j, 'note'),
         createdAt: jsonStrOrNull(j, 'createdAt'),
-        createdByName: jsonStrOrNull(j, 'createdByName'),
+        createdByName: (j['createdBy'] is Map ? jsonStrOrNull(Map<String, dynamic>.from(j['createdBy'] as Map), 'name') : null) ??
+            jsonStrOrNull(j, 'createdByName'),
         inputs: [for (final i in jsonMaps(j['inputs'])) BatchInput.fromJson(i)],
       );
 }
