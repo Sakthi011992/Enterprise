@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { BlobStorageService } from '../../common/storage/blob-storage.service';
 import { InvoiceNumberService, invoiceSeriesKey } from './invoice-number.service';
 import { InvoicePdfService } from './invoice-pdf.service';
+import { resolveInvoiceHeader } from './invoice-header';
 import { GenerateInvoiceDto, AuditQueryDto } from './dto/invoice.dto';
 import { apiError } from '../../common/filters/api-error';
 
@@ -50,7 +51,9 @@ export class InvoiceService {
 
       const taxBreakdown = this.buildTaxBreakdown(order.items as any[], profile.taxBreakdownMode);
 
+      const header = await this.headerFor(order.tenantId, order.outletId);
       const { buffer, contentHash } = await this.pdfSvc.generate({
+        header,
         invoiceNumber,
         orderId: order.id,
         issuedAt: new Date().toLocaleDateString(),
@@ -77,6 +80,20 @@ export class InvoiceService {
         },
       });
     });
+  }
+
+  /** Seller block of the invoice: the outlet's legal name (the business name when none) and GSTIN. */
+  private async headerFor(tenantId: string, outletId: string | null) {
+    const [tenant, outlet] = await Promise.all([
+      this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { name: true } }),
+      outletId
+        ? this.prisma.outlet.findFirst({
+            where: { id: outletId },
+            select: { name: true, address: true, legalName: true, gstin: true, stateCode: true },
+          })
+        : Promise.resolve(null),
+    ]);
+    return resolveInvoiceHeader(tenant?.name ?? '', outlet);
   }
 
   /**

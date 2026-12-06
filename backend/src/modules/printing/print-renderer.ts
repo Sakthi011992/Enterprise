@@ -154,6 +154,9 @@ export interface BillPrintItem {
 export interface BillPrintData {
   outletName: string;
   outletAddress?: string | null;
+  /** Legal entity printed above the outlet name when it differs from it (outlet legal name, else the business name). */
+  legalName?: string | null;
+  gstin?: string | null;
   orderNumber: string;
   invoiceNumber?: string | null;
   orderType: string;
@@ -174,8 +177,12 @@ export interface BillPrintData {
 export function renderBill(data: BillPrintData, paperWidth: number): PrintPayload {
   const width = columnsFor(paperWidth);
   const lines: PrintLine[] = [];
+  if (data.legalName && data.legalName.trim().toLowerCase() !== data.outletName.trim().toLowerCase()) {
+    lines.push(...wrapped(data.legalName, width, '', { bold: true, align: 'center' }));
+  }
   lines.push({ text: data.outletName, bold: true, align: 'center' });
   if (data.outletAddress) lines.push(...wrapped(data.outletAddress, width, '', { align: 'center' }));
+  if (data.gstin) lines.push({ text: `GSTIN: ${data.gstin}`, align: 'center' });
   lines.push({ text: data.invoiceNumber ? 'TAX INVOICE' : 'BILL', bold: true, align: 'center' });
   lines.push(divider(width));
   lines.push({ text: data.invoiceNumber ? `Invoice ${data.invoiceNumber}` : `Order ${data.orderNumber}` });
