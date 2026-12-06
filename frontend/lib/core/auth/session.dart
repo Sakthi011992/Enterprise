@@ -133,6 +133,7 @@ class OutletAccess {
     required this.code,
     required this.persona,
     required this.isDefault,
+    this.hoView,
   });
 
   final String id;
@@ -141,12 +142,21 @@ class OutletAccess {
   final OutletPersona persona;
   final bool isDefault;
 
+  /// Phase 9: true when the person holds `ho.view` at this outlet. Null when the
+  /// server does not say (older backends), see [canHeadOffice].
+  final bool? hoView;
+
+  /// Whether the picker and switcher offer "All outlets (head office)" for
+  /// this outlet. Falls back to the personas that hold `ho.view` by default.
+  bool get canHeadOffice => hoView ?? (persona.key == 'admin' || persona.key == 'accountant');
+
   factory OutletAccess.fromJson(Map<String, dynamic> json) => OutletAccess(
         id: json['id'] as String,
         name: json['name'] as String,
         code: json['code'] as String,
         persona: OutletPersona.fromJson(json['persona'] as Map<String, dynamic>),
         isDefault: (json['isDefault'] as bool?) ?? false,
+        hoView: json['hoView'] as bool?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -155,6 +165,7 @@ class OutletAccess {
         'code': code,
         'persona': persona.toJson(),
         'isDefault': isDefault,
+        if (hoView != null) 'hoView': hoView,
       };
 }
 

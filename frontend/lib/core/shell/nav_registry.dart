@@ -350,6 +350,15 @@ const navItems = <NavItem>[
     group: 'Settings',
     permission: Perm.hrRoster,
   ),
+  // phase 9 M-E: head office dashboard (ho.view).
+  NavItem(
+    id: 'ho',
+    label: 'Head office',
+    icon: Icons.domain_outlined,
+    route: '/ho',
+    group: 'Sales',
+    permission: Perm.hoView,
+  ),
 ];
 
 /// Nav items the session may see, in registry order.
