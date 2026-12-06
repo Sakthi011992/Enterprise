@@ -178,6 +178,14 @@ export class FranchiseService {
     return rows;
   }
 
+  /** GET /franchise/outlets: the franchise outlets the caller may work on (its own one in a franchise session). */
+  async outlets(auth: AuthUser) {
+    const rows = await this.visibleOutlets(auth);
+    return {
+      data: rows.map((o) => ({ id: o.id, name: o.name, code: o.code, kind: 'OUTLET', ownership: o.ownership, isActive: true })),
+    };
+  }
+
   private async visibleOutlet(auth: AuthUser, outletId: string): Promise<OutletRow> {
     return (await this.visibleOutlets(auth, outletId))[0];
   }

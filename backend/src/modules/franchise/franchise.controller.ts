@@ -34,6 +34,12 @@ export class FranchiseController {
     return this.franchise.create(auth, dto);
   }
 
+  @Get('outlets')
+  @ApiOperation({ summary: 'Franchise outlets the caller may work on' })
+  outlets(@CurrentUser() auth: AuthUser) {
+    return this.franchise.outlets(auth);
+  }
+
   @Get('statements')
   @ApiOperation({ summary: 'Statements, optionally by outlet and status' })
   list(@Query() q: ListStatementsQuery, @CurrentUser() auth: AuthUser) {

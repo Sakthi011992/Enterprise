@@ -99,6 +99,13 @@ export class IndentsService {
   }
 
   /** Items below par at the receiving location that the supplier stocks (PLAN 2.5 suggest). */
+  /** GET /supply/suppliers: who the current outlet can raise a request to, central kitchens first. */
+  async suppliers(auth: AuthUser) {
+    const rows = await this.repo.supplierOutlets(auth.outletId);
+    const rank = (k: string) => (k === 'CENTRAL_KITCHEN' ? 0 : 1);
+    return { data: [...rows].sort((a, b) => rank(a.kind) - rank(b.kind) || a.name.localeCompare(b.name)) };
+  }
+
   async suggest(q: SuggestQueryDto, auth: AuthUser) {
     const { from, requester } = await this.assertParties(q.fromOutletId, auth);
     const location = await this.repo.findLocation(q.toLocationId);

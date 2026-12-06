@@ -32,6 +32,15 @@ export class SupplyRepository {
     return (tx ?? this.prisma).outlet.findFirst({ where: { id }, include: { franchise: true } });
   }
 
+  /** Outlets that can supply `requesterId`: active, not a franchise, not the requester itself. */
+  supplierOutlets(requesterId: string) {
+    return this.prisma.outlet.findMany({
+      where: { isActive: true, ownership: 'COMPANY_OWNED', id: { not: requesterId } },
+      select: { id: true, name: true, code: true, kind: true, ownership: true, isActive: true },
+      orderBy: { name: 'asc' },
+    });
+  }
+
   findOutletsByIds(ids: string[]) {
     return this.prisma.outlet.findMany({
       where: { id: { in: ids } },

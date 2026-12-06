@@ -30,6 +30,12 @@ export class IndentsController {
     return this.indents.list(q, auth);
   }
 
+  @Get('suppliers')
+  @Can('supply.indent', 'VIEW')
+  suppliers(@CurrentUser() auth: AuthUser) {
+    return this.indents.suppliers(auth);
+  }
+
   @Get('indents/suggest')
   @Can('supply.indent', 'VIEW')
   suggest(@Query() q: SuggestQueryDto, @CurrentUser() auth: AuthUser) {
