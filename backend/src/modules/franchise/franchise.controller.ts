@@ -58,7 +58,7 @@ export class FranchiseController {
   @CompanyScope()
   @Can('franchise.manage', 'EDIT')
   @ApiOperation({ summary: 'Void an issued statement with no receipts (reverses both journals)' })
-  void(@Param('id', ParseUUIDPipe) id: string, @Body() dto: VoidStatementDto, @CurrentUser() auth: AuthUser) {
+  voidStatement(@Param('id', ParseUUIDPipe) id: string, @Body() dto: VoidStatementDto, @CurrentUser() auth: AuthUser) {
     return this.franchise.voidStatement(auth, id, dto.reason);
   }
 
