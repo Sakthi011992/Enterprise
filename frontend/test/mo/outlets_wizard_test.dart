@@ -137,7 +137,7 @@ void main() {
 
       // The toast names what was copied, and the new outlet is listed.
       expect(find.textContaining('Copied:'), findsOneWidget);
-      expect(find.textContaining('Floor (areas and tables) 27'), findsOneWidget);
+      expect(find.textContaining('Floor (areas and tables): 3 areas, 27 tables'), findsOneWidget);
       expect(find.textContaining('Menu prices and availability'), findsNothing);
       expect(find.byKey(const ValueKey('mo-outlet-o-100')), findsOneWidget);
     });

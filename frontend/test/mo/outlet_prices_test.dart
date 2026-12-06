@@ -111,6 +111,9 @@ void main() {
       await tapKey(tester, 'mo-op-save');
       await tester.pumpAndSettle();
       expect(_price(tester, 'p-mojito-o-roof'), '₹385');
+      // Let the "saved" toast go, or it covers the pending bar's Save button.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
 
       await tapKey(tester, 'mo-op-cell-p-mojito-o-roof');
       await tester.enterText(find.byKey(const ValueKey('mo-op-input-p-mojito-o-roof')), '');

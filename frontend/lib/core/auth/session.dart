@@ -208,8 +208,8 @@ class OutletAccess {
         'isDefault': isDefault,
         if (hoView != null) 'hoView': hoView,
         if (live != null) 'live': live!.toJson(),
-        'kind': kind,
-        'ownership': ownership,
+        if (kind != 'OUTLET') 'kind': kind,
+        if (ownership != 'COMPANY_OWNED') 'ownership': ownership,
       };
 }
 
