@@ -131,10 +131,10 @@ export function varianceRow(movements: VarianceMovement[], openingQty: Num): Var
     const q = D(m.qty);
     switch (m.type) {
       case 'RECEIPT':
-      case 'PRODUCTION_IN': // Phase 9: a batch's output counts as stock received
         received = received.plus(q);
         break;
       case 'TRANSFER_IN':
+      case 'PRODUCTION_IN': // Phase 9: a batch's output counts with transfers in (as on the integration branch)
         transfersIn = transfersIn.plus(q);
         break;
       case 'TRANSFER_OUT':
