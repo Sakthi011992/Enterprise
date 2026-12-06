@@ -83,7 +83,7 @@ export class OrderLineResolver {
   private async resolveProduct(tx: Prisma.TransactionClient, dto: AddItemDto, ctx: LineContext) {
     const product = await this.repo.findProduct(tx, dto.productId!);
     if (!product) throw apiError(400, 'ITEM_UNAVAILABLE', 'This item is not available', { productId: dto.productId });
-    if (product.is86) throw apiError(400, 'ITEM_86', 'This item is out of stock', { productId: product.id });
+    // TODO(M-B): per-outlet 86 and listing: refuse with ITEM_86 / ITEM_UNAVAILABLE from the outlet's ProductOutlet row.
 
     let price = D(product.price);
     let variantName: string | null = null;
@@ -126,7 +126,7 @@ export class OrderLineResolver {
     const parts = await this.repo.findProductsFull(tx, combo.items.map((i) => i.productId));
     const unavailable = combo.items.some((ci) => {
       const p = parts.find((x) => x.id === ci.productId);
-      return !p || !p.isActive || p.deletedAt !== null || p.is86;
+      return !p || !p.isActive || p.deletedAt !== null; // TODO(M-B): || the outlet's 86 / not listed
     });
     if (unavailable) throw apiError(400, 'COMBO_UNAVAILABLE', 'A part of this combo is out of stock');
 
