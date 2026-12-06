@@ -50,7 +50,7 @@ describe('journal lines', () => {
     const mirror = royaltyMirrorLines(figs);
     expect(sum(mirror, 'debit')).toBe('117056.00');
     expect(sum(mirror, 'credit')).toBe('117056.00');
-    expect(mirror.find((l) => l.accountKey === 'EXP_ROYALTY')?.debit).toEqual(D(99200));
+    expect(String(mirror.find((l) => l.accountKey === 'EXP_ROYALTY')?.debit)).toBe('99200');
   });
 
   it('leaves out zero lines (IGST on an intra-state bill, marketing at 0 %)', () => {
@@ -63,8 +63,9 @@ describe('journal lines', () => {
     expect(receiptAccountKey('UPI')).toBe('BANK');
     expect(receiptAccountKey('BANK')).toBe('BANK');
     expect(receiptAccountKey('CASH')).toBe('CASH');
-    expect(receiptLines('CASH', D(10))).toEqual([{ accountKey: 'CASH', debit: D(10) }, { accountKey: 'FRANCHISE_RECEIVABLE', credit: D(10) }]);
-    expect(receiptMirrorLines('UPI', D(10))).toEqual([{ accountKey: 'FRANCHISOR_PAYABLE', debit: D(10) }, { accountKey: 'BANK', credit: D(10) }]);
+    const ten = D(10);
+    expect(receiptLines('CASH', ten)).toEqual([{ accountKey: 'CASH', debit: ten }, { accountKey: 'FRANCHISE_RECEIVABLE', credit: ten }]);
+    expect(receiptMirrorLines('UPI', ten)).toEqual([{ accountKey: 'FRANCHISOR_PAYABLE', debit: ten }, { accountKey: 'BANK', credit: ten }]);
   });
 });
 
