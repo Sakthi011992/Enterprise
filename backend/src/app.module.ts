@@ -70,6 +70,9 @@ import { GuestRequestsModule } from './modules/guest-requests/guest-requests.mod
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { PermissionGuard } from './common/guards/permission.guard';
 import { RolesGuard } from './common/guards/roles.guard';
+import { FranchiseScopeGuard } from './common/guards/franchise-scope.guard';
+import { OutletScopeModule } from './common/tenancy/outlet-scope.module';
+import { MultiOutletModule } from './modules/multi-outlet/multi-outlet.module';
 import { TenantContextMiddleware } from './common/tenancy/tenant-context.middleware';
 
 @Module({
@@ -80,6 +83,7 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     StockCoreModule,
     RealtimeModule,
     PermissionsModule,
+    OutletScopeModule, // Phase 9 M-A: global OutletScopeService + FranchiseScopeGuard provider
     AuthModule,
     UsersModule,
     PersonasModule,
@@ -146,11 +150,13 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     HrTipsModule,
     HrPayrollModule,
     HrModule, // Phase 8 H-B: after HrConfigModule (literal /hr/config first); no GET /hr/:id
+    MultiOutletModule, // Phase 9 M-A: literal /multi-outlet/config
   ],
   providers: [
     // Registration order is run order: authenticate, then @Can, then legacy @Roles.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: PermissionGuard },
+    { provide: APP_GUARD, useClass: FranchiseScopeGuard }, // Phase 9: @CompanyScope() routes
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })

@@ -45,7 +45,7 @@ export class MenuService {
         name: p.name,
         categoryId: p.categoryId,
         price: p.price,
-        is86: p.is86,
+        is86: false, // TODO(M-B): the current outlet's ProductOutlet.is86
         imageUrl: p.imageUrl,
         taxClassId: p.taxClassId,
         variants: p.variants

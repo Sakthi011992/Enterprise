@@ -44,7 +44,15 @@ export type PermissionKey =
   | 'reports.view'
   | 'admin.users'
   | 'admin.settings'
-  | 'admin.themes';
+  | 'admin.themes'
+  // Phase 9 (multi-outlet)
+  | 'outlets.manage'
+  | 'menu.central'
+  | 'ho.view'
+  | 'supply.indent'
+  | 'supply.dispatch'
+  | 'supply.production'
+  | 'franchise.manage';
 
 export interface PermissionDefinition {
   key: PermissionKey;
@@ -85,6 +93,14 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   { key: 'admin.users', group: 'Admin', label: 'Users, personas & permissions', limitUnit: null, sortOrder: 28 },
   { key: 'admin.settings', group: 'Admin', label: 'Outlets, tax, devices & settings', limitUnit: null, sortOrder: 29 },
   { key: 'admin.themes', group: 'Admin', label: 'Themes & branding', limitUnit: null, sortOrder: 30 },
+  // Phase 9 (multi-outlet). Appended so existing sort orders stay put; the migration inserts the same rows.
+  { key: 'outlets.manage', group: 'Admin', label: 'Manage outlets & franchise terms', limitUnit: null, sortOrder: 31 },
+  { key: 'menu.central', group: 'Menu & stock', label: 'Edit the central menu', limitUnit: null, sortOrder: 32 },
+  { key: 'ho.view', group: 'Reports', label: 'Head office (all outlets)', limitUnit: null, sortOrder: 33 },
+  { key: 'supply.indent', group: 'Menu & stock', label: 'Stock requests (indents)', limitUnit: null, sortOrder: 34 },
+  { key: 'supply.dispatch', group: 'Menu & stock', label: 'Dispatch & incoming requests', limitUnit: null, sortOrder: 35 },
+  { key: 'supply.production', group: 'Menu & stock', label: 'Central kitchen production', limitUnit: null, sortOrder: 36 },
+  { key: 'franchise.manage', group: 'People & money', label: 'Franchise statements & receipts', limitUnit: null, sortOrder: 37 },
 ];
 
 export type LoginMethodName = 'PASSWORD' | 'PIN';
@@ -105,6 +121,54 @@ export interface DefaultPersona {
   matrix: Partial<Record<PermissionKey, PersonaGrant>>;
 }
 
+const ADMIN_MATRIX: Partial<Record<PermissionKey, PersonaGrant>> = {
+  'sales.orders.take': { level: 'EDIT' },
+  'sales.payments.take': { level: 'EDIT' },
+  'sales.discount.give': { level: 'EDIT' },
+  'sales.void': { level: 'EDIT' },
+  'sales.tab.open': { level: 'EDIT' },
+  'kds.bump': { level: 'EDIT' },
+  'menu.edit': { level: 'EDIT' },
+  'menu.mark86': { level: 'EDIT' },
+  'stock.count': { level: 'EDIT' },
+  'stock.purchaseOrders': { level: 'EDIT' },
+  'guests.queue': { level: 'EDIT' },
+  'displays.control': { level: 'EDIT' },
+  'guests.orders.confirm': { level: 'EDIT' },
+  'reports.view': { level: 'EDIT' },
+  'admin.users': { level: 'EDIT' },
+  'admin.settings': { level: 'EDIT' },
+  'admin.themes': { level: 'EDIT' },
+  'crm.customers': { level: 'EDIT' },
+  'crm.loyalty': { level: 'EDIT' },
+  'reservations': { level: 'EDIT' },
+  'accounting.view': { level: 'EDIT' },
+  'accounting.expenses': { level: 'EDIT' },
+  'accounting.payables': { level: 'EDIT' },
+  'accounting.receivables': { level: 'EDIT' },
+  'accounting.ledger': { level: 'EDIT' },
+  'hr.roster': { level: 'EDIT' },
+  'hr.attendance': { level: 'EDIT' },
+  'hr.leave': { level: 'EDIT' },
+  'hr.tips': { level: 'EDIT' },
+  'hr.payroll': { level: 'EDIT' },
+  'outlets.manage': { level: 'EDIT' },
+  'menu.central': { level: 'EDIT' },
+  'ho.view': { level: 'EDIT' },
+  'supply.indent': { level: 'EDIT' },
+  'supply.dispatch': { level: 'EDIT' },
+  'supply.production': { level: 'EDIT' },
+  'franchise.manage': { level: 'EDIT' },
+};
+
+/** The admin grants minus what only head office holds (PLAN 2.2): the outlet admin runs one outlet. */
+const OUTLET_ADMIN_EXCLUDED: readonly PermissionKey[] = ['outlets.manage', 'ho.view', 'franchise.manage', 'menu.central'];
+const OUTLET_ADMIN_MATRIX: Partial<Record<PermissionKey, PersonaGrant>> = Object.fromEntries(
+  Object.entries(ADMIN_MATRIX).filter(
+    ([k]) => !OUTLET_ADMIN_EXCLUDED.includes(k as PermissionKey) && !k.startsWith('accounting.'),
+  ),
+);
+
 export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
   {
     key: 'admin',
@@ -112,38 +176,7 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
     loginMethod: 'PASSWORD',
     homeRoute: '/dashboard',
     isSystem: true,
-    matrix: {
-      'sales.orders.take': { level: 'EDIT' },
-      'sales.payments.take': { level: 'EDIT' },
-      'sales.discount.give': { level: 'EDIT' },
-      'sales.void': { level: 'EDIT' },
-      'sales.tab.open': { level: 'EDIT' },
-      'kds.bump': { level: 'EDIT' },
-      'menu.edit': { level: 'EDIT' },
-      'menu.mark86': { level: 'EDIT' },
-      'stock.count': { level: 'EDIT' },
-      'stock.purchaseOrders': { level: 'EDIT' },
-      'guests.queue': { level: 'EDIT' },
-      'displays.control': { level: 'EDIT' },
-      'guests.orders.confirm': { level: 'EDIT' },
-      'reports.view': { level: 'EDIT' },
-      'admin.users': { level: 'EDIT' },
-      'admin.settings': { level: 'EDIT' },
-      'admin.themes': { level: 'EDIT' },
-      'crm.customers': { level: 'EDIT' },
-      'crm.loyalty': { level: 'EDIT' },
-      'reservations': { level: 'EDIT' },
-      'accounting.view': { level: 'EDIT' },
-      'accounting.expenses': { level: 'EDIT' },
-      'accounting.payables': { level: 'EDIT' },
-      'accounting.receivables': { level: 'EDIT' },
-      'accounting.ledger': { level: 'EDIT' },
-      'hr.roster': { level: 'EDIT' },
-      'hr.attendance': { level: 'EDIT' },
-      'hr.leave': { level: 'EDIT' },
-      'hr.tips': { level: 'EDIT' },
-      'hr.payroll': { level: 'EDIT' },
-    },
+    matrix: ADMIN_MATRIX,
   },
   {
     key: 'manager',
@@ -181,7 +214,19 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'hr.leave': { level: 'EDIT' },
       'hr.tips': { level: 'EDIT' },
       'hr.payroll': { level: 'EDIT' },
+      'supply.indent': { level: 'EDIT' },
+      'supply.dispatch': { level: 'EDIT' },
+      'supply.production': { level: 'EDIT' },
+      'menu.central': { level: 'EDIT' },
     },
+  },
+  {
+    key: 'outletadmin',
+    name: 'Outlet admin',
+    loginMethod: 'PASSWORD',
+    homeRoute: '/dashboard',
+    isSystem: false,
+    matrix: OUTLET_ADMIN_MATRIX,
   },
   {
     key: 'cashier',
@@ -280,6 +325,8 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'menu.mark86': { level: 'EDIT' },
       'stock.count': { level: 'EDIT' },
       'stock.purchaseOrders': { level: 'REQUEST' },
+      'supply.indent': { level: 'VIEW' },
+      'supply.production': { level: 'EDIT' },
     },
   },
   {
@@ -296,6 +343,9 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'reports.view': { level: 'LIMITED' },
       'accounting.view': { level: 'VIEW' },
       'accounting.payables': { level: 'VIEW' },
+      'supply.indent': { level: 'EDIT' },
+      'supply.dispatch': { level: 'EDIT' },
+      'supply.production': { level: 'EDIT' },
     },
   },
   {
@@ -312,6 +362,8 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'accounting.ledger': { level: 'EDIT' },
       'hr.tips': { level: 'VIEW' },
       'hr.payroll': { level: 'EDIT' },
+      'ho.view': { level: 'VIEW' },
+      'franchise.manage': { level: 'EDIT' },
       'reports.view': { level: 'VIEW' },
       'stock.purchaseOrders': { level: 'VIEW' },
       'crm.customers': { level: 'VIEW' },

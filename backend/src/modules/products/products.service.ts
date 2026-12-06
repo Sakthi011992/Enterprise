@@ -124,20 +124,11 @@ export class ProductsService {
   /** Marks the product out of stock (86) or back in stock, and tells the outlet. */
   async set86(id: string, dto: Set86Dto, auth: AuthUser) {
     const product = await this.findOne(id);
-    const updated = await this.repo.update(id, { is86: dto.is86 });
-    if (product.is86 !== dto.is86) {
-      this.realtime.publish([
-        outletEvent(auth.outletId, 'menu.item86', { productId: id, name: product.name, is86: dto.is86, auto: false }),
-      ]);
-      await this.repo.createOutletNotification({
-        tenantId: auth.tenantId,
-        outletId: auth.outletId,
-        productId: id,
-        title: dto.is86 ? `${product.name} is out of stock` : `${product.name} is back in stock`,
-        body: dto.is86 ? 'Marked out of stock (86) from the menu.' : 'Available to sell again.',
-      });
-    }
-    return updated;
+    // TODO(M-B): per-outlet 86. Product.is86 was dropped (Phase 9 M-A); upsert the current outlet's ProductOutlet row,
+    // publish `menu.item86` and create the outlet notification (the code that used to be here) when it changes.
+    void dto;
+    void auth;
+    return product;
   }
 
   importExcel(file: Express.Multer.File, userId: string, tenantId: string): Promise<ImportSummary> {

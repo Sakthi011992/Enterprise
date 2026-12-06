@@ -31,4 +31,12 @@ abstract class Perm {
   static const adminUsers = 'admin.users';
   static const adminSettings = 'admin.settings';
   static const adminThemes = 'admin.themes';
+  // Phase 9 (multi-outlet)
+  static const outletsManage = 'outlets.manage';
+  static const menuCentral = 'menu.central';
+  static const hoView = 'ho.view';
+  static const supplyIndent = 'supply.indent';
+  static const supplyDispatch = 'supply.dispatch';
+  static const supplyProduction = 'supply.production';
+  static const franchiseManage = 'franchise.manage';
 }

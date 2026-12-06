@@ -1,33 +1,37 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
+/**
+ * One numbering series per outlet (PLAN 2.1, D-5): `seriesKey = "<tenantId>:<outletId>"`. Orders without an
+ * outlet (legacy rows only) use "<tenantId>:legacy".
+ */
+export function invoiceSeriesKey(tenantId: string, outletId: string | null | undefined): string {
+  return `${tenantId}:${outletId ?? 'legacy'}`;
+}
+
 @Injectable()
 export class InvoiceNumberService {
   /**
-   * Allocates the next gap-free sequential number for a country profile.
-   * Must be called inside a Prisma interactive transaction.
+   * Allocates the next gap-free sequential number for a country profile in one outlet series.
+   * Must be called inside a Prisma interactive transaction. The increment is a single atomic upsert, so two
+   * payments racing on the same outlet cannot take the same number.
    */
   async next(
     tx: Prisma.TransactionClient,
     countryProfileId: string,
+    seriesKey: string,
     prefix: string,
     resetPeriod: string,
   ): Promise<string> {
     const periodKey = this.periodKey(resetPeriod);
 
     const counter = await tx.invoiceCounter.upsert({
-      where: { countryProfileId_periodKey: { countryProfileId, periodKey } },
-      create: { countryProfileId, periodKey, lastSeq: 0 },
-      update: {},
+      where: { countryProfileId_seriesKey_periodKey: { countryProfileId, seriesKey, periodKey } },
+      create: { countryProfileId, seriesKey, periodKey, lastSeq: 1 },
+      update: { lastSeq: { increment: 1 } },
     });
 
-    const next = counter.lastSeq + 1;
-    await tx.invoiceCounter.update({
-      where: { countryProfileId_periodKey: { countryProfileId, periodKey } },
-      data: { lastSeq: next },
-    });
-
-    const seq = String(next).padStart(6, '0');
+    const seq = String(counter.lastSeq).padStart(6, '0');
     return periodKey ? `${prefix}/${periodKey}/${seq}` : `${prefix}/${seq}`;
   }
 

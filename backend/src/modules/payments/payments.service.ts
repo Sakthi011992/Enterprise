@@ -5,6 +5,7 @@ import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { apiError } from '../../common/filters/api-error';
 import { PrintService } from '../printing/print.service';
 import { InvoiceService } from '../invoice/invoice.service';
+import { invoiceSeriesKey } from '../invoice/invoice-number.service';
 import { ApprovalsService } from '../approvals/approvals.service';
 import { AuditTrailService } from '../approvals/audit-trail.service';
 import { PermissionsService } from '../personas/permissions.service';
@@ -247,7 +248,11 @@ export class PaymentsService {
               grandTotal: b.order.grandTotal,
               taxBreakdown: b.order.taxBreakdown,
             },
-            { countryCode: settings.countryCode, invoicePrefix: settings.invoicePrefix },
+            {
+              countryCode: settings.countryCode,
+              invoicePrefix: settings.invoicePrefix,
+              seriesKey: invoiceSeriesKey(auth.tenantId, b.order.outletId ?? auth.outletId),
+            },
           );
       const now = new Date();
       const dineIn = DINE_IN_TYPES.includes(b.order.type);
