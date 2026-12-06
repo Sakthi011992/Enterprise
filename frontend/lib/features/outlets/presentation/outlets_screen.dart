@@ -5,7 +5,6 @@ import '../../../core/auth/permission_keys.dart';
 import '../../../core/auth/permissions.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/ui/ui.dart';
-import '../../../l10n/app_localizations.dart';
 import '../../ho/presentation/mo_l10n.dart';
 import '../data/outlets_models.dart';
 import '../data/outlets_repository.dart';
