@@ -88,7 +88,7 @@ class MockOutletsRepository implements OutletsRepository {
   static final _gstin = RegExp(r'^[0-9]{2}[A-Z0-9]{13}$');
   static final _prefix = RegExp(r'^[A-Z0-9]{1,8}$');
 
-  void _validate(OutletInput input, {String? exceptId}) {
+  void _validate(OutletInput input, {String? exceptId, bool requireFranchise = true}) {
     final gstin = input.gstin;
     if (gstin != null && gstin.isNotEmpty && !_gstin.hasMatch(gstin)) {
       throw _err(400, 'GSTIN_INVALID', 'GSTIN is not valid');
@@ -99,12 +99,18 @@ class MockOutletsRepository implements OutletsRepository {
     if (_outlets.any((o) => o.id != exceptId && o.invoicePrefix == input.invoicePrefix)) {
       throw _err(409, 'INVOICE_PREFIX_TAKEN', 'Another outlet uses this invoice prefix');
     }
-    if (input.ownership == OutletOwnership.franchise && input.franchise == null) {
+    if (requireFranchise && input.ownership == OutletOwnership.franchise && input.franchise == null) {
       throw _err(400, 'FRANCHISE_TERMS_REQUIRED', 'Franchise terms are required');
     }
   }
 
-  Outlet _build(String id, OutletInput input, {OutletCounts counts = const OutletCounts(), bool active = true}) {
+  Outlet _build(
+    String id,
+    OutletInput input, {
+    OutletCounts counts = const OutletCounts(),
+    bool active = true,
+    FranchiseAgreement? franchise,
+  }) {
     String? blank(String? v) => (v == null || v.isEmpty) ? null : v;
     final gstin = blank(input.gstin);
     return Outlet(
@@ -121,7 +127,7 @@ class MockOutletsRepository implements OutletsRepository {
       stateCode: blank(input.stateCode) ?? (gstin == null ? null : gstin.substring(0, 2)),
       phone: blank(input.phone),
       invoicePrefix: input.invoicePrefix,
-      franchise: input.ownership == OutletOwnership.franchise ? input.franchise : null,
+      franchise: input.ownership == OutletOwnership.franchise ? (input.franchise ?? franchise) : null,
       counts: counts,
     );
   }
@@ -151,8 +157,9 @@ class MockOutletsRepository implements OutletsRepository {
     if (old.ownership != input.ownership && old.counts.users > 0 && old.id == 'o-main') {
       throw _err(409, 'OWNERSHIP_LOCKED', 'Ownership cannot change once the outlet has journal entries');
     }
-    _validate(input, exceptId: id);
-    final next = _build(id, input, counts: old.counts, active: old.isActive);
+    // The franchise terms have their own call, so an update keeps the existing agreement.
+    _validate(input, exceptId: id, requireFranchise: false);
+    final next = _build(id, input, counts: old.counts, active: old.isActive, franchise: old.franchise);
     _outlets[i] = next;
     return next;
   }
