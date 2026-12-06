@@ -1,5 +1,6 @@
+import { Prisma } from '@prisma/client';
 import { codeOf, lineOf } from '../accounting/accounting-test-kit';
-import { build, companyAuth, franchiseAuth, MAIN, POL, ROOF, TENANT } from './franchise-test-kit';
+import { build, companyAuth, franchiseAuth, MAIN, POL } from './franchise-test-kit';
 
 const detailsOf = (p: Promise<unknown>) => p.then(() => null, (e) => (e as any).getResponse().details);
 
@@ -209,7 +210,7 @@ describe('receipts', () => {
 
   it('pays a supply invoice, refuses overpaying it, and accepts money on account', async () => {
     const { svc, repo } = await issued();
-    repo.indents.push({ id: 'i1', toOutletId: POL, supplyInvoiceNo: 'SUP-0001', receivedAt: new Date('2026-11-20T08:00:00Z'), total: new (require('@prisma/client').Prisma.Decimal)('4158') });
+    repo.indents.push({ id: 'i1', toOutletId: POL, supplyInvoiceNo: 'SUP-0001', receivedAt: new Date('2026-11-20T08:00:00Z'), total: new Prisma.Decimal('4158') });
     expect(await codeOf(svc.createReceipt(companyAuth, { outletId: POL, indentId: 'i1', date: '2026-12-02', amount: '5000', method: 'BANK' } as any))).toBe('AMOUNT_OVER_DUE');
     await svc.createReceipt(companyAuth, { outletId: POL, indentId: 'i1', date: '2026-12-02', amount: '158', method: 'BANK' } as any);
     expect(await codeOf(svc.createReceipt(companyAuth, { outletId: POL, indentId: 'i1', date: '2026-12-02', amount: '4001', method: 'BANK' } as any))).toBe('AMOUNT_OVER_DUE');
@@ -223,11 +224,11 @@ describe('receipts', () => {
 describe('statement of account', () => {
   it('lists supply invoices, statements and receipts with a running balance; SUP-0001 stays open', async () => {
     const { svc, repo } = build();
-    const { Prisma } = require('@prisma/client');
     repo.indents.push({ id: 'i1', toOutletId: POL, supplyInvoiceNo: 'SUP-0001', receivedAt: new Date('2026-11-20T08:00:00Z'), total: new Prisma.Decimal('4158') });
     repo.lockNovember();
     const st = await svc.create(companyAuth, { outletId: POL, month: '2026-11' });
     await svc.issue(companyAuth, st.id);
+    repo.statements[0].issuedAt = new Date('2026-12-02T10:00:00Z'); // the run date must not decide the order of the rows
     await svc.createReceipt(companyAuth, { outletId: POL, statementId: st.id, date: '2026-12-10', amount: '117056', method: 'BANK', reference: 'UTR1' } as any);
 
     const acc = await svc.account(companyAuth, POL);
@@ -240,13 +241,13 @@ describe('statement of account', () => {
     expect(acc.openItems).toEqual([expect.objectContaining({ kind: 'SUPPLY', number: 'SUP-0001', due: '4158.00' })]);
   });
 
-  it('needs an outlet for a company session with several franchises, and returns an empty balance for none', async () => {
-    const { svc, repo } = build();
-    expect((await svc.account(companyAuth, POL)).balance).toBe('0.00');
-    repo.outlets.push({ ...repo.outlets[1], id: 'pol2', name: 'Other franchise' });
-    const ctx = build([MAIN, POL]);
+  it('has an empty balance without activity, and needs the outlet when several franchises are in scope', async () => {
+    const { svc } = build();
+    expect(await svc.account(companyAuth, POL)).toMatchObject({ rows: [], balance: '0.00', openItems: [] });
+
+    const ctx = build([MAIN, POL, 'pol2']);
     ctx.repo.outlets.push({ ...ctx.repo.outlets[1], id: 'pol2', name: 'Other franchise' });
-    expect(await codeOf(ctx.svc.account(companyAuth))).toBe('OUTLET_SCOPE'); // pol2 not in this user's scope, only POL: one visible outlet
+    expect(await codeOf(ctx.svc.account(companyAuth))).toBe('OUTLET_REQUIRED');
   });
 });
 
@@ -286,7 +287,3 @@ describe('pdf', () => {
     expect(pdf.render).toHaveBeenCalledWith(expect.objectContaining({ franchisee: 'Green Valley Hospitality LLP', gstin: '33AAAAA0000A1Z5', franchisor: 'Pubstack Hospitality', total: '117056.00', showCgst: true, showIgst: false }));
   });
 });
-
-// keep the tenant id import used by the kit documented here
-void TENANT;
-void ROOF;
