@@ -85,7 +85,7 @@ export interface ClonePlan {
   variantPrices: Prisma.VariantOutletPriceCreateManyInput[];
   comboOutlets: Prisma.ComboOutletCreateManyInput[];
   priceRules: Prisma.PriceRuleCreateManyInput[];
-  hrConfig: { config: Prisma.InputJsonValue } | null;
+  hrConfig: Prisma.HrConfigUncheckedCreateInput | null;
   stations: Prisma.StationCreateManyInput[];
   shiftTemplates: Prisma.ShiftTemplateCreateManyInput[];
   /** Count per selected part, for the "Copied: ..." toast. `areas` is an extra key next to `floor` (tables). */
@@ -278,7 +278,7 @@ export function buildClonePlan(src: SourceSetup, ctx: CloneContext, parts: Reado
   }
 
   if (parts.has('hrConfig') && src.hrConfig !== null) {
-    plan.hrConfig = { config: src.hrConfig };
+    plan.hrConfig = { outletId: targetId, tenantId, config: src.hrConfig };
     plan.cloned.hrConfig = 1;
   }
 

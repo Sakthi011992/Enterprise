@@ -109,7 +109,7 @@ describe('buildClonePlan', () => {
   it('copies price rules, HR config, stations and shift templates for the new outlet', () => {
     const plan = buildClonePlan(source(), ctx(), new Set<CloneSetupPart>(['priceRules', 'hrConfig', 'stations', 'shiftTemplates']));
     expect(plan.priceRules[0]).toMatchObject({ outletId: 'new', name: 'Happy hour' });
-    expect(plan.hrConfig).toEqual({ config: { overtime: true } });
+    expect(plan.hrConfig).toEqual({ outletId: 'new', tenantId: 't1', config: { overtime: true } });
     expect(plan.stations[0]).toMatchObject({ outletId: 'new', name: 'Main bar', active: true });
     expect(plan.shiftTemplates[0]).toMatchObject({ outletId: 'new', name: 'Evening' });
     expect(plan.cloned).toEqual({ priceRules: 1, hrConfig: 1, stations: 1, shiftTemplates: 1 });
