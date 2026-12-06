@@ -28,8 +28,10 @@ export const DEFAULT_CHART: readonly ChartDef[] = [
   { code: '1040', name: 'Card clearing', type: A, systemKey: 'CARD_CLEARING', parentCode: '1000' },
   { code: '1050', name: 'UPI clearing', type: A, systemKey: 'UPI_CLEARING', parentCode: '1000' },
   { code: '1060', name: 'House accounts receivable', type: A, systemKey: 'AR_HOUSE', parentCode: '1000' },
+  { code: '1070', name: 'Franchise receivable', type: A, systemKey: 'FRANCHISE_RECEIVABLE', parentCode: '1000' },
   { code: '1100', name: 'Inventory — liquor', type: A, systemKey: 'INVENTORY_LIQUOR', parentCode: '1000' },
   { code: '1110', name: 'Inventory — food & other', type: A, systemKey: 'INVENTORY_OTHER', parentCode: '1000' },
+  { code: '1150', name: 'Inter-outlet clearing', type: A, systemKey: 'INTER_OUTLET_CLEARING', parentCode: '1000' },
   { code: '1200', name: 'GST input', type: A, isGroup: true, parentCode: '1000' },
   { code: '1201', name: 'GST input — CGST', type: A, systemKey: 'GST_INPUT_CGST', parentCode: '1200' },
   { code: '1202', name: 'GST input — SGST', type: A, systemKey: 'GST_INPUT_SGST', parentCode: '1200' },
@@ -47,6 +49,7 @@ export const DEFAULT_CHART: readonly ChartDef[] = [
   { code: '2050', name: 'Service charge payable', type: L, systemKey: 'SERVICE_CHARGE', parentCode: '2000' },
   { code: '2060', name: 'Loyalty points liability', type: L, systemKey: 'LOYALTY_LIABILITY', parentCode: '2000' },
   { code: '2070', name: 'Payroll payable', type: L, systemKey: 'PAYROLL_PAYABLE', parentCode: '2000' },
+  { code: '2080', name: 'Franchisor payable', type: L, systemKey: 'FRANCHISOR_PAYABLE', parentCode: '2000' },
 
   { code: '3000', name: "Owner's equity", type: E, systemKey: 'EQUITY' },
   { code: '3010', name: 'Opening balances', type: E, systemKey: 'OPENING', parentCode: '3000' },
@@ -59,6 +62,9 @@ export const DEFAULT_CHART: readonly ChartDef[] = [
   { code: '4950', name: 'Discounts given', type: I, systemKey: 'DISCOUNTS', parentCode: '4000' },
   { code: '4960', name: 'Round-off', type: I, systemKey: 'ROUND_OFF', parentCode: '4000' },
   { code: '4970', name: 'Service charge income', type: I, systemKey: 'SERVICE_CHARGE_INCOME', parentCode: '4000' },
+  { code: '4980', name: 'Royalty income', type: I, systemKey: 'ROYALTY_INCOME', parentCode: '4000' },
+  { code: '4985', name: 'Franchise marketing fee income', type: I, systemKey: 'MARKETING_FEE_INCOME', parentCode: '4000' },
+  { code: '4990', name: 'Supply sales to franchisees', type: I, systemKey: 'SUPPLY_SALES', parentCode: '4000' },
 
   { code: '5000', name: 'Cost of goods sold — liquor', type: X, systemKey: 'COGS_LIQUOR' },
   { code: '5010', name: 'Cost of goods sold — food & other', type: X, systemKey: 'COGS_OTHER' },
@@ -78,6 +84,7 @@ export const DEFAULT_CHART: readonly ChartDef[] = [
   { code: '6100', name: 'Bank charges & card fees', type: X, systemKey: 'BANK_CHARGES', parentCode: '6000' },
   { code: '6110', name: 'Cash short / over', type: X, systemKey: 'CASH_SHORT_OVER', parentCode: '6000' },
   { code: '6120', name: 'Loyalty redemptions', type: X, systemKey: 'LOYALTY_EXPENSE', parentCode: '6000' },
+  { code: '6130', name: 'Royalty & franchise fees', type: X, systemKey: 'EXP_ROYALTY', parentCode: '6000' },
 ];
 
 /** Every systemKey in the default chart (A-B / A-C / A-D post to these). */
