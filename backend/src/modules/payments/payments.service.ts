@@ -251,7 +251,7 @@ export class PaymentsService {
             {
               countryCode: settings.countryCode,
               invoicePrefix: settings.invoicePrefix,
-              seriesKey: invoiceSeriesKey(auth.tenantId, b.order.outletId ?? auth.outletId),
+              seriesKey: invoiceSeriesKey(auth.tenantId, settings.invoicePrefix),
             },
           );
       const now = new Date();

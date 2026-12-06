@@ -365,26 +365,28 @@ ALTER TABLE "products" DROP COLUMN "is86",
 DROP COLUMN "auto86";
 
 -- ---------------------------------------------------------------------------------------------------------
--- Data: invoice series per outlet (D-5). Invoices take "<tenantId>:<outletId>" from their order
--- ("<tenantId>:legacy" when the order has no outlet). Every outlet gets a counter per existing period,
+-- Data: invoice series per prefix (D-5 as integrated). Invoices take "<tenantId>:<prefix>", the prefix being
+-- the part of the number before the first "/". Every prefix an outlet uses gets a counter per existing period,
 -- starting at the old shared counter's value so no issued number can repeat.
 -- ---------------------------------------------------------------------------------------------------------
 UPDATE "invoices" i
-SET "seriesKey" = o."tenantId" || ':' || COALESCE(o."outletId", 'legacy')
+SET "seriesKey" = o."tenantId" || ':' || split_part(i."invoiceNumber", '/', 1)
 FROM "orders" o
 WHERE o."id" = i."orderId";
 
 INSERT INTO "invoice_counters" ("id", "countryProfileId", "seriesKey", "periodKey", "lastSeq")
-SELECT gen_random_uuid()::text, c."countryProfileId", ou."tenantId" || ':' || ou."id", c."periodKey", c."lastSeq"
-FROM "outlets" ou
-LEFT JOIN "outlet_settings" os ON os."outletId" = ou."id"
-JOIN "invoice_country_profiles" p ON p."countryCode" = COALESCE(os."countryCode", 'IN')
-JOIN "invoice_counters" c ON c."countryProfileId" = p."id" AND c."seriesKey" = ''
+SELECT gen_random_uuid()::text, s."countryProfileId", s."seriesKey", s."periodKey", s."lastSeq"
+FROM (
+  SELECT DISTINCT c."countryProfileId", ou."tenantId" || ':' || COALESCE(os."invoicePrefix", 'INV') AS "seriesKey",
+         c."periodKey", c."lastSeq"
+  FROM "outlets" ou
+  LEFT JOIN "outlet_settings" os ON os."outletId" = ou."id"
+  JOIN "invoice_country_profiles" p ON p."countryCode" = COALESCE(os."countryCode", 'IN')
+  JOIN "invoice_counters" c ON c."countryProfileId" = p."id" AND c."seriesKey" = ''
+) s
 WHERE NOT EXISTS (
   SELECT 1 FROM "invoice_counters" x
-  WHERE x."countryProfileId" = c."countryProfileId"
-    AND x."seriesKey" = ou."tenantId" || ':' || ou."id"
-    AND x."periodKey" = c."periodKey"
+  WHERE x."countryProfileId" = s."countryProfileId" AND x."seriesKey" = s."seriesKey" AND x."periodKey" = s."periodKey"
 );
 
 -- Old shared counters are superseded by the per-outlet ones.

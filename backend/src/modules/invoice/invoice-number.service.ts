@@ -2,11 +2,15 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
 /**
- * One numbering series per outlet (PLAN 2.1, D-5): `seriesKey = "<tenantId>:<outletId>"`. Orders without an
+ * One numbering series per prefix (PLAN 2.1, D-5 as integrated): `seriesKey = "<tenantId>:<prefix>"`. Orders without an
  * outlet (legacy rows only) use "<tenantId>:legacy".
  */
-export function invoiceSeriesKey(tenantId: string, outletId: string | null | undefined): string {
-  return `${tenantId}:${outletId ?? 'legacy'}`;
+/**
+ * One numbering series per invoice prefix in a tenant: outlets with their own prefix get their own series, and
+ * outlets that still share a prefix share one series, so a number can never repeat under a prefix.
+ */
+export function invoiceSeriesKey(tenantId: string, prefix: string): string {
+  return `${tenantId}:${prefix}`;
 }
 
 @Injectable()

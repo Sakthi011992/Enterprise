@@ -37,7 +37,7 @@ export class InvoiceService {
 
     const profile = await this.resolveProfile(dto.countryCode ?? 'IN');
 
-    const seriesKey = invoiceSeriesKey(order.tenantId, order.outletId);
+    const seriesKey = invoiceSeriesKey(order.tenantId, profile.numberPrefix);
 
     return this.prisma.$transaction(async (tx) => {
       const invoiceNumber = await this.numberSvc.next(

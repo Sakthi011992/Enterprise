@@ -13,10 +13,9 @@ function fakeTx() {
 }
 
 describe('invoiceSeriesKey', () => {
-  it('is "<tenantId>:<outletId>", legacy without an outlet', () => {
-    expect(invoiceSeriesKey('t1', 'o1')).toBe('t1:o1');
-    expect(invoiceSeriesKey('t1', null)).toBe('t1:legacy');
-    expect(invoiceSeriesKey('t1', undefined)).toBe('t1:legacy');
+  it('is "<tenantId>:<prefix>", so outlets sharing a prefix share a series', () => {
+    expect(invoiceSeriesKey('t1', 'RTB')).toBe('t1:RTB');
+    expect(invoiceSeriesKey('t1', 'INV')).toBe(invoiceSeriesKey('t1', 'INV'));
   });
 });
 
@@ -25,8 +24,8 @@ describe('InvoiceNumberService', () => {
 
   it('numbers each outlet series on its own, gap-free', async () => {
     const { tx } = fakeTx();
-    const main = invoiceSeriesKey('t1', 'main');
-    const roof = invoiceSeriesKey('t1', 'roof');
+    const main = invoiceSeriesKey('t1', 'INV');
+    const roof = invoiceSeriesKey('t1', 'RTB');
     const year = String(new Date().getFullYear());
     expect(await svc.next(tx, 'p1', roof, 'RTB', 'CALENDAR_YEAR')).toBe(`RTB/${year}/000001`);
     expect(await svc.next(tx, 'p1', main, 'INV', 'CALENDAR_YEAR')).toBe(`INV/${year}/000001`);
@@ -36,8 +35,8 @@ describe('InvoiceNumberService', () => {
 
   it('two tenants with the same prefix do not share a counter', async () => {
     const { tx } = fakeTx();
-    const a = await svc.next(tx, 'p1', invoiceSeriesKey('tA', 'o1'), 'INV', 'NEVER');
-    const b = await svc.next(tx, 'p1', invoiceSeriesKey('tB', 'o1'), 'INV', 'NEVER');
+    const a = await svc.next(tx, 'p1', invoiceSeriesKey('tA', 'INV'), 'INV', 'NEVER');
+    const b = await svc.next(tx, 'p1', invoiceSeriesKey('tB', 'INV'), 'INV', 'NEVER');
     expect(a).toBe('INV/000001');
     expect(b).toBe('INV/000001');
   });

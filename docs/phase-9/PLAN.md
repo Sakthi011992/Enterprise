@@ -428,7 +428,7 @@ shared by every outlet and tenant, so each outlet's series has gaps.
   `(countryProfileId, seriesKey, periodKey)`.
 - `Invoice` gains `seriesKey String @default("")`; `invoiceNumber` stops being globally unique, and
   `@@unique([seriesKey, invoiceNumber])` replaces it.
-- `seriesKey = "<tenantId>:<outletId>"`.
+- `seriesKey = "<tenantId>:<invoicePrefix>"` (integration change: outlets that still share a prefix share a series).
 - The migration:
   - backfills `Invoice.seriesKey` from the order's tenant/outlet (`"<tenantId>:legacy"` when the order has no
     outlet);
@@ -869,7 +869,7 @@ planner.
   - the book (their journals);
   - the scope guard (no central menu, head office, company book or outlet management from a franchise session).
   CRM customers and loyalty stay shared across all outlets, franchises included.
-- **D-5 Invoice numbering per outlet** (`seriesKey = tenant:outlet`), with invoice prefixes unique per tenant.
+- **D-5 Invoice numbering per prefix** (`seriesKey = tenant:prefix`, changed at integration from tenant:outlet), with invoice prefixes unique per tenant for new outlets. Outlets that still share a prefix share one gap-free series, so a number can never repeat.
   Numbers continue from the old shared counter, so there's a one-time jump, never a repeat.
 - **D-6 Company outlets move stock at cost** through Inter-outlet clearing, with a shortage booked as wastage at the
   supplier. **Franchise supplies are sales:** cost + markup + GST, billed on **received** qty at receipt (supply
