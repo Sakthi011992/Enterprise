@@ -126,6 +126,29 @@ class OutletPersona {
   Map<String, dynamic> toJson() => {'key': key, 'name': name};
 }
 
+/// Phase 9: the live line under an outlet on the picker ("Open · 22 tables
+/// occupied"). Optional: the server may send it as `live` on each outlet.
+class OutletLive {
+  const OutletLive({required this.dayStatus, this.occupiedTables = 0, this.openOrders = 0});
+
+  /// `NOT_STARTED`, `OPEN` or `LOCKED`.
+  final String dayStatus;
+  final int occupiedTables;
+  final int openOrders;
+
+  factory OutletLive.fromJson(Map<String, dynamic> json) => OutletLive(
+        dayStatus: (json['dayStatus'] as String?) ?? 'NOT_STARTED',
+        occupiedTables: (json['occupiedTables'] as num?)?.toInt() ?? 0,
+        openOrders: (json['openOrders'] as num?)?.toInt() ?? 0,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'dayStatus': dayStatus,
+        'occupiedTables': occupiedTables,
+        'openOrders': openOrders,
+      };
+}
+
 class OutletAccess {
   const OutletAccess({
     required this.id,
@@ -134,6 +157,7 @@ class OutletAccess {
     required this.persona,
     required this.isDefault,
     this.hoView,
+    this.live,
   });
 
   final String id;
@@ -146,6 +170,9 @@ class OutletAccess {
   /// server does not say (older backends), see [canHeadOffice].
   final bool? hoView;
 
+  /// Phase 9: live status of the outlet, when the server sends it.
+  final OutletLive? live;
+
   /// Whether the picker and switcher offer "All outlets (head office)" for
   /// this outlet. Falls back to the personas that hold `ho.view` by default.
   bool get canHeadOffice => hoView ?? (persona.key == 'admin' || persona.key == 'accountant');
@@ -157,6 +184,7 @@ class OutletAccess {
         persona: OutletPersona.fromJson(json['persona'] as Map<String, dynamic>),
         isDefault: (json['isDefault'] as bool?) ?? false,
         hoView: json['hoView'] as bool?,
+        live: json['live'] is Map ? OutletLive.fromJson(Map<String, dynamic>.from(json['live'] as Map)) : null,
       );
 
   Map<String, dynamic> toJson() => {
@@ -166,6 +194,7 @@ class OutletAccess {
         'persona': persona.toJson(),
         'isDefault': isDefault,
         if (hoView != null) 'hoView': hoView,
+        if (live != null) 'live': live!.toJson(),
       };
 }
 

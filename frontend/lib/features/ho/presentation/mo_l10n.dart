@@ -62,3 +62,10 @@ String moChange(String? percent) {
 
 /// Below this width tables become cards.
 const moTableMinWidth = 1000.0;
+
+/// "Open · 22 tables occupied", "Day not started" or "Day closed".
+String moLiveLine(AppLocalizations l, String dayStatus, int occupiedTables) => switch (dayStatus) {
+      'OPEN' => l.mo_live_open(occupiedTables),
+      'LOCKED' => l.mo_live_closed,
+      _ => l.mo_live_not_started,
+    };
