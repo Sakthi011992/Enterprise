@@ -102,14 +102,32 @@ export class ApprovalsService {
 
   /** An approver with APPROVE (or EDIT) on the matching key accepts or declines a PENDING approval. */
   async decide(auth: AuthUser, id: string, dto: DecideApprovalDto) {
+    return this.decideAt({ tenantId: auth.tenantId, userId: auth.userId }, auth.outletId, auth, id, dto);
+  }
+
+  /**
+   * Phase 9 M-D: the same decision with an explicit context, so head office can decide an approval of any outlet it
+   * can see without switching outlet. `outletId` is the approval's outlet; `permissions` is the decider's persona
+   * matrix AT THAT outlet (the caller loads it); `forbiddenCode` is the error code when that persona lacks APPROVE
+   * on the key the approval needs (`APPROVER_NOT_ALLOWED` on the outlet route, `APPROVAL_FORBIDDEN` at head office).
+   * `audit` is merged into the audit metadata of an approval.
+   */
+  async decideAt(
+    actor: { tenantId: string; userId: string },
+    outletId: string,
+    permissions: Pick<AuthUser, 'permissions'>,
+    id: string,
+    dto: DecideApprovalDto,
+    opts: { forbiddenCode?: string; audit?: Record<string, unknown> } = {},
+  ) {
     const now = new Date();
-    await this.repo.expireStale(auth.outletId, now);
-    const approval = await this.repo.findApproval(id, auth.outletId);
+    await this.repo.expireStale(outletId, now);
+    const approval = await this.repo.findApproval(id, outletId);
     if (!approval) throw apiError(404, 'APPROVAL_NOT_FOUND', 'Approval not found');
 
     const key = APPROVAL_PERMISSION[approval.type as ApprovalKind];
-    if (!this.permissions.check(auth, key, 'APPROVE')) {
-      throw apiError(403, 'APPROVER_NOT_ALLOWED', 'You cannot approve this request', { permission: key });
+    if (!this.permissions.check(permissions, key, 'APPROVE')) {
+      throw apiError(403, opts.forbiddenCode ?? 'APPROVER_NOT_ALLOWED', 'You cannot approve this request', { permission: key });
     }
     if (approval.status !== ApprovalStatus.PENDING) {
       throw apiError(409, 'APPROVAL_NOT_PENDING', 'This request is no longer pending', { status: approval.status });
@@ -118,17 +136,17 @@ export class ApprovalsService {
     const updated = await this.repo.transaction(async (tx) => {
       const row = await this.repo.updateApproval(tx, id, {
         status: dto.decision,
-        approverId: auth.userId,
+        approverId: actor.userId,
         decidedAt: now,
       });
       if (dto.decision === 'APPROVED') {
         await this.audit.record(tx, {
-          tenantId: auth.tenantId,
-          actorId: auth.userId,
+          tenantId: actor.tenantId,
+          actorId: actor.userId,
           action: 'approval.approved',
           entity: 'Approval',
           entityId: id,
-          metadata: { type: approval.type, orderId: approval.orderId },
+          metadata: { type: approval.type, orderId: approval.orderId, ...(opts.audit ?? {}) },
         });
       }
       return row;

@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from 
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Can } from '../../common/decorators/can.decorator';
 import { AuthUser, CurrentUser } from '../../common/decorators/current-user.decorator';
+import { AccountingBookService } from './book.service';
 import { ChartService } from './chart.service';
 import {
   AccountsQueryDto,
@@ -30,13 +31,14 @@ export class LedgerController {
     private readonly chart: ChartService,
     private readonly journals: JournalsService,
     private readonly reports: AccountingReportsService,
+    private readonly books: AccountingBookService,
   ) {}
 
   @Get('accounts')
   @Can('accounting.view', 'VIEW')
   @ApiOperation({ summary: 'Chart of accounts as a tree with balances' })
-  accounts(@Query() q: AccountsQueryDto, @CurrentUser() auth: AuthUser) {
-    return this.chart.tree(auth, q);
+  async accounts(@Query() q: AccountsQueryDto, @CurrentUser() auth: AuthUser) {
+    return this.chart.tree(auth, q, await this.books.resolve(auth, q.book));
   }
 
   @Post('accounts')
@@ -54,14 +56,14 @@ export class LedgerController {
   @Get('ledger')
   @Can('accounting.view', 'VIEW')
   @ApiOperation({ summary: 'Lines of one account with a running balance' })
-  ledger(@Query() q: LedgerQueryDto, @CurrentUser() auth: AuthUser) {
-    return this.reports.ledger(q, auth);
+  async ledger(@Query() q: LedgerQueryDto, @CurrentUser() auth: AuthUser) {
+    return this.reports.ledger(q, auth, await this.books.resolve(auth, q.book));
   }
 
   @Get('journals')
   @Can('accounting.view', 'VIEW')
-  listJournals(@Query() q: JournalsQueryDto, @CurrentUser() auth: AuthUser) {
-    return this.journals.list(q, auth);
+  async listJournals(@Query() q: JournalsQueryDto, @CurrentUser() auth: AuthUser) {
+    return this.journals.list(q, auth, await this.books.resolve(auth, q.book));
   }
 
   @Get('journals/:id')
@@ -84,14 +86,14 @@ export class LedgerController {
 
   @Get('reports/pl')
   @Can('accounting.view', 'VIEW')
-  pl(@Query() q: PlQueryDto, @CurrentUser() auth: AuthUser) {
-    return this.reports.pl(q, auth);
+  async pl(@Query() q: PlQueryDto, @CurrentUser() auth: AuthUser) {
+    return this.reports.pl(q, auth, await this.books.resolve(auth, q.book));
   }
 
   @Get('reports/trial-balance')
   @Can('accounting.view', 'VIEW')
-  trialBalance(@Query() q: TrialBalanceQueryDto, @CurrentUser() auth: AuthUser) {
-    return this.reports.trialBalance(q, auth);
+  async trialBalance(@Query() q: TrialBalanceQueryDto, @CurrentUser() auth: AuthUser) {
+    return this.reports.trialBalance(q, auth, await this.books.resolve(auth, q.book));
   }
 
   @Post('opening-balances')

@@ -59,7 +59,7 @@ describe('ExportService', () => {
     expect(file.body).toContain('<LEDGERNAME>Food Sales</LEDGERNAME>');
     expect(file.body).toContain('<VOUCHERTYPENAME>Sales</VOUCHERTYPENAME>');
     expect(file.body).toContain('<VOUCHERTYPENAME>Purchase</VOUCHERTYPENAME>');
-    expect(repo.journalsBetween).toHaveBeenCalledWith(new Date('2026-11-01T00:00:00Z'), new Date('2026-11-30T00:00:00Z'));
+    expect(repo.journalsBetween).toHaveBeenCalledWith(new Date('2026-11-01T00:00:00Z'), new Date('2026-11-30T00:00:00Z'), undefined);
     expect(repo.vendorNames).toHaveBeenCalledWith(['v1']);
   });
 
@@ -72,6 +72,15 @@ describe('ExportService', () => {
     expect(file.contentType).toContain('text/csv');
     expect(file.body.split('\r\n')).toHaveLength(6); // header + 4 lines + trailing break
     expect(file.body).toContain('Sunrise Traders');
+  });
+
+  it('passes the book to the journal query', async () => {
+    const { svc, repo } = build();
+    const book = { kind: 'outlet' as const, outletId: 'pol' };
+
+    await svc.journalsCsv(auth, '2026-11-01', '2026-11-30', book);
+
+    expect(repo.journalsBetween).toHaveBeenCalledWith(expect.any(Date), expect.any(Date), book);
   });
 
   it('refuses a missing, malformed, inverted or over-long range', async () => {
