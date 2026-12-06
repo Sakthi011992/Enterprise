@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { AccountType, JournalSource, Prisma, StockMovementType } from '@prisma/client';
+import { AccountType, JournalSource, OutletOwnership, Prisma, StockMovementType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { BookScope, bookEntryWhere } from './book';
 
 export type Tx = Prisma.TransactionClient;
 
@@ -57,6 +58,8 @@ export interface JournalFilter {
   from?: Date;
   to?: Date;
   outletId?: string;
+  /** Phase 9: the book the entries must belong to (absent = every entry, as before). */
+  book?: BookScope;
 }
 
 export interface MovementRow {
@@ -199,7 +202,7 @@ export class AccountingRepository {
     return {
       tenantId,
       ...(f.source ? { source: f.source } : {}),
-      ...(f.outletId ? { outletId: f.outletId } : {}),
+      ...bookEntryWhere(f.book, f.outletId),
       ...(f.from || f.to ? { date: { ...(f.from ? { gte: f.from } : {}), ...(f.to ? { lte: f.to } : {}) } } : {}),
     };
   }
@@ -234,9 +237,9 @@ export class AccountingRepository {
   // ---------------------------------------------------------------------------
 
   /** Σ debit and Σ credit per account over entries in [from, to] (either bound optional). */
-  async balancesByAccount(tenantId: string, f: { from?: Date; to?: Date; before?: Date; outletId?: string }) {
+  async balancesByAccount(tenantId: string, f: { from?: Date; to?: Date; before?: Date; outletId?: string; book?: BookScope }) {
     const entry: Prisma.JournalEntryWhereInput = {
-      ...(f.outletId ? { outletId: f.outletId } : {}),
+      ...bookEntryWhere(f.book, f.outletId),
       ...(f.from || f.to || f.before
         ? {
             date: {
@@ -260,13 +263,13 @@ export class AccountingRepository {
   }
 
   /** Σ debit and Σ credit of the given accounts' lines dated before `before`. */
-  async sumBefore(tenantId: string, accountIds: string[], before: Date, f: { partyId?: string; outletId?: string }) {
+  async sumBefore(tenantId: string, accountIds: string[], before: Date, f: { partyId?: string; outletId?: string; book?: BookScope }) {
     const r = await this.prisma.journalLine.aggregate({
       where: {
         tenantId,
         accountId: { in: accountIds },
         ...(f.partyId ? { partyId: f.partyId } : {}),
-        entry: { date: { lt: before }, ...(f.outletId ? { outletId: f.outletId } : {}) },
+        entry: { date: { lt: before }, ...bookEntryWhere(f.book, f.outletId) },
       },
       _sum: { debit: true, credit: true },
     });
@@ -274,14 +277,14 @@ export class AccountingRepository {
   }
 
   /** Lines of the given accounts, oldest first (date, journal number, line order). */
-  ledgerLines(tenantId: string, accountIds: string[], f: { from?: Date; to?: Date; partyId?: string; outletId?: string }) {
+  ledgerLines(tenantId: string, accountIds: string[], f: { from?: Date; to?: Date; partyId?: string; outletId?: string; book?: BookScope }) {
     return this.prisma.journalLine.findMany({
       where: {
         tenantId,
         accountId: { in: accountIds },
         ...(f.partyId ? { partyId: f.partyId } : {}),
         entry: {
-          ...(f.outletId ? { outletId: f.outletId } : {}),
+          ...bookEntryWhere(f.book, f.outletId),
           ...(f.from || f.to ? { date: { ...(f.from ? { gte: f.from } : {}), ...(f.to ? { lte: f.to } : {}) } } : {}),
         },
       },
@@ -314,6 +317,18 @@ export class AccountingRepository {
   async outletTimezone(outletId: string, tx?: Tx): Promise<string> {
     const o = await this.db(tx).outlet.findFirst({ where: { id: outletId }, select: { timezone: true } });
     return o?.timezone ?? 'Asia/Kolkata';
+  }
+
+  /** Phase 9: the outlet's ownership, or null when the outlet does not exist (for this tenant). */
+  async outletOwnership(outletId: string): Promise<OutletOwnership | null> {
+    const o = await this.prisma.outlet.findFirst({ where: { id: outletId }, select: { ownership: true } });
+    return o?.ownership ?? null;
+  }
+
+  /** Phase 9: ids of the tenant's franchise outlets (their journals are the franchisee's book, not the company's). */
+  async franchiseOutletIds(tenantId: string): Promise<string[]> {
+    const rows = await this.prisma.outlet.findMany({ where: { tenantId, ownership: 'FRANCHISE' }, select: { id: true } });
+    return rows.map((r) => r.id);
   }
 
   // ---------------------------------------------------------------------------

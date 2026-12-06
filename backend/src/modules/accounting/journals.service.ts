@@ -5,6 +5,7 @@ import { apiError } from '../../common/filters/api-error';
 import { buildMeta } from '../../common/dto/pagination.dto';
 import { isoDate, money } from './accounting-math';
 import { AccountingRepository, AccountRow, Tx } from './accounting.repository';
+import { BookScope } from './book';
 import { LedgerService, PostLineInput, toLedgerDate } from './ledger.service';
 import { CreateJournalDto, JournalsQueryDto, OpeningBalancesDto, ReverseJournalDto } from './dto/ledger.dto';
 
@@ -35,7 +36,7 @@ export class JournalsService {
   ) {}
 
   /** GET /accounting/journals */
-  async list(q: JournalsQueryDto, auth: Pick<AuthUser, 'tenantId'>) {
+  async list(q: JournalsQueryDto, auth: Pick<AuthUser, 'tenantId'>, book?: BookScope) {
     const { rows, total } = await this.repo.listEntries(
       auth.tenantId,
       {
@@ -43,6 +44,7 @@ export class JournalsService {
         ...(q.from ? { from: toLedgerDate(q.from) } : {}),
         ...(q.to ? { to: toLedgerDate(q.to) } : {}),
         ...(q.outletId ? { outletId: q.outletId } : {}),
+        ...(book ? { book } : {}),
       },
       (q.page - 1) * q.limit,
       q.limit,

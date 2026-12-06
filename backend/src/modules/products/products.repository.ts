@@ -38,7 +38,10 @@ export class ProductsRepository {
     notListedAt: { tenantId: string; outletIds: string[] } = { tenantId: '', outletIds: [] },
   ) {
     return this.prisma.$transaction(async (tx) => {
-      const product = await tx.product.create({ data });
+      // The transaction client isn't loosely typed, so tenantId is set here (the scope extension sets it too).
+      const product = await tx.product.create({
+        data: { ...data, tenantId: notListedAt.tenantId } as Prisma.ProductUncheckedCreateInput,
+      });
       if (notListedAt.outletIds.length > 0) {
         await tx.productOutlet.createMany({
           data: notListedAt.outletIds.map((outletId) => ({

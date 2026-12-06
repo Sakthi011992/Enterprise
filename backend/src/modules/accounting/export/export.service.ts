@@ -4,6 +4,7 @@ import { apiError } from '../../../common/filters/api-error';
 import { toDateOnly } from '../../../common/pricing/business-date';
 import { AccountingConfigService } from '../../accounting-config/accounting-config.service';
 import { tallyXml } from '../accounting-math';
+import { BookScope } from '../book';
 import { AccountLookup, ExportJournal, journalsCsv, partyKey, PartyLookup, toTallyVouchers } from './export-format';
 import { ExportRepository } from './export.repository';
 
@@ -35,8 +36,8 @@ export class ExportService {
     return { from, to, a, b };
   }
 
-  private async load(a: Date, b: Date): Promise<{ journals: ExportJournal[]; accounts: AccountLookup; parties: PartyLookup }> {
-    const journals = await this.repo.journalsBetween(a, b);
+  private async load(a: Date, b: Date, book?: BookScope): Promise<{ journals: ExportJournal[]; accounts: AccountLookup; parties: PartyLookup }> {
+    const journals = await this.repo.journalsBetween(a, b, book);
     const accountIds = [...new Set(journals.flatMap((j) => j.lines.map((l) => l.accountId)))];
     const vendorIds = new Set<string>();
     const customerIds = new Set<string>();
@@ -62,10 +63,10 @@ export class ExportService {
     return { journals, accounts, parties };
   }
 
-  async tally(auth: AuthUser, from?: string, to?: string): Promise<ExportFile> {
+  async tally(auth: AuthUser, from?: string, to?: string, book?: BookScope): Promise<ExportFile> {
     const r = this.range(from, to);
     const cfg = await this.config.get(auth.tenantId);
-    const { journals, accounts, parties } = await this.load(r.a, r.b);
+    const { journals, accounts, parties } = await this.load(r.a, r.b, book);
     return {
       filename: `tally-${r.from}-${r.to}.xml`,
       contentType: 'application/xml; charset=utf-8',
@@ -73,9 +74,9 @@ export class ExportService {
     };
   }
 
-  async journalsCsv(_auth: AuthUser, from?: string, to?: string): Promise<ExportFile> {
+  async journalsCsv(_auth: AuthUser, from?: string, to?: string, book?: BookScope): Promise<ExportFile> {
     const r = this.range(from, to);
-    const { journals, accounts, parties } = await this.load(r.a, r.b);
+    const { journals, accounts, parties } = await this.load(r.a, r.b, book);
     return {
       filename: `journals-${r.from}-${r.to}.csv`,
       contentType: 'text/csv; charset=utf-8',

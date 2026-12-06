@@ -75,6 +75,8 @@ import { FranchiseScopeGuard } from './common/guards/franchise-scope.guard';
 import { OutletScopeModule } from './common/tenancy/outlet-scope.module';
 import { MultiOutletModule } from './modules/multi-outlet/multi-outlet.module';
 import { SupplyModule } from './modules/supply/supply.module';
+import { HoModule } from './modules/ho/ho.module'; // Phase 9 M-D
+import { FranchiseModule } from './modules/franchise/franchise.module'; // Phase 9 M-D
 import { TenantContextMiddleware } from './common/tenancy/tenant-context.middleware';
 
 @Module({
@@ -155,6 +157,8 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     HrModule, // Phase 8 H-B: after HrConfigModule (literal /hr/config first); no GET /hr/:id
     MultiOutletModule, // Phase 9 M-A: literal /multi-outlet/config
     SupplyModule, // Phase 9 M-C: /supply/** (indents, board, recipes, production)
+    HoModule, // Phase 9 M-D: /ho/**
+    FranchiseModule, // Phase 9 M-D: /franchise/**
   ],
   providers: [
     // Registration order is run order: authenticate, then @Can, then legacy @Roles.

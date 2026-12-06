@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { DEFAULT_CHART } from '../accounting-config/default-chart';
+import { entryInBook } from './book';
 
 const D = (v: Prisma.Decimal | number | string | null | undefined) => new Prisma.Decimal(v ?? 0);
 
@@ -111,17 +112,18 @@ export class FakeAccountingRepo {
   };
   listEntries = async (_t: string, f: any, skip: number, take: number) => {
     let rows = this.entries.filter(
-      (e) => (!f.source || e.source === f.source) && (!f.outletId || e.outletId === f.outletId) && (!f.from || e.date >= f.from) && (!f.to || e.date <= f.to),
+      (e) => (!f.source || e.source === f.source) && (!f.outletId || e.outletId === f.outletId) && (!f.book || entryInBook(f.book, e.outletId)) && (!f.from || e.date >= f.from) && (!f.to || e.date <= f.to),
     );
     rows = [...rows].sort((a, b) => (b.date.getTime() - a.date.getTime()) || (a.number < b.number ? 1 : -1));
     return { rows: rows.slice(skip, skip + take), total: rows.length };
   };
   reversedIdsAmong = async (_t: string, ids: string[]) => new Set(this.entries.filter((e) => e.reversalOfId && ids.includes(e.reversalOfId)).map((e) => e.reversalOfId));
 
-  private lineRows(ids: string[] | null, f: { from?: Date; to?: Date; before?: Date; outletId?: string; partyId?: string }) {
+  private lineRows(ids: string[] | null, f: { from?: Date; to?: Date; before?: Date; outletId?: string; partyId?: string; book?: any }) {
     const out: any[] = [];
     for (const e of this.entries) {
       if (f.outletId && e.outletId !== f.outletId) continue;
+      if (f.book && !entryInBook(f.book, e.outletId)) continue;
       if (f.from && e.date < f.from) continue;
       if (f.to && e.date > f.to) continue;
       if (f.before && !(e.date < f.before)) continue;
@@ -157,6 +159,10 @@ export class FakeAccountingRepo {
     this.locked.add(`${outletId}|${date}`);
   }
   outletTimezone = async () => this.timezone;
+  /** Phase 9: outlet id -> ownership (absent = unknown outlet). */
+  ownerships = new Map<string, string>();
+  outletOwnership = async (id: string) => (this.ownerships.get(id) as any) ?? null;
+  franchiseOutletIds = async () => [...this.ownerships].filter(([, o]) => o === 'FRANCHISE').map(([id]) => id);
   nextCounter = async (_tx: unknown, _t: string, key: string) => {
     const n = (this.counters.get(key) ?? 0) + 1;
     this.counters.set(key, n);

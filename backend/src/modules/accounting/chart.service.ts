@@ -5,6 +5,7 @@ import { apiError } from '../../common/filters/api-error';
 import { AccountingSetupService } from '../accounting-config/accounting-setup.service';
 import { money } from './accounting-math';
 import { AccountingRepository, AccountRow } from './accounting.repository';
+import { BookScope } from './book';
 import { toLedgerDate } from './ledger.service';
 import { CreateAccountDto, UpdateAccountDto } from './dto/ledger.dto';
 
@@ -51,12 +52,13 @@ export class ChartService {
   ) {}
 
   /** GET /accounting/accounts: the whole chart as a tree with balances as of `asOf` (default: everything posted). */
-  async tree(auth: Pick<AuthUser, 'tenantId'>, q: { asOf?: string; outletId?: string }): Promise<{ asOf: string | null; data: AccountNode[] }> {
+  async tree(auth: Pick<AuthUser, 'tenantId'>, q: { asOf?: string; outletId?: string }, book?: BookScope): Promise<{ asOf: string | null; data: AccountNode[] }> {
     await this.setup.ensureChart(auth.tenantId);
     const accounts = await this.repo.listAccounts(auth.tenantId);
     const balances = await this.repo.balancesByAccount(auth.tenantId, {
       ...(q.asOf ? { to: toLedgerDate(q.asOf) } : {}),
       ...(q.outletId ? { outletId: q.outletId } : {}),
+      ...(book ? { book } : {}),
     });
     return { asOf: q.asOf ?? null, data: buildTree(accounts, new Map(balances.map((b) => [b.accountId, b]))) };
   }

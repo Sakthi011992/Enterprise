@@ -19,6 +19,9 @@ import {
 } from 'class-validator';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** Phase 9: which book a report reads: `company` (default) or `outlet:<outlet id>`. A franchise session is forced to its own outlet's book. */
+const BOOK_RE = /^(company|outlet:[0-9a-fA-F-]{36})$/;
+const BOOK_DOC = { description: 'company (default) | outlet:<outlet id>', example: 'company' };
 const ACCOUNT_TYPES = ['ASSET', 'LIABILITY', 'EQUITY', 'INCOME', 'EXPENSE'] as const;
 const SOURCES = [
   'MANUAL',
@@ -33,6 +36,11 @@ const SOURCES = [
   'HOUSE_SETTLEMENT',
   'BANK_MATCH',
   'OPENING',
+  'TIP_PAYOUT',
+  'INTER_OUTLET',
+  'FRANCHISE_SUPPLY',
+  'ROYALTY',
+  'FRANCHISE_RECEIPT',
 ] as const;
 /** A decimal amount with at most 2 places, as a string or number in the JSON body. */
 const AMOUNT_RE = /^\d{1,12}(\.\d{1,2})?$/;
@@ -46,6 +54,7 @@ export class AccountsQueryDto {
   asOf?: string;
 
   @ApiPropertyOptional() @IsOptional() @IsUUID() outletId?: string;
+  @ApiPropertyOptional(BOOK_DOC) @IsOptional() @Matches(BOOK_RE, { message: 'book must be company or outlet:<outlet id>' }) book?: string;
 }
 
 export class CreateAccountDto {
@@ -72,6 +81,7 @@ export class LedgerQueryDto {
   @ApiPropertyOptional() @IsOptional() @Matches(DATE_RE) to?: string;
   @ApiPropertyOptional({ description: 'Vendor or customer id (sub-ledger)' }) @IsOptional() @IsString() @MaxLength(64) partyId?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() outletId?: string;
+  @ApiPropertyOptional(BOOK_DOC) @IsOptional() @Matches(BOOK_RE, { message: 'book must be company or outlet:<outlet id>' }) book?: string;
 
   @ApiPropertyOptional({ default: 1 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1;
   @ApiPropertyOptional({ default: 100, maximum: 500 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(500) limit = 100;
@@ -82,6 +92,7 @@ export class JournalsQueryDto {
   @ApiPropertyOptional() @IsOptional() @Matches(DATE_RE) from?: string;
   @ApiPropertyOptional() @IsOptional() @Matches(DATE_RE) to?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() outletId?: string;
+  @ApiPropertyOptional(BOOK_DOC) @IsOptional() @Matches(BOOK_RE, { message: 'book must be company or outlet:<outlet id>' }) book?: string;
 
   @ApiPropertyOptional({ default: 1 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1;
   @ApiPropertyOptional({ default: 20, maximum: 100 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit = 20;
@@ -119,11 +130,13 @@ export class PlQueryDto {
   @ApiProperty({ example: '2026-11-01' }) @Matches(DATE_RE) from!: string;
   @ApiProperty({ example: '2026-11-30' }) @Matches(DATE_RE) to!: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() outletId?: string;
+  @ApiPropertyOptional(BOOK_DOC) @IsOptional() @Matches(BOOK_RE, { message: 'book must be company or outlet:<outlet id>' }) book?: string;
 }
 
 export class TrialBalanceQueryDto {
   @ApiPropertyOptional({ example: '2026-11-30', description: 'Default: today' }) @IsOptional() @Matches(DATE_RE) asOf?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() outletId?: string;
+  @ApiPropertyOptional(BOOK_DOC) @IsOptional() @Matches(BOOK_RE, { message: 'book must be company or outlet:<outlet id>' }) book?: string;
 }
 
 export class OpeningLineDto {

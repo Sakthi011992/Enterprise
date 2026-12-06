@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AccountingConfigModule } from '../accounting-config/accounting-config.module';
 import { AccountingHooksModule } from './accounting-hooks';
 import { AccountingRepository } from './accounting.repository';
+import { AccountingBookService } from './book.service';
 import { ChartService } from './chart.service';
 import { JournalsService } from './journals.service';
 import { LedgerController } from './ledger.controller';
@@ -19,7 +20,7 @@ import { AccountingReportsService } from './reports.service';
 @Module({
   imports: [AccountingConfigModule, AccountingHooksModule],
   controllers: [LedgerController],
-  providers: [AccountingRepository, LedgerService, AccountingPostingService, ChartService, JournalsService, AccountingReportsService],
-  exports: [LedgerService, AccountingRepository, AccountingPostingService],
+  providers: [AccountingRepository, LedgerService, AccountingPostingService, ChartService, JournalsService, AccountingReportsService, AccountingBookService],
+  exports: [LedgerService, AccountingRepository, AccountingPostingService, AccountingBookService],
 })
 export class AccountingModule {}
