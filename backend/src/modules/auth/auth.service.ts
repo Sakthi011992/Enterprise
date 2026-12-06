@@ -330,16 +330,22 @@ export class AuthService {
   }
 
   private outletSummary(row: {
-    outlet: { id: string; name: string; code: string };
-    persona: { key: string; name: string };
+    outlet: { id: string; name: string; code: string; kind?: string; ownership?: string };
+    persona: { key: string; name: string; permissions?: { permissionKey: string; level: string }[] };
     isDefault: boolean;
   }) {
+    const ownership = row.outlet.ownership ?? 'COMPANY_OWNED';
+    const hoGrant = row.persona.permissions?.find((p) => p.permissionKey === 'ho.view');
     return {
       id: row.outlet.id,
       name: row.outlet.name,
       code: row.outlet.code,
+      kind: row.outlet.kind ?? 'OUTLET',
+      ownership,
       persona: { key: row.persona.key, name: row.persona.name },
       isDefault: row.isDefault,
+      // Head office is never offered from a franchise outlet (FRANCHISE_SCOPE).
+      hoView: ownership !== 'FRANCHISE' && !!hoGrant && hoGrant.level !== 'NONE',
     };
   }
 

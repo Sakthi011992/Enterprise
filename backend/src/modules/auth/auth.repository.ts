@@ -59,7 +59,8 @@ export class AuthRepository {
   activeOutletRows(userId: string, tenantId: string) {
     return this.prisma.userOutlet.findMany({
       where: { userId, outlet: { tenantId, isActive: true } },
-      include: { outlet: true, persona: true },
+      // Phase 9: the ho.view grant tells the picker whether to offer "All outlets (head office)".
+      include: { outlet: true, persona: { include: { permissions: { where: { permissionKey: 'ho.view' } } } } },
       orderBy: { outlet: { code: 'asc' } },
     });
   }

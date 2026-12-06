@@ -158,6 +158,8 @@ class OutletAccess {
     required this.isDefault,
     this.hoView,
     this.live,
+    this.kind = 'OUTLET',
+    this.ownership = 'COMPANY_OWNED',
   });
 
   final String id;
@@ -173,6 +175,15 @@ class OutletAccess {
   /// Phase 9: live status of the outlet, when the server sends it.
   final OutletLive? live;
 
+  /// Phase 9: `OUTLET` or `CENTRAL_KITCHEN`.
+  final String kind;
+
+  /// Phase 9: `COMPANY_OWNED` or `FRANCHISE`.
+  final String ownership;
+
+  bool get isFranchise => ownership == 'FRANCHISE';
+  bool get isCentralKitchen => kind == 'CENTRAL_KITCHEN';
+
   /// Whether the picker and switcher offer "All outlets (head office)" for
   /// this outlet. Falls back to the personas that hold `ho.view` by default.
   bool get canHeadOffice => hoView ?? (persona.key == 'admin' || persona.key == 'accountant');
@@ -185,6 +196,8 @@ class OutletAccess {
         isDefault: (json['isDefault'] as bool?) ?? false,
         hoView: json['hoView'] as bool?,
         live: json['live'] is Map ? OutletLive.fromJson(Map<String, dynamic>.from(json['live'] as Map)) : null,
+        kind: (json['kind'] as String?) ?? 'OUTLET',
+        ownership: (json['ownership'] as String?) ?? 'COMPANY_OWNED',
       );
 
   Map<String, dynamic> toJson() => {
@@ -195,6 +208,8 @@ class OutletAccess {
         'isDefault': isDefault,
         if (hoView != null) 'hoView': hoView,
         if (live != null) 'live': live!.toJson(),
+        'kind': kind,
+        'ownership': ownership,
       };
 }
 
