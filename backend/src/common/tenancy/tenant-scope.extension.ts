@@ -82,6 +82,18 @@ export const TENANT_MODELS = [
   'ShiftSwap',
   'TipPool',
   'HrConfig',
+  // Phase 9 (multi-outlet). All carry a tenantId except IndentLine and ProductionRecipeLine (child rows), which
+  // are deliberately NOT listed (same rule as ReservationTable). Creates must pass tenantId (not in TenantScopedDelegate).
+  'FranchiseAgreement',
+  'ProductOutlet',
+  'VariantOutletPrice',
+  'ComboOutlet',
+  'Indent',
+  'ProductionRecipe',
+  'ProductionBatch',
+  'FranchiseStatement',
+  'FranchiseReceipt',
+  'MultiOutletConfig',
 ] as const;
 
 export type TenantModel = (typeof TENANT_MODELS)[number];
