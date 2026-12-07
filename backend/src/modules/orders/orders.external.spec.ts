@@ -6,6 +6,9 @@ import { OrderPricingService } from './order-pricing.service';
 import { OrdersService } from './orders.service';
 import { ExternalOrderInput } from './external-order';
 
+/** A stand-in transaction client: the fakes ignore it. */
+const TX = {} as Prisma.TransactionClient;
+
 const D = (v: number | string) => new Prisma.Decimal(v);
 const codeOf = (e: unknown) => (e as HttpException).getResponse() as { code: string };
 const rejects = async (p: Promise<unknown>) => {
@@ -115,7 +118,7 @@ const own = (over: Partial<ExternalOrderInput> = {}): ExternalOrderInput => ({
 describe('OrdersService.createExternal', () => {
   it('Swiggy order: channel prices, packaging, merchant discount, no tax at all = 1,195', async () => {
     const { svc, fx } = build();
-    const v = await svc.createExternal({}, swiggy(), auth);
+    const v = await svc.createExternal(TX, swiggy(), auth);
 
     expect(v.totals.grandTotal).toBe('1195.00');
     expect(v.totals.taxTotal).toBe('0.00');
@@ -151,7 +154,7 @@ describe('OrdersService.createExternal', () => {
 
   it('keeps the tax class of an eco-tax line (revenue mapping) but no rate and no components', async () => {
     const { fx, svc } = build();
-    await svc.createExternal({}, swiggy(), auth);
+    await svc.createExternal(TX, swiggy(), auth);
     const line = fx.items[0];
     expect(line.taxClassId).toBe('tc5');
     expect(line.taxBreakdown.snapshot.rate).toBe('0.00');
@@ -161,7 +164,7 @@ describe('OrdersService.createExternal', () => {
 
   it('own order: 680 + 20 packaging + 40 delivery = 740, GST 5 % = 37, total 777 (CGST 18.50 + SGST 18.50)', async () => {
     const { svc } = build();
-    const v = await svc.createExternal({}, own(), auth);
+    const v = await svc.createExternal(TX, own(), auth);
 
     expect(v.totals.subtotal).toBe('740.00');
     expect(v.totals.taxTotal).toBe('37.00');
@@ -178,44 +181,44 @@ describe('OrdersService.createExternal', () => {
 
   it('uses the given prices, not the catalogue price (380 -> 420)', async () => {
     const { svc } = build();
-    const v = await svc.createExternal({}, swiggy({ lines: [{ productId: 'pBiryani', qty: 1, unitPrice: 420 }], packaging: 0, discount: 0 }), auth);
+    const v = await svc.createExternal(TX, swiggy({ lines: [{ productId: 'pBiryani', qty: 1, unitPrice: 420 }], packaging: 0, discount: 0 }), auth);
     expect(v.items[0].unitPrice).toBe('420.00');
     expect(v.totals.grandTotal).toBe('420.00');
   });
 
   it('an aggregator order keeps the platform amounts to the paisa (no round-off)', async () => {
     const { svc } = build({ rounding: 'NEAREST_1' });
-    const v = await svc.createExternal({}, swiggy({ lines: [{ productId: 'pBiryani', qty: 1, unitPrice: '419.50' }], packaging: 0, discount: 0 }), auth);
+    const v = await svc.createExternal(TX, swiggy({ lines: [{ productId: 'pBiryani', qty: 1, unitPrice: '419.50' }], packaging: 0, discount: 0 }), auth);
     expect(v.totals.grandTotal).toBe('419.50');
     expect(v.totals.roundOff).toBe('0.00');
   });
 
   it('is idempotent on onlineOrderId', async () => {
     const { svc, repo } = build();
-    const first = await svc.createExternal({}, swiggy(), auth);
-    const again = await svc.createExternal({}, swiggy(), auth);
+    const first = await svc.createExternal(TX, swiggy(), auth);
+    const again = await svc.createExternal(TX, swiggy(), auth);
     expect(again.id).toBe(first.id);
     expect(repo.createOrder).toHaveBeenCalledTimes(1);
   });
 
   it('adds a suffix when the display number is taken at the outlet, and uses the sequence without a hint', async () => {
     const taken = build({ numbersTaken: ['SWG-4821', 'SWG-4821-2'] });
-    expect((await taken.svc.createExternal({}, swiggy(), auth)).orderNumber).toBe('SWG-4821-3');
+    expect((await taken.svc.createExternal(TX, swiggy(), auth)).orderNumber).toBe('SWG-4821-3');
     const none = build();
-    expect((await none.svc.createExternal({}, swiggy({ orderNumberHint: null }), auth)).orderNumber).toBe('A-1');
+    expect((await none.svc.createExternal(TX, swiggy({ orderNumberHint: null }), auth)).orderNumber).toBe('A-1');
   });
 
   it('refuses an unknown product, a negative price, an empty basket and a bad quantity', async () => {
     const { svc } = build();
-    expect(await rejects(svc.createExternal({}, swiggy({ lines: [{ productId: 'nope', qty: 1, unitPrice: 10 }] }), auth))).toBe('ITEM_UNAVAILABLE');
-    expect(await rejects(svc.createExternal({}, swiggy({ lines: [{ productId: 'pBiryani', qty: 1, unitPrice: -1 }] }), auth))).toBe('INVALID_PRICE');
-    expect(await rejects(svc.createExternal({}, swiggy({ lines: [] }), auth))).toBe('ITEMS_REQUIRED');
-    expect(await rejects(svc.createExternal({}, swiggy({ lines: [{ productId: 'pBiryani', qty: 0, unitPrice: 10 }] }), auth))).toBe('INVALID_QUANTITY');
+    expect(await rejects(svc.createExternal(TX, swiggy({ lines: [{ productId: 'nope', qty: 1, unitPrice: 10 }] }), auth))).toBe('ITEM_UNAVAILABLE');
+    expect(await rejects(svc.createExternal(TX, swiggy({ lines: [{ productId: 'pBiryani', qty: 1, unitPrice: -1 }] }), auth))).toBe('INVALID_PRICE');
+    expect(await rejects(svc.createExternal(TX, swiggy({ lines: [] }), auth))).toBe('ITEMS_REQUIRED');
+    expect(await rejects(svc.createExternal(TX, swiggy({ lines: [{ productId: 'pBiryani', qty: 0, unitPrice: 10 }] }), auth))).toBe('INVALID_QUANTITY');
   });
 
   it('does not call the stock ledger or the printer: nothing reaches the kitchen before accept sends it', async () => {
     const { svc, stock, print } = build();
-    await svc.createExternal({}, swiggy(), auth);
+    await svc.createExternal(TX, swiggy(), auth);
     expect(stock.deductForSentItems).not.toHaveBeenCalled();
     expect(print.queueTicket).not.toHaveBeenCalled();
   });
@@ -224,8 +227,8 @@ describe('OrdersService.createExternal', () => {
 describe('OrdersService.settleExternal', () => {
   it('AGGREGATOR: pays 1,195 by AGGREGATOR, closes the order and issues NO invoice', async () => {
     const { svc, fx, invoices, crm } = build();
-    await svc.createExternal({}, swiggy(), auth);
-    const v = await svc.settleExternal({}, 'ord1', 'AGGREGATOR', auth);
+    await svc.createExternal(TX, swiggy(), auth);
+    const v = await svc.settleExternal(TX, 'ord1', 'AGGREGATOR', auth);
 
     expect(fx.payments).toHaveLength(1);
     expect([fx.payments[0].paymentMethod, fx.payments[0].amount.toFixed(2)]).toEqual(['AGGREGATOR', '1195.00']);
@@ -239,8 +242,8 @@ describe('OrdersService.settleExternal', () => {
 
   it('own order by CASH: invoiced as usual with GST', async () => {
     const { svc, fx, invoices } = build();
-    await svc.createExternal({}, own(), auth);
-    const v = await svc.settleExternal({}, 'ord1', 'CASH', auth);
+    await svc.createExternal(TX, own(), auth);
+    const v = await svc.settleExternal(TX, 'ord1', 'CASH', auth);
 
     expect(invoices.issueForOrder).toHaveBeenCalledTimes(1);
     expect(invoices.issueForOrder.mock.calls[0][1].grandTotal.toFixed(2)).toBe('777.00');
@@ -251,36 +254,36 @@ describe('OrdersService.settleExternal', () => {
 
   it('own order by UPI is invoiced too', async () => {
     const { svc, invoices } = build();
-    await svc.createExternal({}, own(), auth);
-    await svc.settleExternal({}, 'ord1', 'UPI', auth);
+    await svc.createExternal(TX, own(), auth);
+    await svc.settleExternal(TX, 'ord1', 'UPI', auth);
     expect(invoices.issueForOrder).toHaveBeenCalledTimes(1);
   });
 
   it('refuses the AGGREGATOR tender on an own order', async () => {
     const { svc } = build();
-    await svc.createExternal({}, own(), auth);
-    expect(await rejects(svc.settleExternal({}, 'ord1', 'AGGREGATOR', auth))).toBe('AGGREGATOR_TENDER_NOT_ALLOWED');
+    await svc.createExternal(TX, own(), auth);
+    expect(await rejects(svc.settleExternal(TX, 'ord1', 'AGGREGATOR', auth))).toBe('AGGREGATOR_TENDER_NOT_ALLOWED');
   });
 
   it('is idempotent: a closed order is returned untouched', async () => {
     const { svc, fx } = build();
-    await svc.createExternal({}, swiggy(), auth);
-    await svc.settleExternal({}, 'ord1', 'AGGREGATOR', auth);
-    await svc.settleExternal({}, 'ord1', 'AGGREGATOR', auth);
+    await svc.createExternal(TX, swiggy(), auth);
+    await svc.settleExternal(TX, 'ord1', 'AGGREGATOR', auth);
+    await svc.settleExternal(TX, 'ord1', 'AGGREGATOR', auth);
     expect(fx.payments).toHaveLength(1);
   });
 
   it('refuses a voided order and respects a locked day', async () => {
     const a = build();
-    await a.svc.createExternal({}, swiggy(), auth);
-    await a.svc.voidExternal({}, 'ord1', 'store_closed', auth);
-    expect(await rejects(a.svc.settleExternal({}, 'ord1', 'AGGREGATOR', auth))).toBe('ORDER_NOT_PAYABLE');
+    await a.svc.createExternal(TX, swiggy(), auth);
+    await a.svc.voidExternal(TX, 'ord1', 'store_closed', auth);
+    expect(await rejects(a.svc.settleExternal(TX, 'ord1', 'AGGREGATOR', auth))).toBe('ORDER_NOT_PAYABLE');
   });
 
   it('tells the realtime channel once the caller has committed', async () => {
     const { svc, realtime } = build();
-    await svc.createExternal({}, swiggy(), auth);
-    const tx = {};
+    await svc.createExternal(TX, swiggy(), auth);
+    const tx = {} as Prisma.TransactionClient;
     await svc.settleExternal(tx, 'ord1', 'AGGREGATOR', auth);
     expect(realtime.publish).not.toHaveBeenCalled();
     await svc.publishExternalOutbox(tx);
@@ -295,8 +298,8 @@ describe('OrdersService.settleExternal', () => {
 describe('OrdersService.voidExternal', () => {
   it('voids with the reason, no approval; unsent order prints nothing', async () => {
     const { svc, fx, print, audit } = build();
-    await svc.createExternal({}, swiggy(), auth);
-    const tx = {};
+    await svc.createExternal(TX, swiggy(), auth);
+    const tx = {} as Prisma.TransactionClient;
     const v = await svc.voidExternal(tx, 'ord1', 'customer_cancelled', auth);
     expect(v.status).toBe('VOID');
     expect(fx.order.voidReason).toBe('customer_cancelled');
@@ -307,9 +310,9 @@ describe('OrdersService.voidExternal', () => {
 
   it('prints a cancellation ticket for the sent food only (not the packaging line) and reverses the stock as wastage', async () => {
     const { svc, fx, print, stock } = build();
-    await svc.createExternal({}, swiggy(), auth);
+    await svc.createExternal(TX, swiggy(), auth);
     for (const i of fx.items) if (i.status === 'NEW') i.status = 'SENT'; // the accept flow sent the tickets
-    const tx = {};
+    const tx = {} as Prisma.TransactionClient;
     await svc.voidExternal(tx, 'ord1', 'customer_cancelled', auth);
 
     expect(stock.reverseSale).toHaveBeenCalledTimes(1);
@@ -323,22 +326,22 @@ describe('OrdersService.voidExternal', () => {
 
   it('refuses a closed order, and is idempotent on a void order', async () => {
     const { svc } = build();
-    await svc.createExternal({}, swiggy(), auth);
-    await svc.settleExternal({}, 'ord1', 'AGGREGATOR', auth);
-    expect(await rejects(svc.voidExternal({}, 'ord1', 'x', auth))).toBe('ORDER_NOT_OPEN'); // CLOSED is not editable
+    await svc.createExternal(TX, swiggy(), auth);
+    await svc.settleExternal(TX, 'ord1', 'AGGREGATOR', auth);
+    expect(await rejects(svc.voidExternal(TX, 'ord1', 'x', auth))).toBe('ORDER_NOT_OPEN'); // CLOSED is not editable
 
     const b = build();
-    await b.svc.createExternal({}, swiggy(), auth);
-    await b.svc.voidExternal({}, 'ord1', 'x', auth);
-    const again = await b.svc.voidExternal({}, 'ord1', 'x', auth);
+    await b.svc.createExternal(TX, swiggy(), auth);
+    await b.svc.voidExternal(TX, 'ord1', 'x', auth);
+    const again = await b.svc.voidExternal(TX, 'ord1', 'x', auth);
     expect(again.status).toBe('VOID');
   });
 
   it('respects a locked business day', async () => {
     const { svc } = build();
-    await svc.createExternal({}, swiggy(), auth);
+    await svc.createExternal(TX, swiggy(), auth);
     const locked: any = { assertOpenAt: jest.fn(async () => { throw Object.assign(new Error('locked'), { code: 'DAY_LOCKED' }); }) };
     (svc as any).accountingHooks = locked;
-    await expect(svc.voidExternal({}, 'ord1', 'x', auth)).rejects.toThrow('locked');
+    await expect(svc.voidExternal(TX, 'ord1', 'x', auth)).rejects.toThrow('locked');
   });
 });

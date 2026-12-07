@@ -27,7 +27,11 @@ describe('computeSettlement', () => {
 
 describe('settlementLines', () => {
   const lines = (over: Partial<typeof exit> & { expected?: Prisma.Decimal; difference?: Prisma.Decimal } = {}) =>
-    settlementLines({ expected: D('1195.00'), difference: D(0), ...exit, ...over });
+    settlementLines({ expected: D('1195.00'), difference: D(0), ...exit, ...over }).map((x) => ({
+      ...x,
+      debit: x.debit === undefined || x.debit === null ? undefined : new Prisma.Decimal(x.debit),
+      credit: x.credit === undefined || x.credit === null ? undefined : new Prisma.Decimal(x.credit),
+    }));
   const sum = (l: ReturnType<typeof lines>, side: 'debit' | 'credit') => l.reduce((a, x) => a.add((x[side] as Prisma.Decimal | undefined) ?? 0), D(0));
 
   it('exit test journal: Dr Bank 872.66, commission 263, GST input 23.67 + 23.67, TDS 12 / Cr Aggregator receivable 1,195', () => {
