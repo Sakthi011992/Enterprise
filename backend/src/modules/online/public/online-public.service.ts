@@ -213,7 +213,6 @@ export class OnlinePublicService {
       throw apiError(401, 'ORDER_TOKEN_INVALID', 'Please verify your phone number again to place the order.');
     }
     const phone = claims.phone;
-    this.limiter.consume('placePerPhone', hashToken(phone));
 
     const now = this.now();
     const hours = asHours(channel.hours);
@@ -229,6 +228,7 @@ export class OnlinePublicService {
       throw apiError(400, 'PAYMENT_MODE_INVALID', 'That payment option is not available for this order', { allowed });
     }
     const address = dto.mode === 'DELIVERY' ? this.cleanAddress(dto.address) : null;
+    this.limiter.consume('placePerPhone', hashToken(phone)); // after the cheap checks, before the database work
 
     let scheduledFor: Date | null = null;
     if (dto.slot) {
