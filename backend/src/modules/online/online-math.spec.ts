@@ -276,7 +276,7 @@ describe('slotTimes', () => {
   });
   it('lists 15-minute slots inside the hours, past midnight included', () => {
     const slots = slotTimes(now, TZ, 20, 30, 1, hours);
-    expect(slots).toHaveLength(81); // Fri 18:00-01:45 = 32, Sat 11:00-23:15 = 49
+    expect(slots).toHaveLength(82); // Fri 18:00-01:45 = 32, Sat 11:00-23:15 = 50
     expect(slots[0]).toBe('2026-12-18T12:30:00.000Z'); // Fri 18:00
     expect(slots).toContain('2026-12-18T20:15:00.000Z'); // Sat 01:45
     expect(slots).not.toContain('2026-12-18T20:30:00.000Z'); // Sat 02:00
