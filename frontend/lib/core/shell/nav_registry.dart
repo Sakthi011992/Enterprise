@@ -207,6 +207,40 @@ const navItems = <NavItem>[
     permission: Perm.franchiseManage,
   ),
   // end phase 9 M-F
+  // phase 10 N-F: online channels (orders board, channel menu, settlements) and their settings.
+  NavItem(
+    id: 'online',
+    label: 'Online orders',
+    icon: Icons.delivery_dining_outlined,
+    route: '/online',
+    group: 'Sales',
+    permission: Perm.onlineOrders,
+  ),
+  NavItem(
+    id: 'online-menu',
+    label: 'Channel menu',
+    icon: Icons.storefront_outlined,
+    route: '/online/menu',
+    group: 'Menu & stock',
+    permission: Perm.onlineManage,
+  ),
+  NavItem(
+    id: 'online-settlements',
+    label: 'Settlements',
+    icon: Icons.payments_outlined,
+    route: '/online/settlements',
+    group: 'People & money',
+    permission: Perm.onlineSettlements,
+  ),
+  NavItem(
+    id: 'online-settings',
+    label: 'Online channels',
+    icon: Icons.delivery_dining_outlined,
+    route: '/settings/online',
+    group: 'Settings',
+    permission: Perm.onlineManage,
+  ),
+  // end phase 10 N-F
   NavItem(
     id: 'my-shifts',
     label: 'My shifts',

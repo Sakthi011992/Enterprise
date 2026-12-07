@@ -13,6 +13,7 @@ import '../../accounting/data/accounting_models.dart' show dateToWire;
 import '../../ho/data/ho_models.dart';
 import '../../ho/data/ho_providers.dart';
 import '../../ho/presentation/mo_l10n.dart';
+import '../../online/presentation/channels_report_card.dart';
 import '../../pos/presentation/dialogs/dialog_frame.dart' show PosChoiceChip;
 
 /// Phase 9 (M-E): true while the owner dashboard's "All" chip is selected.
@@ -180,6 +181,9 @@ class DashboardScreen extends ConsumerWidget {
                       )),
                 ]),
               ),
+              // phase 10 N-F: channel sales (hidden without online.orders).
+              SizedBox(height: t.spacing.lg),
+              const ChannelsReportCard(),
             ],
           );
         },

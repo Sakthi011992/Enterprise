@@ -81,6 +81,8 @@ class MenuProduct {
     this.isActive = true,
     this.variants = const [],
     this.modifierGroupIds = const [],
+    this.channels = const ['POS', 'QR', 'KIOSK'],
+    this.foodType,
   });
 
   final String id;
@@ -93,6 +95,12 @@ class MenuProduct {
   final bool isActive;
   final List<MenuVariant> variants;
   final List<String> modifierGroupIds;
+
+  /// Phase 10: where the product is sold (`POS`, `QR`, `KIOSK`, `DELIVERY`).
+  final List<String> channels;
+
+  /// Phase 10: `VEG`, `NON_VEG`, `EGG`, or null.
+  final String? foodType;
 
   factory MenuProduct.fromJson(Map j) => MenuProduct(
         id: j['id'] as String,
@@ -107,6 +115,8 @@ class MenuProduct {
           for (final v in (j['variants'] as List? ?? const [])) MenuVariant.fromJson(v as Map),
         ],
         modifierGroupIds: _ids(j['modifierGroupIds']),
+        channels: j['channels'] is List ? _ids(j['channels']) : const ['POS', 'QR', 'KIOSK'],
+        foodType: j['foodType'] as String?,
       );
 }
 
@@ -156,6 +166,7 @@ class ModifierGroup {
     this.maxSelect = 1,
     this.options = const [],
     this.usedBy = 0,
+    this.showOn = const ['POS'],
   });
 
   final String id;
@@ -164,6 +175,9 @@ class ModifierGroup {
   final int maxSelect;
   final List<ModifierOption> options;
   final int usedBy;
+
+  /// Where the group shows: `POS`, `QR`, `KIOSK`, `DELIVERY` (Phase 10).
+  final List<String> showOn;
 
   factory ModifierGroup.fromJson(Map j) => ModifierGroup(
         id: j['id'] as String,
@@ -174,6 +188,7 @@ class ModifierGroup {
           for (final o in (j['options'] as List? ?? const [])) ModifierOption.fromJson(o as Map),
         ],
         usedBy: (j['usedBy'] as num?)?.toInt() ?? 0,
+        showOn: j['showOn'] is List ? _ids(j['showOn']) : const ['POS'],
       );
 }
 
