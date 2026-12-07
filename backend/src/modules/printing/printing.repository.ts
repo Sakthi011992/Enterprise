@@ -83,7 +83,15 @@ export class PrintingRepository {
   findOrderHeader(orderId: string) {
     return this.prisma.order.findFirst({
       where: { id: orderId },
-      select: { id: true, outletId: true, orderNumber: true, type: true, tableId: true, waiterId: true },
+      select: { id: true, outletId: true, orderNumber: true, type: true, tableId: true, waiterId: true, onlineOrderId: true },
+    });
+  }
+
+  /** Phase 10: what the KOT of an online order shows besides the order number. */
+  findOnlineHeader(onlineOrderId: string) {
+    return this.prisma.onlineOrder.findFirst({
+      where: { id: onlineOrderId },
+      select: { kind: true, displayNumber: true, otp: true, instructions: true },
     });
   }
 

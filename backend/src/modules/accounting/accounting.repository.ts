@@ -420,7 +420,7 @@ export class AccountingRepository {
   itemsOfOrders(tx: Tx, orderIds: string[]) {
     return tx.orderItem.findMany({
       where: { orderId: { in: orderIds } },
-      select: { orderId: true, taxClassId: true, grossAmount: true, discountAmount: true, status: true },
+      select: { orderId: true, taxClassId: true, grossAmount: true, discountAmount: true, status: true, taxBreakdown: true },
     });
   }
 

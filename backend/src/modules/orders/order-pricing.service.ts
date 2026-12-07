@@ -10,6 +10,7 @@ import {
   runPricing,
   serializeComponents,
   serviceChargeFor,
+  ZERO,
 } from './order-pricing';
 import { OrdersRepository } from './orders.repository';
 import { OrderBundle } from './order-view';
@@ -29,11 +30,13 @@ export class OrderPricingService {
     const settings = await this.repo.getOutletSettings(tx, b.order.outletId);
     const live = new Set(b.items.filter((i) => i.status !== 'VOIDED').map((i) => i.id));
     const { inputs, rowIds } = pricingDiscounts(b.discounts, live);
+    // Phase 10: an online order has no service charge, and an aggregator order keeps the platform's exact amounts.
+    const external = b.order.source === 'AGGREGATOR' || b.order.source === 'ONLINE';
     const input: PricingInput = {
       lines: b.items.map(frozenLineInput),
       discounts: inputs,
-      serviceChargePercent: serviceChargeFor(b.order.type, settings),
-      roundingMode: settings.roundingMode,
+      serviceChargePercent: external ? ZERO : serviceChargeFor(b.order.type, settings),
+      roundingMode: b.order.source === 'AGGREGATOR' ? 'NONE' : settings.roundingMode,
     };
     return { input, rowIds };
   }
@@ -64,7 +67,8 @@ export class OrderPricingService {
         lineTotal: line.total,
         taxBreakdown: json({
           snapshot: readStoredTax(item.taxBreakdown).snapshot,
-          components: serializeComponents(line.taxBreakdown),
+          // Phase 10: GST paid by the e-commerce operator (section 9(5)) leaves no tax lines at all.
+          components: b.order.ecoTax ? [] : serializeComponents(line.taxBreakdown),
         }),
       });
     }
@@ -80,7 +84,7 @@ export class OrderPricingService {
       discountTotal: result.discountTotal,
       serviceCharge: result.serviceCharge,
       taxAmount: result.taxTotal,
-      taxBreakdown: json(serializeComponents(result.taxBreakdown)),
+      taxBreakdown: json(b.order.ecoTax ? [] : serializeComponents(result.taxBreakdown)),
       roundOff: result.roundOff,
       grandTotal: result.grandTotal,
     });

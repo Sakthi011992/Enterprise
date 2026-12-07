@@ -74,6 +74,21 @@ export class OrdersRepository {
     return tx.order.findUnique({ where: { offlineId } });
   }
 
+  /** Phase 10: the POS order created for an online order (the idempotency key of createExternal). */
+  findOrderByOnlineOrderId(tx: Prisma.TransactionClient, onlineOrderId: string) {
+    return tx.order.findFirst({ where: { onlineOrderId } });
+  }
+
+  /** Phase 10: is this order number taken at the outlet? (a display number can repeat: last 4 digits of a platform id) */
+  findOrderByNumber(tx: Prisma.TransactionClient, outletId: string, orderNumber: string) {
+    return tx.order.findFirst({ where: { outletId, orderNumber }, select: { id: true } });
+  }
+
+  /** Phase 10: a payment row written by settleExternal. */
+  createPayment(tx: Prisma.TransactionClient, data: Prisma.PaymentUncheckedCreateInput) {
+    return tx.payment.create({ data });
+  }
+
   openOrders(outletId: string) {
     return this.prisma.order.findMany({
       where: { outletId, status: { in: OPEN_STATUSES as OrderStatus[] } },
@@ -314,7 +329,14 @@ export class OrdersRepository {
       if (c) customer = { id: c.id, name: c.name, tier: c.tierKey, pointsBalance: c.pointsBalance };
     }
 
-    return { routing, table, waiter, userNames, tab, customer };
+    // Phase 10: which online channel (Swiggy, Zomato, own) the order came through.
+    let channelKind: string | null = null;
+    if (b.order.channelId) {
+      const ch = await tx.onlineChannel.findFirst({ where: { id: b.order.channelId }, select: { kind: true } });
+      channelKind = ch?.kind ?? null;
+    }
+
+    return { routing, table, waiter, userNames, tab, customer, channelKind };
   }
 
   /** productId -> station and ticket kind from the product's category. Missing products get the kitchen default. */
