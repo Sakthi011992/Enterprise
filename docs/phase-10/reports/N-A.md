@@ -41,6 +41,8 @@ name was read from `schema.prisma` and the Phase 9 migration was used as the SQL
 - `backend/src/modules/accounting-config/accounting-setup.service.spec.ts`: one test for the five accounts.
 - `backend/src/common/permissions/catalog.spec.ts`: the exact `outletadmin` removed-keys list now includes
   `online.settlements`, plus two new tests.
+- `backend/src/modules/modifiers/dto/modifier-group.dto.ts`: `MODIFIER_CHANNELS` now includes `DELIVERY` so
+  `showOn` accepts it (PLAN 2.1).
 - `backend/src/modules/accounting/posting-rules.ts` was NOT touched: `paymentAccountKey` falls back to SUSPENSE for
   `AGGREGATOR` until N-D maps it to `AGGREGATOR_RECEIVABLE`.
 

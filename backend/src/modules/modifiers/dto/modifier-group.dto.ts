@@ -17,7 +17,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 
-export const MODIFIER_CHANNELS = ['POS', 'QR', 'KIOSK'] as const;
+export const MODIFIER_CHANNELS = ['POS', 'QR', 'KIOSK', 'DELIVERY'] as const;
 
 export class ModifierOptionDto {
   @ApiPropertyOptional({ description: 'Existing option id; omit to create' })
