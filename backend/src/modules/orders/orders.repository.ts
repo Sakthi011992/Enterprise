@@ -329,7 +329,14 @@ export class OrdersRepository {
       if (c) customer = { id: c.id, name: c.name, tier: c.tierKey, pointsBalance: c.pointsBalance };
     }
 
-    return { routing, table, waiter, userNames, tab, customer };
+    // Phase 10: which online channel (Swiggy, Zomato, own) the order came through.
+    let channelKind: string | null = null;
+    if (b.order.channelId) {
+      const ch = await tx.onlineChannel.findFirst({ where: { id: b.order.channelId }, select: { kind: true } });
+      channelKind = ch?.kind ?? null;
+    }
+
+    return { routing, table, waiter, userNames, tab, customer, channelKind };
   }
 
   /** productId -> station and ticket kind from the product's category. Missing products get the kitchen default. */

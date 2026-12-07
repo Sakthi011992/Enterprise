@@ -22,6 +22,8 @@ export interface ViewContext {
   tab?: { id: string; number: string; tabLimit: Prisma.Decimal; warnAtPercent: number } | null;
   /** Phase 6 R-B: the customer attached to the order (`tier` is the tier key). */
   customer?: { id: string; name: string; tier: string; pointsBalance: number } | null;
+  /** Phase 10: kind of the online channel of the order (SWIGGY | ZOMATO | OWN), for "Invoice by Swiggy". */
+  channelKind?: string | null;
 }
 
 /** Payments that count towards the bill: positive, not refunded, plus negative refund rows. */
@@ -48,6 +50,7 @@ export function toOrderView(b: OrderBundle, ctx: ViewContext) {
     source: order.source,
     // Phase 10: online orders. `ecoTax` = GST paid by the e-commerce operator (no tax invoice of ours).
     channelId: order.channelId ?? null,
+    channelKind: ctx.channelKind ?? null,
     onlineOrderId: order.onlineOrderId ?? null,
     ecoTax: order.ecoTax ?? false,
     status: order.status,

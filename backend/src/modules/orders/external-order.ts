@@ -70,7 +70,7 @@ export function chargeSnapshot(code: string, name: string, base: TaxSnapshot | n
 
 /** True for the synthetic packaging / delivery lines (they are not menu items and never go to the kitchen). */
 export function isChargeItem(item: { taxBreakdown?: unknown }): boolean {
-  return readStoredTax(item.taxBreakdown).snapshot.code.startsWith('CHARGE_');
+  return String(readStoredTax(item.taxBreakdown).snapshot.code ?? '').startsWith('CHARGE_');
 }
 
 /** Channel key used by the day-close split and the channels report. */
