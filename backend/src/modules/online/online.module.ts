@@ -1,5 +1,10 @@
 import { Module } from '@nestjs/common';
+import { ChannelsModule } from './channels/channels.module';
+import { MenuModule } from './menu/menu.module';
 import { OnlineHooksModule } from './online-hooks';
+import { SimulatorModule } from './simulator/simulator.module';
+import { SyncModule } from './sync/sync.module';
+import { WebhooksModule } from './webhooks/webhooks.module';
 
 /**
  * Phase 10 online channels (docs/phase-10/PLAN.md). N-A ships only the skeleton: the global hook holder.
@@ -13,6 +18,11 @@ import { OnlineHooksModule } from './online-hooks';
   imports: [
     OnlineHooksModule,
     // phase 10 N-B
+    SyncModule,
+    ChannelsModule,
+    WebhooksModule,
+    MenuModule,
+    SimulatorModule,
     // phase 10 N-C
     // phase 10 N-D
     // phase 10 N-E
