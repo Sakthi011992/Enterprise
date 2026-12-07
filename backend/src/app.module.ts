@@ -74,6 +74,7 @@ import { RolesGuard } from './common/guards/roles.guard';
 import { FranchiseScopeGuard } from './common/guards/franchise-scope.guard';
 import { OutletScopeModule } from './common/tenancy/outlet-scope.module';
 import { MultiOutletModule } from './modules/multi-outlet/multi-outlet.module';
+import { OnlineModule } from './modules/online/online.module';
 import { SupplyModule } from './modules/supply/supply.module';
 import { HoModule } from './modules/ho/ho.module'; // Phase 9 M-D
 import { FranchiseModule } from './modules/franchise/franchise.module'; // Phase 9 M-D
@@ -159,6 +160,7 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     SupplyModule, // Phase 9 M-C: /supply/** (indents, board, recipes, production)
     HoModule, // Phase 9 M-D: /ho/**
     FranchiseModule, // Phase 9 M-D: /franchise/**
+    OnlineModule, // Phase 10 N-A: online channels (global hooks; sub-modules are added by N-B..N-E)
   ],
   providers: [
     // Registration order is run order: authenticate, then @Can, then legacy @Roles.

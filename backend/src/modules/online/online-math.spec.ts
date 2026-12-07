@@ -242,7 +242,7 @@ describe('isOpen', () => {
   });
   it('a pause wins over the hours and says when it ends', () => {
     const now = at('2026-12-18T17:30:00Z'); // Fri 23:00, inside the hours
-    expect(isOpen(hours, at('2026-12-18T18:30:00Z'), now, TZ)).toEqual({ open: false, reason: 'PAUSED', opensAt: '00:00' }); // pause ends Sat 00:00 (not today)
+    expect(isOpen(hours, at('2026-12-18T18:30:00Z'), now, TZ)).toEqual({ open: false, reason: 'PAUSED', opensAt: 'Sat 00:00' }); // pause ends Sat 00:00 (not today)
   });
   it('shows the weekday for a pause that ends tomorrow, and ignores an expired pause', () => {
     const now = at('2026-12-18T17:30:00Z');
