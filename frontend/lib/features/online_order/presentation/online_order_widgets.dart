@@ -141,11 +141,9 @@ class OrderPill extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (icon != null) ...[Icon(icon, size: 16, color: fg), SizedBox(width: t.spacing.xs)],
-                Flexible(
-                  child: Text(
-                    label,
-                    style: publicText(context, t.typography.label, fg, weight: FontWeight.w600),
-                  ),
+                Text(
+                  label,
+                  style: publicText(context, t.typography.label, fg, weight: FontWeight.w600),
                 ),
               ],
             ),
