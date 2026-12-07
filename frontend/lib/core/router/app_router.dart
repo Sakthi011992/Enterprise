@@ -41,6 +41,9 @@ import '../../features/accounting/presentation/accounting_screen.dart';
 // Phase 6 (R-E): reservations screens and the public booking pages.
 import '../../features/reservations/presentation/public/public_booking_screen.dart';
 import '../../features/reservations/presentation/public/public_booking_status_screen.dart';
+// phase 10 N-G: public own ordering pages.
+import '../../features/online_order/presentation/online_order_screen.dart';
+import '../../features/online_order/presentation/online_order_tracking_screen.dart';
 import '../../features/reservations/presentation/reservation_settings_screen.dart';
 // Phase 7 (A-F): accounting settings.
 import '../../features/accounting/presentation/accounting_settings_screen.dart';
@@ -113,6 +116,11 @@ bool isQueuePublicPath(String path) =>
 bool isBookingPublicPath(String path) =>
     RegExp(r'^/book/s/[^/]+/?$').hasMatch(path) || RegExp(r'^/book/[^/]+/?$').hasMatch(path);
 
+// phase 10 N-G: public own-ordering pages, outside the shell and exempt from
+// the login redirect: `/o/:outletCode` and `/o/s/:publicToken`.
+bool isOrderPublicPath(String path) =>
+    RegExp(r'^/o/s/[^/]+/?$').hasMatch(path) || RegExp(r'^/o/[^/]+/?$').hasMatch(path);
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.onDispose(refresh.dispose);
@@ -133,6 +141,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     if (isQueuePublicPath(path)) return null;
     // Table booking (Phase 6): public booking and status pages.
     if (isBookingPublicPath(path)) return null;
+    // phase 10 N-G: own online ordering and tracking pages.
+    if (isOrderPublicPath(path)) return null;
 
     final legacy = _legacyRedirects[path];
     if (legacy != null) return legacy;
@@ -203,6 +213,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/book/:outletCode',
         builder: (_, state) => PublicBookingScreen(outletCode: state.pathParameters['outletCode']!),
+      ),
+      // phase 10 N-G: own online ordering, public, outside the shell. Longer path first.
+      GoRoute(
+        path: '/o/s/:publicToken',
+        builder: (_, state) =>
+            OnlineOrderTrackingScreen(publicToken: state.pathParameters['publicToken']!),
+      ),
+      GoRoute(
+        path: '/o/:outletCode',
+        builder: (_, state) => OnlineOrderScreen(outletCode: state.pathParameters['outletCode']!),
       ),
       ShellRoute(
         builder: (context, state, child) => AppShell(location: state.uri.path, child: child),
