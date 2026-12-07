@@ -1,7 +1,4 @@
-import { Prisma } from '@prisma/client';
 import { auth, build, channelRow, codeOf, line, NOW, order, ownOrder, viewer } from './online-orders-test-kit';
-
-const D = (v: string | number) => new Prisma.Decimal(v);
 
 describe('OnlineOrdersService', () => {
   describe('accept', () => {
@@ -727,9 +724,5 @@ describe('OnlineOrdersService', () => {
       expect(d.customerPhone).toBeNull();
       expect((await codeOf(svc.detail('nope', auth, NOW))).code).toBe('ONLINE_ORDER_NOT_FOUND');
     });
-  });
-
-  it('keeps Decimal money out of the JSON lines (strings in, strings out)', () => {
-    expect(D('420').toFixed(2)).toBe('420.00');
   });
 });
