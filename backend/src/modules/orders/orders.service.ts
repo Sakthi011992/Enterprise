@@ -1,5 +1,5 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
-import { Order, OrderItem, Prisma, Ticket, TicketKind } from '@prisma/client';
+import { Order, OrderItem, PaymentMethod, Prisma, Ticket, TicketKind } from '@prisma/client';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { apiError } from '../../common/filters/api-error';
 import { levelAtLeast, AccessLevel } from '../../common/permissions/catalog';
@@ -30,12 +30,13 @@ import {
   EDITABLE_STATUSES,
   money,
   OPEN_STATUSES,
+  PAYABLE_STATUSES,
   percentEquivalent,
   ZERO,
 } from './order-pricing';
 import { OrderPricingService } from './order-pricing.service';
 import { LineContext, OrderLineResolver, ResolvedLine } from './order-line-resolver';
-import { OrderBundle, OrderView, readModifiers, toOrderView } from './order-view';
+import { OrderBundle, OrderView, paidAmount, readModifiers, toOrderView } from './order-view';
 import { OrdersRepository } from './orders.repository';
 import { StockLedgerService, MovementContext } from '../stock-core/stock-ledger.service';
 import { RealtimeService } from '../realtime/realtime.service';
@@ -45,6 +46,22 @@ import { contextFromView, readTicketItems, toKdsTicket } from '../kds/kds-view';
 import { GuestHooks } from '../guest/guest-hooks.service';
 import { QueueHooks } from '../queue/queue-hooks';
 import { AccountingHooks } from '../accounting/accounting-hooks'; // Phase 7 A-B
+import { InvoiceService } from '../invoice/invoice.service'; // Phase 10 N-D
+import { invoiceSeriesKey } from '../invoice/invoice-number.service'; // Phase 10 N-D
+import { CrmHooks } from '../crm/crm-hooks'; // Phase 10 N-D
+import {
+  CHARGE_DELIVERY,
+  CHARGE_PACKAGING,
+  chargeSnapshot,
+  ExternalOrderInput,
+  ExternalTender,
+  isChargeItem,
+  MERCHANT_DISCOUNT_REASON,
+  skipsInvoice,
+  toMoney,
+} from './external-order';
+
+export type { ExternalOrderInput, ExternalLineInput, ExternalTender } from './external-order'; // Phase 10 N-D
 
 const json = (v: unknown) => v as Prisma.InputJsonValue;
 
@@ -80,7 +97,13 @@ export class OrdersService {
     @Optional() private queueHooks?: QueueHooks,
     // Phase 7 A-B: day lock for voids. Absent: nothing is locked.
     @Optional() private accountingHooks?: AccountingHooks,
+    // Phase 10 N-D: invoice for own online orders settled by settleExternal; loyalty/visit on paid.
+    @Optional() private invoices?: InvoiceService,
+    @Optional() private crmHooks?: CrmHooks,
   ) {}
+
+  /** Realtime and print work of createExternal / settleExternal / voidExternal, waiting for the caller's commit. */
+  private externalOutbox = new WeakMap<object, { auth: AuthUser; box: Outbox; view: OrderView }>();
 
   // ===========================================================================
   // Legacy search
@@ -412,7 +435,7 @@ export class OrdersService {
       });
       await this.authoriseVoid(auth, dto.approvalId, { itemIds: [...new Set(dto.itemIds)] }, b.order.id);
 
-      const sent = targets.filter((i) => i.status === 'SENT' || i.status === 'SERVED');
+      const sent = targets.filter((i) => (i.status === 'SENT' || i.status === 'SERVED') && !isChargeItem(i));
       for (const item of targets) {
         await this.repo.updateItem(tx, item.id, { status: 'VOIDED', voidedAt: now, voidReason: dto.reason });
       }
@@ -459,7 +482,7 @@ export class OrdersService {
       }
       await this.authoriseVoid(auth, dto.approvalId, { itemIds: 'order' }, b.order.id);
 
-      const sent = b.items.filter((i) => i.status === 'SENT' || i.status === 'SERVED');
+      const sent = b.items.filter((i) => (i.status === 'SENT' || i.status === 'SERVED') && !isChargeItem(i));
       if (sent.length) {
         box.created.push(...(await this.createTickets(tx, b, sent, auth, true, now)));
         await this.stock.reverseSale(tx, this.stockContext(auth, now, box.events), sent.map((i) => i.id), dto.reason);
@@ -625,6 +648,277 @@ export class OrdersService {
     this.guestHooks?.orderChanged(orderId);
     this.guestHooks?.orderChanged(dto.toOrderId);
     return view;
+  }
+
+  // ===========================================================================
+  // External orders (Phase 10: Swiggy, Zomato, own online ordering)
+  // ===========================================================================
+
+  /**
+   * Creates the POS order of an accepted online order, inside the caller's transaction (docs/phase-10/PLAN.md 2.6).
+   * - Lines use the GIVEN unit prices (the channel prices), not the POS resolver. Product and variant must exist.
+   * - `ecoTax`: no tax lines at all (GST paid by the e-commerce operator, section 9(5)).
+   * - Packaging and the delivery fee are order-level charges, stored as two synthetic lines (status SERVED, never sent
+   *   to the kitchen, `isCharge` in the view). Own orders tax them at the food GST rate of the order; aggregator
+   *   orders do not tax them.
+   * - The merchant discount is an order discount ("Platform offer (merchant-funded)") on the menu lines, no approval.
+   * - No table, covers 1, order number = the display number (a suffix when it is taken). Idempotent on onlineOrderId.
+   * Nothing is sent to the kitchen: the accept flow calls `send` after its commit.
+   */
+  async createExternal(tx: Prisma.TransactionClient, input: ExternalOrderInput, auth: AuthUser): Promise<OrderView> {
+    const existing = await this.repo.findOrderByOnlineOrderId(tx, input.onlineOrderId);
+    if (existing) return this.viewOf(tx, await this.load(tx, existing.id, auth));
+    if (!input.lines || input.lines.length === 0) throw apiError(400, 'ITEMS_REQUIRED', 'At least one item is required');
+
+    const resolved: ResolvedLine[] = [];
+    for (const line of input.lines) resolved.push(await this.lines.resolveExternal(tx, line, input.ecoTax));
+
+    const orderNumber = await this.externalOrderNumber(tx, input.outletId, input.orderNumberHint);
+    const order = await this.repo.createOrder(tx, {
+      tenantId: auth.tenantId,
+      outletId: input.outletId,
+      orderNumber,
+      type: input.type,
+      status: 'OPEN',
+      tableId: null,
+      covers: 1,
+      waiterId: null,
+      cashierId: auth.userId,
+      source: input.source,
+      channelId: input.channelId,
+      onlineOrderId: input.onlineOrderId,
+      ecoTax: input.ecoTax,
+      customerId: input.customerId ?? null,
+      note: input.note ?? null,
+      subtotal: ZERO,
+      taxAmount: ZERO,
+      grandTotal: ZERO,
+      invoiceNumber: null,
+    });
+
+    const menuItemIds: string[] = [];
+    for (const line of resolved) {
+      const item = await this.repo.createItem(tx, {
+        orderId: order.id,
+        ...this.lineFields(line),
+        quantity: line.quantity,
+        seat: null,
+        note: line.note,
+        status: 'NEW',
+        createdById: auth.userId,
+      } as Prisma.OrderItemUncheckedCreateInput);
+      menuItemIds.push(item.id);
+    }
+
+    // Own orders tax the charges like the food (composite supply); the first menu line gives the rate.
+    const base = input.ecoTax ? null : resolved[0].snapshot;
+    const packaging = toMoney(input.packaging);
+    const delivery = toMoney(input.deliveryFee);
+    if (packaging.gt(0)) await this.createChargeLine(tx, order.id, auth, CHARGE_PACKAGING, 'Packaging charge', packaging, base);
+    if (delivery.gt(0)) await this.createChargeLine(tx, order.id, auth, CHARGE_DELIVERY, 'Delivery fee', delivery, base);
+
+    const discount = toMoney(input.discount);
+    if (discount.gt(0)) {
+      await this.repo.createDiscount(tx, {
+        orderId: order.id,
+        type: 'FLAT',
+        value: discount,
+        itemIds: menuItemIds,
+        amount: ZERO,
+        reason: MERCHANT_DISCOUNT_REASON,
+        createdById: auth.userId,
+        approvedById: null,
+      });
+    }
+
+    await this.pricing.recalc(tx, order.id);
+    await this.audit.record(tx, {
+      tenantId: auth.tenantId,
+      actorId: auth.userId,
+      action: 'order.create_external',
+      entity: 'Order',
+      entityId: order.id,
+      metadata: { onlineOrderId: input.onlineOrderId, channelId: input.channelId, source: input.source, ecoTax: input.ecoTax },
+    });
+    return this.viewOf(tx, await this.load(tx, order.id, auth));
+  }
+
+  /**
+   * Pays the full balance of an external order and closes it, inside the caller's transaction.
+   * AGGREGATOR (aggregator orders only) never issues a tax invoice: the order is closed with no invoice number
+   * (the platform invoices the customer). CASH and UPI settle an own order and issue our invoice as usual.
+   * Idempotent: an order that is already closed is returned as it is.
+   */
+  async settleExternal(tx: Prisma.TransactionClient, orderId: string, tender: ExternalTender, auth: AuthUser): Promise<OrderView> {
+    const b0 = await this.load(tx, orderId, auth);
+    if (b0.order.status === 'CLOSED' || b0.order.status === 'PAID') return this.viewOf(tx, b0);
+    if (!PAYABLE_STATUSES.includes(b0.order.status)) {
+      throw apiError(409, 'ORDER_NOT_PAYABLE', 'This order cannot take payments', { status: b0.order.status });
+    }
+    if (tender === 'AGGREGATOR' && b0.order.source !== 'AGGREGATOR') {
+      throw apiError(400, 'AGGREGATOR_TENDER_NOT_ALLOWED', 'Only an aggregator order can be settled by an aggregator');
+    }
+    await this.accountingHooks?.assertOpenAt(b0.order.outletId, b0.order.createdAt);
+
+    const b = await this.pricing.recalc(tx, orderId);
+    const due = D(b.order.grandTotal).sub(paidAmount(b.payments));
+    if (due.greaterThan(0)) {
+      await this.repo.createPayment(tx, {
+        orderId,
+        amount: due,
+        paymentMethod: tender as PaymentMethod,
+        status: 'PAID',
+        tendered: tender === 'CASH' ? due : null,
+        changeGiven: tender === 'CASH' ? ZERO : null,
+        reference: null,
+        createdById: auth.userId,
+      });
+    }
+
+    let invoiceNumber = b.order.invoiceNumber;
+    if (!invoiceNumber && !skipsInvoice(b.order, [tender])) {
+      if (!this.invoices) throw apiError(409, 'INVOICE_UNAVAILABLE', 'Invoices are not available');
+      const settings = await this.repo.getOutletSettings(tx, b.order.outletId);
+      invoiceNumber = await this.invoices.issueForOrder(
+        tx,
+        {
+          id: b.order.id,
+          subtotal: b.order.subtotal,
+          taxAmount: b.order.taxAmount,
+          grandTotal: b.order.grandTotal,
+          taxBreakdown: b.order.taxBreakdown,
+        },
+        {
+          countryCode: settings.countryCode,
+          invoicePrefix: settings.invoicePrefix,
+          seriesKey: invoiceSeriesKey(auth.tenantId, settings.invoicePrefix),
+        },
+      );
+    }
+
+    const now = new Date();
+    await this.repo.updateOrder(tx, orderId, { status: 'CLOSED', paidAt: now, closedAt: now, invoiceNumber });
+    await this.crmHooks?.onOrderPaid(tx, orderId);
+    await this.audit.record(tx, {
+      tenantId: auth.tenantId,
+      actorId: auth.userId,
+      action: 'order.settle_external',
+      entity: 'Order',
+      entityId: orderId,
+      metadata: { tender, amount: money(due), invoiceNumber },
+    });
+
+    const view = await this.viewOf(tx, await this.load(tx, orderId, auth));
+    this.deferExternal(tx, auth, view, { created: [], updated: [], events: [], orderChanged: true });
+    return view;
+  }
+
+  /**
+   * Voids an external order with the platform's or our reason, no approval. Sent lines print a cancellation ticket and
+   * reverse their recipe deduction as wastage (the food was made). Refused with payments. Idempotent.
+   */
+  async voidExternal(tx: Prisma.TransactionClient, orderId: string, reason: string, auth: AuthUser): Promise<OrderView> {
+    const now = new Date();
+    const b = await this.load(tx, orderId, auth);
+    if (b.order.status === 'VOID') return this.viewOf(tx, b);
+    this.assertEditable(b.order);
+    await this.accountingHooks?.assertOpenAt(b.order.outletId, b.order.createdAt);
+    if (b.payments.some((p) => !p.amount.isZero())) {
+      throw apiError(409, 'ORDER_HAS_PAYMENTS', 'Refund the payments before voiding this order');
+    }
+
+    const box: Outbox = { created: [], updated: [], events: [], orderChanged: true };
+    const sent = b.items.filter((i) => (i.status === 'SENT' || i.status === 'SERVED') && !isChargeItem(i));
+    if (sent.length) {
+      box.created.push(...(await this.createTickets(tx, b, sent, auth, true, now)));
+      await this.stock.reverseSale(tx, this.stockContext(auth, now, box.events), sent.map((i) => i.id), reason);
+      box.updated.push(...(await this.originalsTouching(tx, b.order.id, sent.map((i) => i.id))));
+    }
+    await this.repo.updateOrder(tx, b.order.id, { status: 'VOID', voidedAt: now, voidReason: reason });
+    await this.audit.record(tx, {
+      tenantId: auth.tenantId,
+      actorId: auth.userId,
+      action: 'order.void_external',
+      entity: 'Order',
+      entityId: b.order.id,
+      metadata: { reason, sentItems: sent.length, channelId: b.order.channelId, onlineOrderId: b.order.onlineOrderId },
+    });
+
+    const view = await this.viewOf(tx, await this.load(tx, orderId, auth));
+    this.deferExternal(tx, auth, view, box);
+    return view;
+  }
+
+  /**
+   * Prints the cancellation tickets and publishes the realtime events of the external calls made in `tx`. Call it
+   * after the transaction has committed. When nobody does, it runs by itself a few seconds later.
+   */
+  async publishExternalOutbox(tx: object): Promise<void> {
+    const entry = this.externalOutbox.get(tx);
+    if (!entry) return;
+    this.externalOutbox.delete(tx);
+    for (const t of entry.box.created) await this.printTicket(t);
+    this.publishOutbox(entry.auth, entry.view, entry.box, new Date());
+    this.guestHooks?.orderChanged(entry.view.id);
+  }
+
+  private deferExternal(tx: object, auth: AuthUser, view: OrderView, box: Outbox): void {
+    const entry = this.externalOutbox.get(tx);
+    if (entry) {
+      entry.box.created.push(...box.created);
+      entry.box.updated.push(...box.updated);
+      entry.box.events.push(...box.events);
+      entry.box.orderChanged = entry.box.orderChanged || box.orderChanged;
+      entry.view = view;
+      return;
+    }
+    this.externalOutbox.set(tx, { auth, box, view });
+    const timer = setTimeout(() => {
+      this.publishExternalOutbox(tx).catch((e: Error) => this.logger.warn(`External outbox failed: ${e.message}`));
+    }, 3000);
+    timer.unref?.();
+  }
+
+  /** The display number when free at the outlet, else the display number with -2, -3 ...; none given: the outlet sequence. */
+  private async externalOrderNumber(tx: Prisma.TransactionClient, outletId: string, hint?: string | null): Promise<string> {
+    const wanted = hint?.trim();
+    if (!wanted) return this.repo.nextOrderNumber(tx, outletId);
+    let candidate = wanted;
+    for (let n = 2; await this.repo.findOrderByNumber(tx, outletId, candidate); n++) candidate = `${wanted}-${n}`;
+    return candidate;
+  }
+
+  private createChargeLine(
+    tx: Prisma.TransactionClient,
+    orderId: string,
+    auth: AuthUser,
+    code: string,
+    name: string,
+    amount: Prisma.Decimal,
+    base: ResolvedLine['snapshot'] | null,
+  ) {
+    const snapshot = chargeSnapshot(code, name, base);
+    return this.repo.createItem(tx, {
+      orderId,
+      productId: null,
+      productName: name,
+      comboId: null,
+      variantId: null,
+      variantName: null,
+      price: amount,
+      quantity: 1,
+      taxPercentage: D(snapshot.rate),
+      taxAmount: ZERO,
+      lineTotal: ZERO,
+      grossAmount: ZERO,
+      discountAmount: ZERO,
+      modifiers: json([]),
+      happyHourPercent: null,
+      taxClassId: snapshot.taxClassId,
+      taxBreakdown: json({ snapshot, components: [] }),
+      status: 'SERVED',
+      createdById: auth.userId,
+    } as Prisma.OrderItemUncheckedCreateInput);
   }
 
   // ===========================================================================
