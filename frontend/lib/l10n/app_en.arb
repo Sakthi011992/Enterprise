@@ -4818,5 +4818,284 @@
   "sup_fr_no_outlets": "No franchise outlets",
   "sup_fr_no_outlets_hint": "Franchise outlets appear here once they are set up.",
   "sup_book_label": "Book",
-  "sup_book_company": "Company book"
+  "sup_book_company": "Company book",
+  "ord_food_veg": "Vegetarian",
+  "ord_food_non_veg": "Non-vegetarian",
+  "ord_food_egg": "Contains egg",
+  "ord_add": "Add",
+  "ord_add_for": "Add · {amount}",
+  "@ord_add_for": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_qty_less": "Remove one",
+  "ord_qty_more": "Add one more",
+  "ord_call_outlet": "Call the restaurant",
+  "ord_cancel_title": "Cancel this order?",
+  "ord_cancel_body": "The restaurant has not accepted it yet, so you can cancel it now.",
+  "ord_cancel_button": "Cancel order",
+  "ord_cancel_keep": "Keep order",
+  "ord_cancel_confirm": "Yes, cancel",
+  "ord_cart_bar_items": "{count, plural, =1{1 item} other{{count} items}}",
+  "@ord_cart_bar_items": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ord_view_cart": "View cart",
+  "ord_cart_title": "Your order",
+  "ord_cart_empty": "Your cart is empty.",
+  "ord_checkout": "Checkout",
+  "ord_checkout_title": "Checkout",
+  "ord_choose_size": "Choose a size",
+  "ord_closed_title": "We are closed right now",
+  "ord_closed_opens_at": "Closed right now. Opens at {time}",
+  "@ord_closed_opens_at": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_closed_paused": "Ordering is paused for a short while. Please try again soon.",
+  "ord_open_now": "Open now",
+  "ord_consent": "Send me offers and updates on WhatsApp (optional)",
+  "ord_subtotal": "Subtotal",
+  "ord_packaging": "Packaging",
+  "ord_delivery_fee": "Delivery fee",
+  "ord_free": "Free",
+  "ord_tax": "GST",
+  "ord_total": "Total",
+  "ord_empty_title": "The menu is not ready yet",
+  "ord_empty_body": "Please check back in a little while.",
+  "ord_off_title": "Online ordering is not available",
+  "ord_off_body": "Please call the restaurant to place your order.",
+  "ord_retry": "Try again",
+  "ord_err_generic": "Something went wrong. Please try again.",
+  "ord_err_network": "Could not reach the server. Check your connection and try again.",
+  "ord_err_name": "Enter your name",
+  "ord_err_address": "Enter your address",
+  "ord_err_verify_phone": "Verify your phone number with the code we send on WhatsApp",
+  "ord_err_pincode_format": "Enter a 6-digit pincode",
+  "ord_err_pincode": "We don't deliver to {pincode} yet",
+  "@ord_err_pincode": {
+    "placeholders": {
+      "pincode": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_err_min_order": "Minimum order is {amount}",
+  "@ord_err_min_order": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_err_delivery_off": "Delivery is not available right now",
+  "ord_err_pickup_off": "Pickup is not available right now",
+  "ord_err_quote_other": "Your order cannot be placed right now. Please check it and try again.",
+  "ord_err_quote_failed": "Could not work out the total.",
+  "ord_err_quote_invalid": "Your order changed. Please check the total and try again.",
+  "ord_err_line_unavailable": "No longer available. Remove it to continue.",
+  "ord_err_token_expired": "Your phone check has expired. Please verify your number again.",
+  "ord_fix_things": "{count, plural, =1{Fix 1 thing to continue} other{Fix {count} things to continue}}",
+  "@ord_fix_things": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ord_field_name": "Your name",
+  "ord_field_phone": "Mobile number",
+  "ord_field_otp": "6-digit code",
+  "ord_field_line1": "Address line 1",
+  "ord_field_line2": "Address line 2 (optional)",
+  "ord_field_landmark": "Landmark (optional)",
+  "ord_field_pincode": "Pincode",
+  "ord_field_note": "Note for the restaurant (optional)",
+  "ord_from_price": "From {price}",
+  "@ord_from_price": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_group_required": "Required",
+  "ord_group_optional": "Optional",
+  "ord_pick_one": "Choose 1",
+  "ord_pick_up_to": "Choose up to {max}",
+  "@ord_pick_up_to": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "ord_pick_range": "Choose {min} to {max}",
+  "@ord_pick_range": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "ord_in_cart": "{count, plural, =1{1 in your cart} other{{count} in your cart}}",
+  "@ord_in_cart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ord_sold_out": "Sold out",
+  "ord_info_min_order": "Minimum order {amount}",
+  "@ord_info_min_order": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_info_delivery_fee": "Delivery {fee}",
+  "@ord_info_delivery_fee": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_info_delivery_free_above": "Delivery {fee}, free above {above}",
+  "@ord_info_delivery_free_above": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      },
+      "above": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_info_minutes": "About {minutes} min",
+  "@ord_info_minutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "ord_mode_pickup": "Pickup",
+  "ord_mode_delivery": "Delivery",
+  "ord_order_number": "Order {number}",
+  "@ord_order_number": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_otp_send": "Send code on WhatsApp",
+  "ord_otp_sent": "We sent a 6-digit code on WhatsApp to {phone}.",
+  "@ord_otp_sent": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_otp_verify": "Verify",
+  "ord_otp_verified": "Phone number verified",
+  "ord_otp_resend": "Resend code",
+  "ord_otp_resend_in": "Resend in {seconds}s",
+  "@ord_otp_resend_in": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "ord_otp_code_format": "Enter the 6-digit code",
+  "ord_otp_wrong": "That code didn't work. Check it and try again.",
+  "ord_otp_expired": "That code has expired. Ask for a new one.",
+  "ord_otp_rate_limited": "Too many codes requested. Please wait a few minutes and try again.",
+  "ord_otp_send_failed": "Could not send the code. Please try again.",
+  "ord_pay_pickup": "Pay at pickup",
+  "ord_pay_cod": "Cash on delivery",
+  "ord_pay_upi": "UPI on delivery",
+  "ord_place": "Place order",
+  "ord_place_for": "Place order · {amount}",
+  "@ord_place_for": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_ready_by": "Ready by {time}",
+  "@ord_ready_by": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_scheduled_for": "Scheduled for {time}",
+  "@ord_scheduled_for": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_rider": "Your rider: {name}",
+  "@ord_rider": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_section_summary": "Your order",
+  "ord_section_contact": "Your details",
+  "ord_section_address": "Delivery address",
+  "ord_section_slot": "When do you want it?",
+  "ord_section_payment": "Payment",
+  "ord_section_note": "Anything else?",
+  "ord_slot_asap": "As soon as possible",
+  "ord_status_placed_title": "Order placed",
+  "ord_status_placed_body": "Waiting for the restaurant to accept your order.",
+  "ord_status_accepted_title": "Order accepted",
+  "ord_status_accepted_body": "The restaurant is preparing your food.",
+  "ord_status_ready_title": "Ready for pickup",
+  "ord_status_ready_body": "Your order is ready. Please come and collect it.",
+  "ord_status_ready_delivery_title": "Packed and ready",
+  "ord_status_ready_delivery_body": "Your order is packed and waiting for the rider.",
+  "ord_status_on_the_way_title": "On the way",
+  "ord_status_on_the_way_body": "Your order is out for delivery.",
+  "ord_status_delivered_title": "Delivered",
+  "ord_status_delivered_body": "Enjoy your meal!",
+  "ord_status_picked_up_title": "Picked up",
+  "ord_status_picked_up_body": "Enjoy your meal!",
+  "ord_status_cancelled_title": "Order cancelled",
+  "ord_status_cancelled_body": "This order was cancelled.",
+  "ord_step_placed": "Placed",
+  "ord_step_accepted": "Accepted",
+  "ord_step_ready": "Ready",
+  "ord_step_on_the_way": "On the way",
+  "ord_step_delivered": "Delivered",
+  "ord_step_picked_up": "Picked up",
+  "ord_your_order": "Your order",
+  "ord_track_not_found_title": "We could not find this order",
+  "ord_track_not_found_body": "Check the link you were sent."
 }
