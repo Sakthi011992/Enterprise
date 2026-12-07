@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { OnlineHooksModule } from './online-hooks';
 import { SettlementsModule } from './settlements/settlements.module'; // phase 10 N-D
+import { OnlineOrdersModule } from './orders/online-orders.module';
 
 /**
  * Phase 10 online channels (docs/phase-10/PLAN.md). N-A ships only the skeleton: the global hook holder.
@@ -15,6 +16,7 @@ import { SettlementsModule } from './settlements/settlements.module'; // phase 1
     OnlineHooksModule,
     // phase 10 N-B
     // phase 10 N-C
+    OnlineOrdersModule,
     // phase 10 N-D
     SettlementsModule,
     // phase 10 N-E
