@@ -16,9 +16,9 @@ describe('online-order-view', () => {
     expect(anyUnmatched([line({ unmatchedReason: 'LIQUOR' })])).toBe(true);
   });
 
-  it('builds external lines from matched lines, dropping unmatched option ids', () => {
+  it('builds external lines: option prices added to the unit price, unmatched option ids dropped', () => {
     const l = line({ variantId: 'v1', note: 'x', modifiers: [{ ref: 'a', modifierOptionId: 'o1', name: 'A', price: '1', qty: 1 }, { ref: 'b', modifierOptionId: null, name: 'B', price: '1', qty: 1 }] });
-    expect(toExternalLines([l])).toEqual([{ productId: 'p-biryani', variantId: 'v1', qty: 2, unitPrice: '420.00', modifierOptionIds: ['o1'], note: 'x' }]);
+    expect(toExternalLines([l])).toEqual([{ productId: 'p-biryani', variantId: 'v1', qty: 2, unitPrice: '422.00', modifierOptionIds: ['o1'], note: 'x' }]);
   });
 
   it('orders the board: PLACED oldest first, then live and done newest first', () => {

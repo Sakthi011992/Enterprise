@@ -1,4 +1,4 @@
-import { OnlineChannel, OnlineOrder, OnlineOrderEvent } from '@prisma/client';
+import { OnlineChannel, OnlineOrder, OnlineOrderEvent, Prisma } from '@prisma/client';
 import { OnlineLine, secondsLeftToAccept } from '../online-math';
 import { ExternalOrderLine } from './external-order.port';
 
@@ -145,7 +145,11 @@ export function toExternalLines(lines: OnlineLine[]): ExternalOrderLine[] {
     productId: l.productId as string,
     variantId: l.variantId,
     qty: l.qty,
-    unitPrice: l.unitPrice,
+    // The POS order takes the final unit price: the item price plus its options (each option's price × its qty per
+    // unit). Ingest and the public page both record options separately from the item price.
+    unitPrice: l.modifiers
+      .reduce((sum, m) => sum.plus(new Prisma.Decimal(m.price || 0).times(m.qty || 1)), new Prisma.Decimal(l.unitPrice))
+      .toFixed(2),
     modifierOptionIds: l.modifiers.map((m) => m.modifierOptionId).filter((id): id is string => id != null),
     note: l.note,
   }));
