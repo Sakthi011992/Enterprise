@@ -43,6 +43,7 @@ class FakeRepo {
   };
   update = async (_tx: unknown, id: string, data: any) => {
     this.updates.push(data);
+    if (data.hours === Prisma.DbNull) data = { ...data, hours: null };
     const c = this.channels.find((x) => x.id === id)!;
     Object.assign(c, data);
     return c;
