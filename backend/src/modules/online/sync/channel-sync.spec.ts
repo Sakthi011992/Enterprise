@@ -12,6 +12,15 @@ const KEY = '0'.repeat(64);
 
 type Job = any;
 
+const statusOf = async (p: Promise<unknown>): Promise<number | undefined> => {
+  try {
+    await p;
+  } catch (e) {
+    return (e as { getStatus?: () => number }).getStatus?.();
+  }
+  throw new Error('expected the call to fail');
+};
+
 class FakeRepo {
   jobs: Job[] = [];
   channels: any[] = [
@@ -116,7 +125,7 @@ describe('ChannelSyncService.enqueue', () => {
   });
   it('404s an unknown channel', async () => {
     const s = setup();
-    await expect(enqueue(s, { channelId: 'nope' })).rejects.toMatchObject({ status: 404 });
+    expect(await statusOf(enqueue(s, { channelId: 'nope' }))).toBe(404);
   });
 });
 
@@ -315,18 +324,18 @@ describe('sync log, retry, callbacks', () => {
     expect(res.data[0]).toMatchObject({ kind: 'ORDER_STATUS', status: 'PENDING', attempts: 0, lastError: null, onlineOrder: { id: 'ord1', displayNumber: 'SWG-4821' } });
     expect((await s.sync.list(auth, {})).data).toHaveLength(1);
     expect((await s.sync.list(auth, { status: 'FAILED' })).data).toHaveLength(0);
-    await expect(s.sync.list(auth, { from: 'nonsense' })).rejects.toMatchObject({ status: 400 });
+    expect(await statusOf(s.sync.list(auth, { from: 'nonsense' }))).toBe(400);
   });
 
   it('retries only FAILED jobs, from a fresh ladder', async () => {
     const s = setup();
     const j = await enqueue(s);
-    await expect(s.sync.retry(j.id, auth)).rejects.toMatchObject({ status: 409 });
+    expect(await statusOf(s.sync.retry(j.id, auth))).toBe(409);
     Object.assign(j, { status: 'FAILED', attempts: 6, lastError: 'x' });
     expect(await s.sync.retry(j.id, auth)).toEqual({ id: j.id, status: 'PENDING' });
     expect(j).toMatchObject({ attempts: 0, lastError: null });
     expect(s.audit.record).toHaveBeenCalledTimes(1);
-    await expect(s.sync.retry('nope', auth)).rejects.toMatchObject({ status: 404 });
+    expect(await statusOf(s.sync.retry('nope', auth))).toBe(404);
   });
 
   it('callbacks confirm or fail jobs by reference id and keep the platform messages', async () => {
