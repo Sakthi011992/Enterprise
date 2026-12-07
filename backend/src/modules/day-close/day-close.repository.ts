@@ -32,7 +32,7 @@ export class DayCloseRepository {
   }
 
   /** Everything the totals need for a set of orders, loaded with scalar queries. */
-  async factsFor(tx: Prisma.TransactionClient, orders: { outletId?: string | null; id: string; type: string; status: string; subtotal: Prisma.Decimal; discountTotal: Prisma.Decimal; serviceCharge: Prisma.Decimal; roundOff: Prisma.Decimal; grandTotal: Prisma.Decimal; taxBreakdown: Prisma.JsonValue | null }[], businessDate: string, outletIdArg?: string): Promise<DayFacts> {
+  async factsFor(tx: Prisma.TransactionClient, orders: { outletId?: string | null; source?: string | null; channelId?: string | null; id: string; type: string; status: string; subtotal: Prisma.Decimal; discountTotal: Prisma.Decimal; serviceCharge: Prisma.Decimal; roundOff: Prisma.Decimal; grandTotal: Prisma.Decimal; taxBreakdown: Prisma.JsonValue | null }[], businessDate: string, outletIdArg?: string): Promise<DayFacts> {
     const orderIds = orders.map((o) => o.id);
     const payments: Payment[] = orderIds.length ? await tx.payment.findMany({ where: { orderId: { in: orderIds } } }) : [];
     const items: OrderItem[] = orderIds.length ? await tx.orderItem.findMany({ where: { orderId: { in: orderIds } } }) : [];
@@ -47,6 +47,12 @@ export class DayCloseRepository {
     const categoryIds = [...new Set(products.map((p) => p.categoryId).filter((x): x is string => !!x))];
     const categories = categoryIds.length
       ? await tx.category.findMany({ where: { id: { in: categoryIds } }, select: { id: true, name: true } })
+      : [];
+
+    // Phase 10: the kind of each online channel, for the channel split of the totals.
+    const channelIds = [...new Set(orders.map((o) => o.channelId).filter((x): x is string => !!x))];
+    const channels = channelIds.length
+      ? await tx.onlineChannel.findMany({ where: { id: { in: channelIds } }, select: { id: true, kind: true } })
       : [];
 
     const userIds = [...new Set(discounts.map((d) => d.createdById))];
@@ -66,6 +72,8 @@ export class DayCloseRepository {
         roundOff: o.roundOff,
         grandTotal: o.grandTotal,
         taxBreakdown: o.taxBreakdown,
+        source: o.source ?? null,
+        channelId: o.channelId ?? null,
       })),
       payments: payments.map((p) => ({
         orderId: p.orderId,
@@ -86,6 +94,7 @@ export class DayCloseRepository {
       categoryOfProduct: new Map(products.map((p) => [p.id, p.categoryId])),
       categoryNames: new Map(categories.map((c) => [c.id, c.name])),
       userNames: new Map(users.map((u) => [u.id, u.displayName ?? u.username])),
+      channelKinds: new Map(channels.map((c) => [c.id, c.kind as string])),
       ...(await this.drawerFacts(tx, outletIdArg ?? orders.find((o) => o.outletId)?.outletId ?? TenantContext.get()?.outletId, businessDate)),
     };
   }

@@ -4,6 +4,7 @@ import { apiError } from '../../common/filters/api-error';
 import { businessDateFor, toDateOnly } from '../../common/pricing/business-date';
 import { AccountingConfigService } from '../accounting-config/accounting-config.service';
 import { addDays, dayWindow } from '../orders/business-day-window';
+import { isChargeItem } from '../orders/external-order'; // Phase 10 N-D
 import { isoDate, money } from './accounting-math';
 import { AccountingHooks, AccountingHookHandlers, DayCloseWarning, DayLockPosting } from './accounting-hooks';
 import { AccountingRepository, Tx } from './accounting.repository';
@@ -299,8 +300,13 @@ export class AccountingPostingService implements OnModuleInit, AccountingHookHan
     const items = ids.length ? await this.repo.itemsOfOrders(tx, ids) : [];
 
     const itemsByOrder = new Map<string, Map<string | null, Prisma.Decimal>>();
+    const chargesByOrder = new Map<string, Prisma.Decimal>(); // Phase 10: packaging and delivery fee lines
     for (const it of items) {
       if (it.status === 'VOIDED') continue;
+      if (isChargeItem(it)) {
+        chargesByOrder.set(it.orderId, (chargesByOrder.get(it.orderId) ?? D(0)).plus(D(it.grossAmount).minus(D(it.discountAmount))));
+        continue;
+      }
       const perClass = itemsByOrder.get(it.orderId) ?? new Map<string | null, Prisma.Decimal>();
       perClass.set(it.taxClassId, (perClass.get(it.taxClassId) ?? D(0)).plus(D(it.grossAmount).minus(D(it.discountAmount))));
       itemsByOrder.set(it.orderId, perClass);
@@ -316,6 +322,7 @@ export class AccountingPostingService implements OnModuleInit, AccountingHookHan
         roundOff: D(o.roundOff),
         grandTotal: D(o.grandTotal),
         tax: readTax(o.taxBreakdown),
+        charges: chargesByOrder.get(o.id) ?? D(0),
         itemsByClass: [...(itemsByOrder.get(o.id) ?? new Map<string | null, Prisma.Decimal>()).entries()].map(([taxClassId, net]) => ({ taxClassId, net })),
       })),
       payments: payments.map((p) => ({

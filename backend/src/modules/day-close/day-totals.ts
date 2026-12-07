@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { RESERVATION_DEPOSIT_REFERENCE } from '../payments/payment-references'; // Phase 7 A-C
+import { CHANNEL_KEYS, channelKeyOf } from '../orders/external-order'; // Phase 10 N-D
 
 const D = (v: Prisma.Decimal | number | string) => new Prisma.Decimal(v);
 const money = (v: Prisma.Decimal) => v.toFixed(2);
@@ -18,6 +19,9 @@ export interface DayOrder {
   roundOff: Prisma.Decimal;
   grandTotal: Prisma.Decimal;
   taxBreakdown: unknown;
+  /** Phase 10: OrderSource and the online channel of the order (both optional: absent = a POS order). */
+  source?: string | null;
+  channelId?: string | null;
 }
 
 export interface DayPayment {
@@ -63,6 +67,8 @@ export interface DayFacts {
   paidOuts?: Prisma.Decimal;
   /** Sum of expenses paid from the cash drawer. */
   drawerExpenses?: Prisma.Decimal;
+  /** Phase 10: online channel id -> kind (SWIGGY | ZOMATO | OWN), for the channel split. */
+  channelKinds?: Map<string, string>;
 }
 
 /** A payment row counts when it is a refund (negative) or a positive payment not marked REFUNDED. */
@@ -107,6 +113,20 @@ export function computeDayTotals(f: DayFacts) {
     cur.amount = cur.amount.add(o.grandTotal);
     byTypeMap.set(o.type, cur);
   }
+
+  // Phase 10: sales by channel (POS, QR, Swiggy, Zomato, own online). Paid orders only, at their grand total.
+  const byChannelMap = new Map<string, { kind: string; orders: number; net: Prisma.Decimal }>();
+  for (const o of paid) {
+    const kind = channelKeyOf(o.source, o.channelId ? f.channelKinds?.get(o.channelId) : null);
+    const cur = byChannelMap.get(kind) ?? { kind, orders: 0, net: D(0) };
+    cur.orders += 1;
+    cur.net = cur.net.add(o.grandTotal);
+    byChannelMap.set(kind, cur);
+  }
+  const channels = CHANNEL_KEYS.filter((k) => byChannelMap.has(k)).map((k) => {
+    const c = byChannelMap.get(k)!;
+    return { kind: c.kind, orders: c.orders, net: money(c.net) };
+  });
 
   const byCategoryMap = new Map<string, { categoryId: string | null; name: string; quantity: number; amount: Prisma.Decimal }>();
   for (const it of f.items) {
@@ -167,6 +187,7 @@ export function computeDayTotals(f: DayFacts) {
     tips: money(tips),
     byPayment: [...byPaymentMap.values()].map((p) => ({ method: p.method, count: p.count, amount: money(p.amount) })),
     byType: [...byTypeMap.values()].map((t) => ({ type: t.type, count: t.count, amount: money(t.amount) })),
+    channels,
     byCategory: [...byCategoryMap.values()].map((c) => ({
       categoryId: c.categoryId,
       name: c.name,
