@@ -76,6 +76,19 @@ describe('default chart', () => {
     }
   });
 
+  it('has the Phase 10 online-channel accounts (docs/phase-10/PLAN.md 2.1)', () => {
+    const want: [string, string, string, string][] = [
+      ['1080', 'AGGREGATOR_RECEIVABLE', 'ASSET', '1000'],
+      ['1210', 'TDS_RECEIVABLE', 'ASSET', '1000'],
+      ['4910', 'DELIVERY_CHARGES', 'INCOME', '4000'],
+      ['6140', 'EXP_AGGREGATOR_COMMISSION', 'EXPENSE', '6000'],
+      ['6150', 'EXP_AGGREGATOR_OTHER', 'EXPENSE', '6000'],
+    ];
+    for (const [code, systemKey, type, parentCode] of want) {
+      expect(DEFAULT_CHART.find((d) => d.code === code)).toMatchObject({ systemKey, type, parentCode });
+    }
+  });
+
   it('types follow the code ranges', () => {
     const typeOf = (code: string) => DEFAULT_CHART.find((d) => d.code === code)!.type;
     expect(typeOf('1010')).toBe('ASSET');

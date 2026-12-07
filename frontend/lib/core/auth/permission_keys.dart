@@ -39,4 +39,8 @@ abstract class Perm {
   static const supplyDispatch = 'supply.dispatch';
   static const supplyProduction = 'supply.production';
   static const franchiseManage = 'franchise.manage';
+  // Phase 10 (online channels)
+  static const onlineOrders = 'online.orders';
+  static const onlineManage = 'online.manage';
+  static const onlineSettlements = 'online.settlements';
 }
