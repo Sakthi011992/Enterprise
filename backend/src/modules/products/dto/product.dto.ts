@@ -69,7 +69,7 @@ export class CreateProductDto {
   @IsString({ each: true })
   notListedAt?: string[];
 
-  @ApiPropertyOptional({ type: [String], enum: PRODUCT_CHANNELS, description: 'Where the product is sold; omitted = POS, QR, KIOSK' })
+  @ApiPropertyOptional({ type: [String], enum: [...PRODUCT_CHANNELS], description: 'Where the product is sold; omitted = POS, QR, KIOSK' })
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(4)
@@ -77,7 +77,7 @@ export class CreateProductDto {
   @IsIn(PRODUCT_CHANNELS, { each: true })
   channels?: string[];
 
-  @ApiPropertyOptional({ enum: FOOD_TYPES, nullable: true, description: 'VEG | NON_VEG | EGG; null clears it' })
+  @ApiPropertyOptional({ enum: [...FOOD_TYPES], nullable: true, description: 'VEG | NON_VEG | EGG; null clears it' })
   @IsOptional()
   @IsIn(FOOD_TYPES)
   foodType?: string | null;

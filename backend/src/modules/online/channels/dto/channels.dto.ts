@@ -71,7 +71,7 @@ export class UpdateChannelDto {
   @Max(500)
   priceMarkupPercent?: number;
 
-  @ApiPropertyOptional({ enum: PRICE_ROUNDINGS })
+  @ApiPropertyOptional({ enum: [...PRICE_ROUNDINGS] })
   @IsOptional()
   @IsIn(PRICE_ROUNDINGS)
   priceRounding?: string;

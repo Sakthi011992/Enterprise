@@ -69,7 +69,7 @@ export class SimulateStatusDto {
   @IsString()
   onlineOrderId: string;
 
-  @ApiPropertyOptional({ enum: SIM_STATUSES })
+  @ApiPropertyOptional({ enum: [...SIM_STATUSES] })
   @IsOptional()
   @IsIn(SIM_STATUSES)
   status?: (typeof SIM_STATUSES)[number];
