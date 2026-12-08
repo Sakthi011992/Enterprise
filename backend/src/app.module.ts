@@ -79,6 +79,9 @@ import { SupplyModule } from './modules/supply/supply.module';
 import { HoModule } from './modules/ho/ho.module'; // Phase 9 M-D
 import { FranchiseModule } from './modules/franchise/franchise.module'; // Phase 9 M-D
 import { TenantContextMiddleware } from './common/tenancy/tenant-context.middleware';
+import { EntitlementsModule } from './modules/entitlements/entitlements.module'; // Phase 11 S-C
+import { EntitlementGuard } from './modules/entitlements/entitlement.guard'; // Phase 11 S-C
+import { SubscriptionModule } from './modules/subscription/subscription.module'; // Phase 11 S-C
 
 @Module({
   imports: [
@@ -161,6 +164,8 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     HoModule, // Phase 9 M-D: /ho/**
     FranchiseModule, // Phase 9 M-D: /franchise/**
     OnlineModule, // Phase 10 N-A: online channels (global hooks; sub-modules are added by N-B..N-E)
+    EntitlementsModule, // Phase 11 S-C: @Global EntitlementService + LimitService, GET /entitlements
+    SubscriptionModule, // Phase 11 S-C: /subscription/**
   ],
   providers: [
     // Registration order is run order: authenticate, then @Can, then legacy @Roles.
@@ -168,6 +173,7 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     { provide: APP_GUARD, useClass: PermissionGuard },
     { provide: APP_GUARD, useClass: FranchiseScopeGuard }, // Phase 9: @CompanyScope() routes
     { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: EntitlementGuard }, // Phase 11 S-C: plan features, outlet toggles, read-only / suspended modes
   ],
 })
 export class AppModule implements NestModule {
