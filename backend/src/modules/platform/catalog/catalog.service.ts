@@ -126,6 +126,7 @@ export class CatalogService {
         { planKey: key, version: draft.version },
       );
     }
+    await this.hooks.invalidate();
     await this.audit.log({ platformUserId: actor.id, action: 'PLAN_PUBLISHED', entity: 'Plan', entityId: draft.id, ip: actor.ip, metadata: { key, version: draft.version, affectedSubscriptions: affected.length } });
     const view = (await this.versions(key))[0];
     return { plan: view, version: draft.version, affectedSubscriptions: affected.length };
