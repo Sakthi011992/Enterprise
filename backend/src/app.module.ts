@@ -82,6 +82,7 @@ import { AlertsModule } from './modules/support/alerts.module'; // phase 11 S-D
 import { DiagnosticsModule } from './modules/diagnostics/diagnostics.module'; // phase 11 S-D
 import { SupportModule } from './modules/support/support.module'; // phase 11 S-D
 import { AiModule } from './modules/ai/ai.module'; // Phase 11 S-E
+import { PlatformModule } from './modules/platform/platform.module'; // Phase 11 S-B
 import { TenantContextMiddleware } from './common/tenancy/tenant-context.middleware';
 import { EntitlementsModule } from './modules/entitlements/entitlements.module'; // Phase 11 S-C
 import { EntitlementGuard } from './modules/entitlements/entitlement.guard'; // Phase 11 S-C
@@ -175,6 +176,7 @@ import { SubscriptionModule } from './modules/subscription/subscription.module';
     DiagnosticsModule,
     SupportModule,
     AiModule, // Phase 11 S-E: /ai/**
+    PlatformModule, // Phase 11 S-B: /platform/** (global)
   ],
   providers: [
     // Registration order is run order: authenticate, then @Can, then legacy @Roles.
