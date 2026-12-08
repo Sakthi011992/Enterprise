@@ -5,6 +5,7 @@ import {
   ArrayUnique,
   IsArray,
   IsBoolean,
+  IsIn,
   IsInt,
   IsNumber,
   IsOptional,
@@ -14,6 +15,10 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { PaginationDto } from '../../../common/dto/pagination.dto';
+
+/** Sales channels a product can be sold on (`DELIVERY` = delivery apps and own online ordering). */
+export const PRODUCT_CHANNELS = ['POS', 'QR', 'KIOSK', 'DELIVERY'] as const;
+export const FOOD_TYPES = ['VEG', 'NON_VEG', 'EGG'] as const;
 
 export class CreateProductDto {
   @ApiProperty({ example: 'Coffee' })
@@ -63,6 +68,19 @@ export class CreateProductDto {
   @ArrayUnique()
   @IsString({ each: true })
   notListedAt?: string[];
+
+  @ApiPropertyOptional({ type: [String], enum: [...PRODUCT_CHANNELS], description: 'Where the product is sold; omitted = POS, QR, KIOSK' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(4)
+  @ArrayUnique()
+  @IsIn(PRODUCT_CHANNELS, { each: true })
+  channels?: string[];
+
+  @ApiPropertyOptional({ enum: [...FOOD_TYPES], nullable: true, description: 'VEG | NON_VEG | EGG; null clears it' })
+  @IsOptional()
+  @IsIn(FOOD_TYPES)
+  foodType?: string | null;
 }
 
 export class UpdateProductDto extends PartialType(OmitType(CreateProductDto, ['notListedAt'] as const)) {}

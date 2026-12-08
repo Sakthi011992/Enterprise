@@ -19,6 +19,7 @@ import {
 } from './kds-math';
 import { KdsRepository } from './kds.repository';
 import { GuestHooks } from '../guest/guest-hooks.service';
+import { OnlineHooks } from '../online/online-hooks';
 import {
   KdsOrderContext,
   itemsSummary,
@@ -46,6 +47,7 @@ export class KdsService implements OnModuleInit, OnModuleDestroy {
     private permissions: PermissionsService,
     private realtime: RealtimeService,
     @Optional() private guestHooks?: GuestHooks,
+    @Optional() private onlineHooks?: OnlineHooks,
   ) {}
 
   onModuleInit(): void {
@@ -243,6 +245,7 @@ export class KdsService implements OnModuleInit, OnModuleDestroy {
     }
     this.realtime.publish(events);
     this.guestHooks?.orderChanged(done.updated.orderId);
+    if (action === 'bump') void this.onlineHooks?.onOrderTicketsDone(done.updated.orderId); // Phase 10 N-C: auto FOOD_READY
     return card;
   }
 

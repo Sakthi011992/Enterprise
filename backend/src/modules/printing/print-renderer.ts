@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { ECO_TAX_NOTE_PRINT } from '../orders/external-order';
 
 // Pure rendering of print payloads. The server renders structured lines; the print agent turns them
 // into ESC/POS bytes (print-agent/src). Nothing in here touches Prisma or Nest.
@@ -109,6 +110,8 @@ export interface TicketPrintData {
   /** Already formatted in the outlet's time zone, e.g. "25 Nov 2026 18:40". */
   printedAt: string;
   items: TicketPrintItem[];
+  /** Phase 10: the online channel of the order ("SWIGGY", display number, pickup OTP, customer instructions). */
+  channel?: { label: string; number: string; otp?: string | null; instructions?: string | null } | null;
 }
 
 export function renderTicket(data: TicketPrintData, paperWidth: number): PrintPayload {
@@ -119,6 +122,12 @@ export function renderTicket(data: TicketPrintData, paperWidth: number): PrintPa
   if (data.isCancellation) lines.push({ text: '*** CANCELLED ITEMS ***', bold: true, align: 'center' });
   lines.push({ text: `${data.outletName}`, align: 'center' });
   lines.push(divider(width));
+  if (data.channel) {
+    // "SWIGGY #SWG-4821 - less spicy" (ASCII only: the print agent drops anything else).
+    const instructions = data.channel.instructions?.trim();
+    lines.push(...wrapped(`${data.channel.label} #${data.channel.number}${instructions ? ` - ${instructions}` : ''}`, width, '', { bold: true }));
+    if (data.channel.otp) lines.push({ text: `OTP: ${data.channel.otp}`, bold: true });
+  }
   lines.push(...wrapped(`Order ${data.orderNumber}${data.tableName ? `  Table ${data.tableName}` : ''}`, width, '', { bold: true }));
   lines.push({ text: `Type: ${data.orderType.replace('_', ' ')}` });
   if (data.staffName) lines.push({ text: `Staff: ${data.staffName}` });
@@ -172,6 +181,8 @@ export interface BillPrintData {
   roundOff: Amount;
   grandTotal: Amount;
   footer?: string;
+  /** Phase 10: GST paid by the e-commerce operator (section 9(5)): the bill says so and carries no tax lines. */
+  ecoTax?: boolean;
 }
 
 export function renderBill(data: BillPrintData, paperWidth: number): PrintPayload {
@@ -218,6 +229,7 @@ export function renderBill(data: BillPrintData, paperWidth: number): PrintPayloa
   }
   lines.push(divider(width));
   lines.push({ text: twoColumn('TOTAL', formatAmount(data.grandTotal), width), bold: true });
+  if (data.ecoTax) lines.push(...wrapped(ECO_TAX_NOTE_PRINT, width, '', { align: 'center' }));
   lines.push(divider(width));
   lines.push({ text: data.footer ?? 'Thank you, visit again', align: 'center' });
   return receiptPayload(lines);
@@ -243,6 +255,8 @@ export interface ReportTotals {
   refunds?: { count: number; amount: Amount };
   discountsByStaff?: { name: string; amount: Amount }[];
   cashExpected?: Amount | null;
+  /** Phase 10: sales split by channel (day-close totals). */
+  channels?: { kind: string; orders: number; net: Amount }[];
 }
 
 export interface ReportPrintData {
@@ -252,6 +266,16 @@ export interface ReportPrintData {
   cashCounted?: Amount | null;
   /** Already formatted in the outlet's time zone, e.g. "25 Nov 2026 18:40". */
   printedAt: string;
+}
+
+const CHANNEL_LABELS: Record<string, string> = { POS: 'POS', QR: 'QR', SWIGGY: 'Swiggy', ZOMATO: 'Zomato', OWN: 'Own online' };
+
+/** "Aggregators (Swiggy 1,195.00, Zomato 0.00)": what the platforms owe, from the channel split (none: no line). */
+function aggregatorLines(channels: ReportTotals['channels'], width: number): PrintLine[] {
+  const aggregators = (channels ?? []).filter((c) => c.kind === 'SWIGGY' || c.kind === 'ZOMATO');
+  if (aggregators.length === 0) return [];
+  const text = `Aggregators (${aggregators.map((c) => `${CHANNEL_LABELS[c.kind]} ${formatAmount(c.net)}`).join(', ')})`;
+  return wrapped(text, width);
 }
 
 export function renderReport(data: ReportPrintData, paperWidth: number): PrintPayload {
@@ -280,12 +304,18 @@ export function renderReport(data: ReportPrintData, paperWidth: number): PrintPa
     money('Tips', t.tips),
     ...section('By payment'),
     ...(t.byPayment ?? []).map((p) => ({ text: twoColumn(`${p.method} (${p.count})`, formatAmount(p.amount), width) })),
+    ...aggregatorLines(t.channels, width),
     ...section('By order type'),
     ...(t.byType ?? []).map((p) => ({ text: twoColumn(`${p.type} (${p.count})`, formatAmount(p.amount), width) })),
     ...section('Voids and refunds'),
     { text: twoColumn(`Voids (${t.voids?.count ?? 0})`, formatAmount(t.voids?.amount ?? 0), width) },
     { text: twoColumn(`Refunds (${t.refunds?.count ?? 0})`, formatAmount(t.refunds?.amount ?? 0), width) },
   ];
+
+  if ((t.channels ?? []).length > 0) {
+    lines.push(...section('By channel'));
+    for (const c of t.channels ?? []) lines.push({ text: twoColumn(`${CHANNEL_LABELS[c.kind] ?? c.kind} (${c.orders})`, formatAmount(c.net), width) });
+  }
 
   if ((t.discountsByStaff ?? []).length > 0) {
     lines.push(...section('Discounts by staff'));

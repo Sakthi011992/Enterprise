@@ -4818,5 +4818,959 @@
   "sup_fr_no_outlets": "No franchise outlets",
   "sup_fr_no_outlets_hint": "Franchise outlets appear here once they are set up.",
   "sup_book_label": "Book",
-  "sup_book_company": "Company book"
+  "sup_book_company": "Company book",
+  "ord_food_veg": "Vegetarian",
+  "ord_food_non_veg": "Non-vegetarian",
+  "ord_food_egg": "Contains egg",
+  "ord_add": "Add",
+  "ord_add_for": "Add · {amount}",
+  "@ord_add_for": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_qty_less": "Remove one",
+  "ord_qty_more": "Add one more",
+  "ord_call_outlet": "Call the restaurant",
+  "ord_cancel_title": "Cancel this order?",
+  "ord_cancel_body": "The restaurant has not accepted it yet, so you can cancel it now.",
+  "ord_cancel_button": "Cancel order",
+  "ord_cancel_keep": "Keep order",
+  "ord_cancel_confirm": "Yes, cancel",
+  "ord_cart_bar_items": "{count, plural, =1{1 item} other{{count} items}}",
+  "@ord_cart_bar_items": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ord_view_cart": "View cart",
+  "ord_cart_title": "Your order",
+  "ord_cart_empty": "Your cart is empty.",
+  "ord_checkout": "Checkout",
+  "ord_checkout_title": "Checkout",
+  "ord_choose_size": "Choose a size",
+  "ord_closed_title": "We are closed right now",
+  "ord_closed_opens_at": "Closed right now. Opens at {time}",
+  "@ord_closed_opens_at": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_closed_paused": "Ordering is paused for a short while. Please try again soon.",
+  "ord_open_now": "Open now",
+  "ord_consent": "Send me offers and updates on WhatsApp (optional)",
+  "ord_subtotal": "Subtotal",
+  "ord_packaging": "Packaging",
+  "ord_delivery_fee": "Delivery fee",
+  "ord_free": "Free",
+  "ord_tax": "GST",
+  "ord_total": "Total",
+  "ord_empty_title": "The menu is not ready yet",
+  "ord_empty_body": "Please check back in a little while.",
+  "ord_off_title": "Online ordering is not available",
+  "ord_off_body": "Please call the restaurant to place your order.",
+  "ord_retry": "Try again",
+  "ord_err_generic": "Something went wrong. Please try again.",
+  "ord_err_network": "Could not reach the server. Check your connection and try again.",
+  "ord_err_name": "Enter your name",
+  "ord_err_address": "Enter your address",
+  "ord_err_verify_phone": "Verify your phone number with the code we send on WhatsApp",
+  "ord_err_pincode_format": "Enter a 6-digit pincode",
+  "ord_err_pincode": "We don't deliver to {pincode} yet",
+  "@ord_err_pincode": {
+    "placeholders": {
+      "pincode": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_err_min_order": "Minimum order is {amount}",
+  "@ord_err_min_order": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_err_delivery_off": "Delivery is not available right now",
+  "ord_err_pickup_off": "Pickup is not available right now",
+  "ord_err_quote_other": "Your order cannot be placed right now. Please check it and try again.",
+  "ord_err_quote_failed": "Could not work out the total.",
+  "ord_err_quote_invalid": "Your order changed. Please check the total and try again.",
+  "ord_err_line_unavailable": "No longer available. Remove it to continue.",
+  "ord_err_token_expired": "Your phone check has expired. Please verify your number again.",
+  "ord_fix_things": "{count, plural, =1{Fix 1 thing to continue} other{Fix {count} things to continue}}",
+  "@ord_fix_things": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ord_field_name": "Your name",
+  "ord_field_phone": "Mobile number",
+  "ord_field_otp": "6-digit code",
+  "ord_field_line1": "Address line 1",
+  "ord_field_line2": "Address line 2 (optional)",
+  "ord_field_landmark": "Landmark (optional)",
+  "ord_field_pincode": "Pincode",
+  "ord_field_note": "Note for the restaurant (optional)",
+  "ord_from_price": "From {price}",
+  "@ord_from_price": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_group_required": "Required",
+  "ord_group_optional": "Optional",
+  "ord_pick_one": "Choose 1",
+  "ord_pick_up_to": "Choose up to {max}",
+  "@ord_pick_up_to": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "ord_pick_range": "Choose {min} to {max}",
+  "@ord_pick_range": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "ord_in_cart": "{count, plural, =1{1 in your cart} other{{count} in your cart}}",
+  "@ord_in_cart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ord_sold_out": "Sold out",
+  "ord_info_min_order": "Minimum order {amount}",
+  "@ord_info_min_order": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_info_delivery_fee": "Delivery {fee}",
+  "@ord_info_delivery_fee": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_info_delivery_free_above": "Delivery {fee}, free above {above}",
+  "@ord_info_delivery_free_above": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      },
+      "above": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_info_minutes": "About {minutes} min",
+  "@ord_info_minutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "ord_mode_pickup": "Pickup",
+  "ord_mode_delivery": "Delivery",
+  "ord_order_number": "Order {number}",
+  "@ord_order_number": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_otp_send": "Send code on WhatsApp",
+  "ord_otp_sent": "We sent a 6-digit code on WhatsApp to {phone}.",
+  "@ord_otp_sent": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_otp_verify": "Verify",
+  "ord_otp_verified": "Phone number verified",
+  "ord_otp_resend": "Resend code",
+  "ord_otp_resend_in": "Resend in {seconds}s",
+  "@ord_otp_resend_in": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "ord_otp_code_format": "Enter the 6-digit code",
+  "ord_otp_wrong": "That code didn't work. Check it and try again.",
+  "ord_otp_expired": "That code has expired. Ask for a new one.",
+  "ord_otp_rate_limited": "Too many codes requested. Please wait a few minutes and try again.",
+  "ord_otp_send_failed": "Could not send the code. Please try again.",
+  "ord_pay_pickup": "Pay at pickup",
+  "ord_pay_cod": "Cash on delivery",
+  "ord_pay_upi": "UPI on delivery",
+  "ord_place": "Place order",
+  "ord_place_for": "Place order · {amount}",
+  "@ord_place_for": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_ready_by": "Ready by {time}",
+  "@ord_ready_by": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_scheduled_for": "Scheduled for {time}",
+  "@ord_scheduled_for": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_rider": "Your rider: {name}",
+  "@ord_rider": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ord_section_summary": "Your order",
+  "ord_section_contact": "Your details",
+  "ord_section_address": "Delivery address",
+  "ord_section_slot": "When do you want it?",
+  "ord_section_payment": "Payment",
+  "ord_section_note": "Anything else?",
+  "ord_slot_asap": "As soon as possible",
+  "ord_status_placed_title": "Order placed",
+  "ord_status_placed_body": "Waiting for the restaurant to accept your order.",
+  "ord_status_accepted_title": "Order accepted",
+  "ord_status_accepted_body": "The restaurant is preparing your food.",
+  "ord_status_ready_title": "Ready for pickup",
+  "ord_status_ready_body": "Your order is ready. Please come and collect it.",
+  "ord_status_ready_delivery_title": "Packed and ready",
+  "ord_status_ready_delivery_body": "Your order is packed and waiting for the rider.",
+  "ord_status_on_the_way_title": "On the way",
+  "ord_status_on_the_way_body": "Your order is out for delivery.",
+  "ord_status_delivered_title": "Delivered",
+  "ord_status_delivered_body": "Enjoy your meal!",
+  "ord_status_picked_up_title": "Picked up",
+  "ord_status_picked_up_body": "Enjoy your meal!",
+  "ord_status_cancelled_title": "Order cancelled",
+  "ord_status_cancelled_body": "This order was cancelled.",
+  "ord_step_placed": "Placed",
+  "ord_step_accepted": "Accepted",
+  "ord_step_ready": "Ready",
+  "ord_step_on_the_way": "On the way",
+  "ord_step_delivered": "Delivered",
+  "ord_step_picked_up": "Picked up",
+  "ord_your_order": "Your order",
+  "ord_track_not_found_title": "We could not find this order",
+  "ord_track_not_found_body": "Check the link you were sent.",
+  "onl_accept": "Accept",
+  "onl_reject": "Reject",
+  "onl_cancel": "Cancel",
+  "onl_close": "Close",
+  "onl_save": "Save",
+  "onl_discard": "Discard",
+  "onl_copy": "Copy",
+  "onl_copied": "Copied.",
+  "onl_refresh": "Refresh",
+  "onl_mute": "Mute alarm",
+  "onl_unmute": "Unmute alarm",
+  "onl_no_access": "You can’t open this page on this device.",
+  "onl_minutes_short": "{minutes} min",
+  "@onl_minutes_short": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "onl_prep_minutes": "Prep time (minutes)",
+  "onl_breadcrumb_sales": "Sales",
+  "onl_breadcrumb_menu": "Menu & stock",
+  "onl_breadcrumb_settings": "Settings",
+  "onl_breadcrumb_accounting": "People & money",
+  "onl_err_generic": "Something went wrong. Try again.",
+  "onl_err_network": "Couldn’t reach the server. Check your connection.",
+  "onl_err_forbidden": "You don’t have permission to do this.",
+  "onl_err_needs_attention": "Map every item to a product first, or reject the order.",
+  "onl_err_transition": "The order is no longer in a state where this is possible. Refresh and look again.",
+  "onl_err_rider_required": "Enter the rider’s name and phone for our own delivery.",
+  "onl_err_tender_required": "Pick how the money was collected.",
+  "onl_err_menu_problems": "Some items have problems.",
+  "onl_err_settlement_overlap": "Another settlement of this channel already covers part of this period.",
+  "onl_err_secret_key": "The server has no key to store secrets with, so the API key can’t be saved. Ask your administrator to set CHANNEL_SECRET_KEY.",
+  "onl_err_simulator_disabled": "The simulator only works on a channel that uses the Mock provider.",
+  "onl_err_auto_accept_user": "Pick the cashier who is recorded on auto-accepted orders.",
+  "onl_err_hours": "Opening hours must look like 11:00 to 23:30.",
+  "onl_err_pincode": "A pincode has 6 digits.",
+  "onl_err_channel_exists": "This channel is already set up.",
+  "onl_err_field_not_for_channel": "One of these settings does not apply to this channel.",
+  "onl_kind_swiggy": "Swiggy",
+  "onl_kind_zomato": "Zomato",
+  "onl_kind_own": "Own ordering",
+  "onl_channel_pos": "POS",
+  "onl_channel_qr": "QR menu",
+  "onl_channel_kiosk": "Kiosk",
+  "onl_channel_delivery": "Delivery apps",
+  "onl_status_placed": "New",
+  "onl_status_acknowledged": "Accepted",
+  "onl_status_food_ready": "Ready",
+  "onl_status_dispatched": "Out for delivery",
+  "onl_status_completed": "Completed",
+  "onl_status_cancelled": "Cancelled",
+  "onl_reason_item_out_of_stock": "Item out of stock",
+  "onl_reason_store_closed": "Store closed",
+  "onl_reason_store_busy": "Store too busy",
+  "onl_reason_rider_not_available": "No rider available",
+  "onl_reason_out_of_delivery_radius": "Out of delivery area",
+  "onl_reason_connectivity_issue": "Connectivity issue",
+  "onl_reason_total_mismatch": "Total doesn’t match",
+  "onl_reason_invalid_item": "Item not on our menu",
+  "onl_reason_option_out_of_stock": "Option out of stock",
+  "onl_reason_invalid_option": "Option not on our menu",
+  "onl_reason_unspecified": "Other",
+  "onl_reason_hint": "Pick the reason. The platform or the customer is told.",
+  "onl_reason_note": "Note (optional)",
+  "onl_unmatched_unknown_item": "Not on our menu",
+  "onl_unmatched_unknown_option": "Option not on our menu",
+  "onl_unmatched_not_on_channel": "Not listed for this channel",
+  "onl_unmatched_liquor": "Liquor is never sold online",
+  "onl_pay_prepaid": "Paid on the platform",
+  "onl_pay_at_pickup": "Pay at pickup",
+  "onl_pay_cod": "Cash on delivery",
+  "onl_pay_upi": "UPI on delivery",
+  "onl_round_none": "No rounding",
+  "onl_round_1": "Nearest ₹1",
+  "onl_round_5": "Nearest ₹5",
+  "onl_round_10": "Nearest ₹10",
+  "onl_problem_no_image": "No image",
+  "onl_problem_no_food_type": "No food type",
+  "onl_problem_no_category": "No category",
+  "onl_problem_liquor": "Liquor",
+  "onl_food_veg": "Veg",
+  "onl_food_non_veg": "Non-veg",
+  "onl_food_egg": "Egg",
+  "onl_food_none": "Not set",
+  "onl_provider_urbanpiper": "UrbanPiper",
+  "onl_provider_mock": "Mock (test)",
+  "onl_delivered_partner": "Platform rider",
+  "onl_delivered_self": "Our own rider",
+  "onl_fulfilment_delivery": "Delivery",
+  "onl_fulfilment_pickup": "Pickup",
+  "onl_day_mon": "Mon",
+  "onl_day_tue": "Tue",
+  "onl_day_wed": "Wed",
+  "onl_day_thu": "Thu",
+  "onl_day_fri": "Fri",
+  "onl_day_sat": "Sat",
+  "onl_day_sun": "Sun",
+  "onl_board_title": "Online orders",
+  "onl_simulate_order": "Simulate order",
+  "onl_col_new": "New",
+  "onl_col_preparing": "Preparing",
+  "onl_col_ready": "Ready",
+  "onl_col_out": "Out",
+  "onl_col_done": "Done today",
+  "onl_col_empty": "Nothing here",
+  "onl_needs_attention": "Needs attention",
+  "onl_items_count": "{count, plural, =1{1 item} other{{count} items}}",
+  "@onl_items_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onl_mark_ready": "Food ready",
+  "onl_dispatch": "Dispatch",
+  "onl_handed_over": "Handed over",
+  "onl_complete": "Complete",
+  "onl_cancel_order": "Cancel order",
+  "onl_map_item": "Map item",
+  "onl_toast_accepted": "{number} accepted. The kitchen has the ticket.",
+  "@onl_toast_accepted": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_toast_rejected": "{number} rejected.",
+  "@onl_toast_rejected": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_toast_cancelled": "{number} cancelled.",
+  "@onl_toast_cancelled": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_toast_ready": "{number} marked ready.",
+  "@onl_toast_ready": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_toast_dispatched": "{number} is out for delivery.",
+  "@onl_toast_dispatched": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_toast_completed": "{number} completed.",
+  "@onl_toast_completed": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_toast_mapped": "Item mapped.",
+  "onl_toast_simulated": "Test order sent.",
+  "onl_accept_title": "Accept order",
+  "onl_accept_hint": "The kitchen gets the ticket now. The platform is told how long it will take.",
+  "onl_accept_minutes_error": "Enter a whole number of minutes from 1 to 240.",
+  "onl_reject_title": "Reject {number}",
+  "@onl_reject_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_cancel_title": "Cancel {number}",
+  "@onl_cancel_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_dispatch_title": "Dispatch order",
+  "onl_dispatch_hint_self": "Enter the rider who takes this order.",
+  "onl_dispatch_hint_partner": "Confirm the platform’s rider has picked the order up.",
+  "onl_rider_name": "Rider name",
+  "onl_rider_phone": "Rider phone",
+  "onl_complete_title": "Complete order",
+  "onl_complete_hint": "How was the money collected?",
+  "onl_tender_cash": "Cash",
+  "onl_tender_upi": "UPI",
+  "onl_map_title": "Map item",
+  "onl_map_hint": "Which of our products is “{name}”?",
+  "@onl_map_hint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_map_search": "Search products",
+  "onl_map_variant": "Variant",
+  "onl_map_confirm": "Map",
+  "onl_sim_title": "Simulate a platform order",
+  "onl_sim_hint": "Sends a test order as if the platform had. Works on channels that use the Mock provider.",
+  "onl_sim_channel": "Channel",
+  "onl_sim_delivered_by": "Delivered by",
+  "onl_sim_instructions": "Instructions",
+  "onl_sim_unknown_item": "Include an item that is not on our menu",
+  "onl_sim_send": "Send test order",
+  "onl_sim_rider": "Platform: rider picked up",
+  "onl_sim_rider_name": "Test rider",
+  "onl_sim_completed": "Platform: completed",
+  "onl_sim_customer_cancel": "Platform: customer cancelled",
+  "onl_drawer_items": "Items",
+  "onl_drawer_totals": "Totals",
+  "onl_drawer_customer": "Customer and delivery",
+  "onl_drawer_timeline": "Timeline",
+  "onl_drawer_simulator": "Simulator",
+  "onl_attention_banner": "{count} items aren’t matched to our menu. Map them, or reject the order.",
+  "@onl_attention_banner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onl_subtotal": "Items",
+  "onl_packaging": "Packaging",
+  "onl_delivery_fee": "Delivery fee",
+  "onl_discount": "Discount",
+  "onl_tax": "GST",
+  "onl_total": "Total",
+  "onl_eco_tax_note": "GST paid by e-commerce operator (§9(5)). No tax invoice from us.",
+  "onl_customer": "Customer",
+  "onl_phone": "Phone",
+  "onl_address": "Address",
+  "onl_payment": "Payment",
+  "onl_instructions": "Instructions",
+  "onl_otp": "Pickup OTP",
+  "onl_rider": "Rider",
+  "onl_banner_text": "New online orders waiting: {count} · oldest has {left} left",
+  "@onl_banner_text": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_banner_open": "Open board",
+  "onl_nav_badge_label": "{count} online orders waiting",
+  "@onl_nav_badge_label": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onl_settings_title": "Online channels",
+  "onl_set_not_set_up": "Not set up for this outlet yet.",
+  "onl_set_set_up": "Set up",
+  "onl_set_saved": "{channel} saved.",
+  "@onl_set_saved": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_set_enabled": "Take orders from this channel",
+  "onl_set_enabled_hint": "Off keeps the channel configured but ignores its orders.",
+  "onl_set_enabled_own_hint": "Off turns the public ordering page off.",
+  "onl_set_provider": "Provider",
+  "onl_set_store_ref": "Store reference",
+  "onl_set_store_ref_hint": "Your store id at the provider. Leave blank to use the outlet code.",
+  "onl_set_section_accept": "Accepting orders",
+  "onl_set_auto_accept": "Accept new orders automatically",
+  "onl_set_auto_accept_hint": "Orders with an unknown item still wait for you.",
+  "onl_set_auto_user": "Cashier recorded on auto-accepted orders",
+  "onl_set_auto_user_required": "Pick a cashier.",
+  "onl_set_accept_within": "Accept within (minutes)",
+  "onl_set_auto_ready": "Mark ready when the kitchen bumps every ticket",
+  "onl_set_auto_ready_hint": "Tells the platform food is ready without a tap.",
+  "onl_set_section_prices": "Prices",
+  "onl_set_markup": "Price markup (%)",
+  "onl_set_markup_hint": "Added to the outlet price for this channel.",
+  "onl_set_rounding": "Round prices to",
+  "onl_set_section_own": "Own ordering",
+  "onl_set_pickup": "Pickup",
+  "onl_set_delivery": "Delivery",
+  "onl_set_pincodes": "Delivery pincodes",
+  "onl_set_pincode_add": "Add a pincode",
+  "onl_set_pincode_add_button": "Add",
+  "onl_set_pincode_invalid": "A pincode has 6 digits.",
+  "onl_set_pins_required": "Add at least one delivery pincode.",
+  "onl_set_modes_required": "Turn on pickup, delivery or both.",
+  "onl_set_free_above": "Free delivery above",
+  "onl_set_free_above_hint": "Leave blank to always charge.",
+  "onl_set_min_order": "Minimum order",
+  "onl_set_packaging": "Packaging charge",
+  "onl_set_packaging_hint": "Per order.",
+  "onl_set_delivery_minutes": "Delivery time (minutes)",
+  "onl_set_schedule_days": "Schedule ahead (days)",
+  "onl_set_schedule_days_hint": "0 means ASAP only.",
+  "onl_set_public_link": "Public ordering link",
+  "onl_set_section_hours": "Opening hours",
+  "onl_set_hours_custom": "Set opening hours",
+  "onl_set_hours_hint": "Off means open whenever the channel is on. A closing time before the opening time runs past midnight.",
+  "onl_set_opens": "Opens",
+  "onl_set_closes": "Closes",
+  "onl_set_closed_day": "Closed",
+  "onl_set_section_pause": "Pause",
+  "onl_set_not_paused": "Taking orders.",
+  "onl_set_paused_until": "Paused until {time}",
+  "@onl_set_paused_until": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_set_pause_for": "Pause {minutes} min",
+  "@onl_set_pause_for": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "onl_set_paused": "Paused for {minutes} minutes.",
+  "@onl_set_paused": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "onl_set_resume": "Resume now",
+  "onl_set_resumed": "Taking orders again.",
+  "onl_set_err_amount": "Enter an amount like 40 or 40.50.",
+  "onl_set_err_percent": "Enter a percentage from 0 to 100.",
+  "onl_set_err_time": "Use 24-hour time like 11:00.",
+  "onl_set_err_days": "Enter a whole number of days from 0 to 14.",
+  "onl_set_err_minutes": "Enter whole minutes from {min} to {max}.",
+  "@onl_set_err_minutes": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "onl_cred_title": "UrbanPiper credentials",
+  "onl_cred_hint": "One set for the whole company. Paste the webhook URL below into the UrbanPiper dashboard.",
+  "onl_cred_username": "Username",
+  "onl_cred_api_key": "API key",
+  "onl_cred_api_key_saved": "Saved. Type to replace.",
+  "onl_cred_api_key_hint": "Never shown again once saved.",
+  "onl_cred_biz_id": "Business id",
+  "onl_cred_webhook": "Webhook URL",
+  "onl_cred_rotate": "Rotate URL",
+  "onl_cred_rotate_title": "Rotate the webhook URL?",
+  "onl_cred_rotate_message": "The old URL stops working. You must paste the new one into the UrbanPiper dashboard.",
+  "onl_cred_rotated": "New webhook URL ready. Paste it into UrbanPiper.",
+  "onl_cred_saved": "Credentials saved.",
+  "onl_menu_title": "Channel menu",
+  "onl_menu_channel": "Channel",
+  "onl_menu_tab_menu": "Menu",
+  "onl_menu_tab_log": "Sync log",
+  "onl_menu_no_channels": "No channels yet",
+  "onl_menu_no_channels_hint": "Set up Swiggy, Zomato or own ordering under Settings, Online channels.",
+  "onl_menu_summary": "Listed: {listed} · With problems: {problems}",
+  "@onl_menu_summary": {
+    "placeholders": {
+      "listed": {
+        "type": "int"
+      },
+      "problems": {
+        "type": "int"
+      }
+    }
+  },
+  "onl_menu_problems_only": "Problems only",
+  "onl_menu_empty": "No items on this channel.",
+  "onl_menu_no_problems": "No problems. Every item is ready to publish.",
+  "onl_menu_col_item": "Item",
+  "onl_menu_col_outlet_price": "Outlet price",
+  "onl_menu_col_channel_price": "Channel price",
+  "onl_menu_col_listed": "Listed",
+  "onl_menu_col_problems": "Problems",
+  "onl_menu_outlet_price": "Outlet {price}",
+  "@onl_menu_outlet_price": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_menu_pending": "{count} unsaved changes",
+  "@onl_menu_pending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onl_menu_publish_hint": "Publishing sends the saved menu to the platform.",
+  "onl_menu_saved": "{count} changes saved.",
+  "@onl_menu_saved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onl_menu_publish": "Publish menu",
+  "onl_menu_published": "Menu publish queued. Watch the Sync log.",
+  "onl_menu_force_title": "Some items have problems",
+  "onl_menu_force_message": "{count} items will be left out of the menu until they are fixed:",
+  "@onl_menu_force_message": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onl_menu_force_confirm": "Publish anyway",
+  "onl_sync_empty": "No sync calls yet.",
+  "onl_sync_retry": "Retry",
+  "onl_sync_retried": "Queued to retry.",
+  "onl_sync_attempts": "Attempts: {count}",
+  "@onl_sync_attempts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onl_sync_kind_order_status": "Order status",
+  "onl_sync_kind_menu_publish": "Menu publish",
+  "onl_sync_kind_item_toggle": "Item on or off",
+  "onl_sync_kind_store_toggle": "Store on or off",
+  "onl_sync_pending": "Waiting",
+  "onl_sync_sent": "Sent",
+  "onl_sync_confirmed": "Confirmed",
+  "onl_sync_failed": "Failed",
+  "onl_st_title": "Settlements",
+  "onl_st_new": "New settlement",
+  "onl_st_empty": "No settlements yet",
+  "onl_st_empty_hint": "Enter a platform’s payout statement to match it against its orders.",
+  "onl_st_no_channels": "Set up Swiggy or Zomato first.",
+  "onl_st_all_channels": "All channels",
+  "onl_st_channel": "Channel",
+  "onl_st_new_title": "New settlement",
+  "onl_st_edit_title": "Edit {number}",
+  "@onl_st_edit_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_st_hint": "Pick the platform and the period on its payout statement, preview the orders, then enter the statement’s amounts.",
+  "onl_st_from": "Period from",
+  "onl_st_to": "Period to",
+  "onl_st_payout_date": "Payout date",
+  "onl_st_reference": "Reference",
+  "onl_st_reference_hint": "UTR or statement id.",
+  "onl_st_preview": "Preview orders",
+  "onl_st_expected": "Expected from {count} completed orders: {amount}",
+  "@onl_st_expected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_st_amounts": "From the payout statement",
+  "onl_st_commission": "Commission",
+  "onl_st_commission_gst": "GST on commission",
+  "onl_st_tds": "TDS",
+  "onl_st_other": "Other deductions",
+  "onl_st_other_note": "Note on other deductions",
+  "onl_st_adjustments": "Adjustments",
+  "onl_st_adjustments_hint": "Extra paid by the platform.",
+  "onl_st_payout": "Payout received",
+  "onl_st_difference": "Difference",
+  "onl_st_difference_hint": "The payout does not match the orders. Posting puts the difference in Suspense for you to clear.",
+  "onl_st_save_draft": "Save as draft",
+  "onl_st_saved": "{number} saved as a draft.",
+  "@onl_st_saved": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_st_edit": "Edit",
+  "onl_st_post": "Post",
+  "onl_st_post_title": "Post {number}?",
+  "@onl_st_post_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_st_post_message": "This writes the settlement to the books.",
+  "onl_st_post_message_diff": "This writes the settlement to the books. The difference of {difference} goes to Suspense.",
+  "@onl_st_post_message_diff": {
+    "placeholders": {
+      "difference": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_st_posted": "{number} posted.",
+  "@onl_st_posted": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_st_void": "Void",
+  "onl_st_void_title": "Void {number}?",
+  "@onl_st_void_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_st_void_message": "The settlement is cancelled.",
+  "onl_st_void_message_posted": "The journal is reversed and the settlement is cancelled.",
+  "onl_st_voided": "{number} voided.",
+  "@onl_st_voided": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_st_err_date": "Use a date like 2026-12-07.",
+  "onl_st_err_period": "Enter a period where the end is not before the start.",
+  "onl_st_row_orders": "Orders: {count} · expected {amount}",
+  "@onl_st_row_orders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_st_row_commission": "Commission {amount}",
+  "@onl_st_row_commission": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_st_row_payout": "Payout {amount}",
+  "@onl_st_row_payout": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_st_row_difference": "Difference {amount}",
+  "@onl_st_row_difference": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_settle_status_draft": "Draft",
+  "onl_settle_status_posted": "Posted",
+  "onl_settle_status_void": "Void",
+  "onl_pe_title": "Channels",
+  "onl_pe_hint": "Where this product is sold. Liquor is never sold on delivery apps.",
+  "onl_pe_food_type": "Food type",
+  "onl_pe_food_type_hint": "Delivery apps need a food type (veg, non-veg or egg) before the menu can be published.",
+  "onl_mg_show_on": "Show on",
+  "onl_mg_show_on_required": "Pick at least one place to show this group.",
+  "onl_orders_badge_aggregator": "Delivery app",
+  "onl_orders_badge_online": "Online",
+  "onl_orders_invoice_by": "Invoice by {platform}",
+  "@onl_orders_invoice_by": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_orders_invoice_by_platform": "Invoice by the platform",
+  "onl_report_title": "Channels",
+  "onl_report_today": "Today",
+  "onl_report_7d": "Last 7 days",
+  "onl_report_30d": "Last 30 days",
+  "onl_report_empty": "No orders in this period.",
+  "onl_report_total": "Total",
+  "onl_report_orders": "Orders: {count}",
+  "@onl_report_orders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onl_report_net": "Net sales {amount}",
+  "@onl_report_net": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_report_avg": "Average {amount}",
+  "@onl_report_avg": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_report_cancelled": "Cancelled: {count} ({value})",
+  "@onl_report_cancelled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_report_commission": "Commission {percent}",
+  "@onl_report_commission": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "onl_report_realisation": "Realised {percent}",
+  "@onl_report_realisation": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  }
 }

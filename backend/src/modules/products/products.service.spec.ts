@@ -87,3 +87,42 @@ describe('ProductsService list and create', () => {
     });
   });
 });
+
+describe('ProductsService online channels (phase 10)', () => {
+  it('create stores channels (deduplicated) and foodType only when given', async () => {
+    const { service, repo } = setup();
+    await service.create({ name: 'Biryani', price: 380, channels: ['POS', 'DELIVERY', 'POS'], foodType: 'NON_VEG' }, auth);
+    expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({ channels: ['POS', 'DELIVERY'], foodType: 'NON_VEG' }), expect.anything());
+    repo.create.mockClear();
+    await service.create({ name: 'Plain', price: 10 }, auth);
+    const data = (repo.create.mock.calls as unknown as unknown[][])[0][0] as Record<string, unknown>;
+    expect('channels' in data).toBe(false);
+    expect('foodType' in data).toBe(false);
+  });
+
+  it('update passes channels and foodType through, and null clears the food type', async () => {
+    const { service, repo } = setup();
+    const update = jest.fn(async () => ({ id: 'p1' }));
+    (repo as unknown as { update: typeof update }).update = update;
+    await service.update('p1', { channels: ['QR', 'DELIVERY'], foodType: null });
+    expect(update).toHaveBeenCalledWith('p1', { channels: ['QR', 'DELIVERY'], foodType: null });
+  });
+
+  it('86 tells the online channels (item toggles) only when the flag changed', async () => {
+    const repo = setup().repo;
+    const online = { onlineAvailability: jest.fn(async () => undefined) };
+    const hooks = { onAvailabilityChanged: online.onlineAvailability };
+    const realtime = { publish: jest.fn() };
+    const service = new ProductsService(repo as never, {} as never, {} as never, realtime as never, hooks as never);
+    await service.set86('p1', { is86: true }, auth);
+    expect(online.onlineAvailability).toHaveBeenCalledWith('roof', ['p1'], false);
+    // Already 86: no change, no call.
+    (repo.findOutletRow as jest.Mock).mockResolvedValueOnce({ is86: true, listed: true });
+    online.onlineAvailability.mockClear();
+    await service.set86('p1', { is86: true }, auth);
+    expect(online.onlineAvailability).not.toHaveBeenCalled();
+    (repo.findOutletRow as jest.Mock).mockResolvedValueOnce({ is86: true, listed: true });
+    await service.set86('p1', { is86: false }, auth);
+    expect(online.onlineAvailability).toHaveBeenCalledWith('roof', ['p1'], true);
+  });
+});

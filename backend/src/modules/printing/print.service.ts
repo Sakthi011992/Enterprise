@@ -17,6 +17,9 @@ import {
 } from './print-renderer';
 import { PrintingRepository } from './printing.repository';
 
+/** Ticket header label of an online channel kind. */
+const ONLINE_LABELS: Record<string, string> = { SWIGGY: 'SWIGGY', ZOMATO: 'ZOMATO', OWN: 'ONLINE' };
+
 /** Ticket fields PrintService needs. P2-C passes the Ticket row it just created. */
 export type TicketForPrint = Pick<
   Ticket,
@@ -89,6 +92,12 @@ export class PrintService {
       seat: item.seat ?? null,
     }));
 
+    // Phase 10: the KOT of an online order carries the channel, display number, pickup OTP and instructions.
+    const online = header?.onlineOrderId ? await this.repo.findOnlineHeader(header.onlineOrderId) : null;
+    const channel = online
+      ? { label: ONLINE_LABELS[online.kind] ?? online.kind, number: online.displayNumber, otp: online.otp, instructions: online.instructions }
+      : null;
+
     const timeZone = outlet?.timezone ?? 'Asia/Kolkata';
     const payload = renderTicket(
       {
@@ -103,6 +112,7 @@ export class PrintService {
         staffName: staff ? staff.displayName ?? staff.username : null,
         printedAt: formatOutletTime(ticket.createdAt, timeZone),
         items,
+        channel,
       },
       printer.paperWidth,
     );
@@ -165,6 +175,7 @@ export class PrintService {
           : [],
         roundOff: order.roundOff,
         grandTotal: order.grandTotal,
+        ecoTax: order.ecoTax ?? false,
       },
       printer.paperWidth,
     );

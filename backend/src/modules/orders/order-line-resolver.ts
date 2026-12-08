@@ -16,6 +16,7 @@ import {
 import { ModifierSnapshot } from './order-view';
 import { OrdersRepository } from './orders.repository';
 import { AddItemDto } from './dto/order.dto';
+import { ExternalLineInput, toMoney, zeroRated } from './external-order';
 
 export interface LineContext {
   /** The outlet whose menu prices and availability apply (null only for orders without an outlet). */
@@ -80,6 +81,69 @@ export class OrderLineResolver {
       seat: dto.seat ?? null,
       note: dto.note ?? null,
       unitPrice: this.unitPrice(base, ctx),
+    };
+  }
+
+  /**
+   * Phase 10: a line of an external order (aggregator or own online order). The price given wins: no outlet price,
+   * area markup or happy hour. The product (and variant) must exist; 86 and the outlet listing are not checked
+   * (the platform already took the order). The tax class still classifies the line (food or liquor); with
+   * `ecoTax` the snapshot keeps the class but carries no rate and no components.
+   */
+  async resolveExternal(tx: Prisma.TransactionClient, line: ExternalLineInput, ecoTax: boolean): Promise<ResolvedLine> {
+    if (!Number.isInteger(line.qty) || line.qty < 1) {
+      throw apiError(400, 'INVALID_QUANTITY', 'Quantity must be a positive whole number', { productId: line.productId });
+    }
+    const unitPrice = toMoney(line.unitPrice);
+    if (unitPrice.isNegative()) throw apiError(400, 'INVALID_PRICE', 'A price cannot be negative', { productId: line.productId });
+
+    const product = await this.repo.findProduct(tx, line.productId);
+    if (!product) throw apiError(400, 'ITEM_UNAVAILABLE', 'This item is not available', { productId: line.productId });
+    let variantName: string | null = null;
+    if (line.variantId) {
+      const variant = await this.repo.findVariant(tx, line.variantId, product.id);
+      if (!variant) throw apiError(400, 'VARIANT_UNAVAILABLE', 'This size is not available', { variantId: line.variantId });
+      variantName = variant.name;
+    }
+
+    const category = product.categoryId ? await this.repo.findCategory(tx, product.categoryId) : null;
+    const taxClassId = product.taxClassId ?? category?.taxClassId ?? null;
+    const taxClass = taxClassId ? await this.repo.findTaxClass(tx, taxClassId) : null;
+    let snapshot = taxClass
+      ? snapshotFromClass(taxClass)
+      : legacySnapshot(this.tax.resolveRate(product.taxPercentage, (await this.tax.getGlobalTax()).percentage as Prisma.Decimal));
+    if (ecoTax) snapshot = zeroRated(snapshot);
+
+    // Modifier names for the kitchen. Their price is already inside the given unit price.
+    const groupIds = await this.repo.productModifierGroupIds(tx, product.id);
+    const groups = groupIds.length ? await this.repo.modifierGroupsWithOptions(tx, groupIds) : [];
+    const known = new Map<string, ModifierSnapshot>();
+    for (const g of groups) {
+      for (const o of g.options) {
+        known.set(o.id, { groupId: g.id, optionId: o.id, name: o.name, priceDelta: D(o.priceDelta).toFixed(2) });
+      }
+    }
+    const modifiers: ModifierSnapshot[] = [];
+    for (const id of [...new Set(line.modifierOptionIds ?? [])]) {
+      const hit = known.get(id);
+      if (!hit) throw apiError(400, 'ITEM_UNAVAILABLE', 'This option is not available for this item', { optionId: id });
+      modifiers.push(hit);
+    }
+
+    return {
+      productId: product.id,
+      productName: product.name,
+      comboId: null,
+      variantId: line.variantId ?? null,
+      variantName,
+      quantity: line.qty,
+      seat: null,
+      note: line.note ?? null,
+      modifiers,
+      happyHourPercent: null,
+      taxClassId: taxClass?.id ?? null,
+      snapshot,
+      unitPrice,
     };
   }
 

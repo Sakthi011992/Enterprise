@@ -29,6 +29,7 @@ export const DEFAULT_CHART: readonly ChartDef[] = [
   { code: '1050', name: 'UPI clearing', type: A, systemKey: 'UPI_CLEARING', parentCode: '1000' },
   { code: '1060', name: 'House accounts receivable', type: A, systemKey: 'AR_HOUSE', parentCode: '1000' },
   { code: '1070', name: 'Franchise receivable', type: A, systemKey: 'FRANCHISE_RECEIVABLE', parentCode: '1000' },
+  { code: '1080', name: 'Aggregator receivable', type: A, systemKey: 'AGGREGATOR_RECEIVABLE', parentCode: '1000' },
   { code: '1100', name: 'Inventory — liquor', type: A, systemKey: 'INVENTORY_LIQUOR', parentCode: '1000' },
   { code: '1110', name: 'Inventory — food & other', type: A, systemKey: 'INVENTORY_OTHER', parentCode: '1000' },
   { code: '1150', name: 'Inter-outlet clearing', type: A, systemKey: 'INTER_OUTLET_CLEARING', parentCode: '1000' },
@@ -36,6 +37,7 @@ export const DEFAULT_CHART: readonly ChartDef[] = [
   { code: '1201', name: 'GST input — CGST', type: A, systemKey: 'GST_INPUT_CGST', parentCode: '1200' },
   { code: '1202', name: 'GST input — SGST', type: A, systemKey: 'GST_INPUT_SGST', parentCode: '1200' },
   { code: '1203', name: 'GST input — IGST', type: A, systemKey: 'GST_INPUT_IGST', parentCode: '1200' },
+  { code: '1210', name: 'TDS receivable', type: A, systemKey: 'TDS_RECEIVABLE', parentCode: '1000' },
   { code: '1300', name: 'Suspense', type: A, systemKey: 'SUSPENSE', parentCode: '1000' },
 
   { code: '2000', name: 'Current liabilities', type: L, isGroup: true },
@@ -59,6 +61,7 @@ export const DEFAULT_CHART: readonly ChartDef[] = [
   { code: '4200', name: 'Liquor sales', type: I, systemKey: 'SALES_LIQUOR', parentCode: '4000' },
   { code: '4300', name: 'Beverage sales', type: I, systemKey: 'SALES_BEVERAGE', parentCode: '4000' },
   { code: '4900', name: 'Other sales', type: I, systemKey: 'SALES_OTHER', parentCode: '4000' },
+  { code: '4910', name: 'Delivery & packaging charges', type: I, systemKey: 'DELIVERY_CHARGES', parentCode: '4000' },
   { code: '4950', name: 'Discounts given', type: I, systemKey: 'DISCOUNTS', parentCode: '4000' },
   { code: '4960', name: 'Round-off', type: I, systemKey: 'ROUND_OFF', parentCode: '4000' },
   { code: '4970', name: 'Service charge income', type: I, systemKey: 'SERVICE_CHARGE_INCOME', parentCode: '4000' },
@@ -85,6 +88,8 @@ export const DEFAULT_CHART: readonly ChartDef[] = [
   { code: '6110', name: 'Cash short / over', type: X, systemKey: 'CASH_SHORT_OVER', parentCode: '6000' },
   { code: '6120', name: 'Loyalty redemptions', type: X, systemKey: 'LOYALTY_EXPENSE', parentCode: '6000' },
   { code: '6130', name: 'Royalty & franchise fees', type: X, systemKey: 'EXP_ROYALTY', parentCode: '6000' },
+  { code: '6140', name: 'Aggregator commission', type: X, systemKey: 'EXP_AGGREGATOR_COMMISSION', parentCode: '6000' },
+  { code: '6150', name: 'Aggregator other deductions', type: X, systemKey: 'EXP_AGGREGATOR_OTHER', parentCode: '6000' },
 ];
 
 /** Every systemKey in the default chart (A-B / A-C / A-D post to these). */

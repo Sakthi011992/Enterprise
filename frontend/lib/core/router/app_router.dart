@@ -25,6 +25,12 @@ import '../../features/menu/presentation/outlet_prices_screen.dart';
 import '../../features/franchise/presentation/franchise_screen.dart';
 import '../../features/supply/presentation/supply_screen.dart';
 import '../../features/settings/presentation/guest_ordering_settings_screen.dart';
+// phase 10 N-F: online orders board, channel menu, settlements and settings.
+import '../../features/online/presentation/channel_menu_screen.dart';
+import '../../features/online/presentation/online_board_screen.dart';
+import '../../features/online/presentation/online_settings_screen.dart';
+import '../../features/online/presentation/settlements_screen.dart';
+// end phase 10 N-F
 import '../../features/inventory/presentation/inventory_screen.dart';
 import '../../features/inventory/presentation/stock_count_screen.dart';
 import '../../features/inventory/presentation/stock_item_editor_screen.dart';
@@ -41,6 +47,9 @@ import '../../features/accounting/presentation/accounting_screen.dart';
 // Phase 6 (R-E): reservations screens and the public booking pages.
 import '../../features/reservations/presentation/public/public_booking_screen.dart';
 import '../../features/reservations/presentation/public/public_booking_status_screen.dart';
+// phase 10 N-G: public own ordering pages.
+import '../../features/online_order/presentation/online_order_screen.dart';
+import '../../features/online_order/presentation/online_order_tracking_screen.dart';
 import '../../features/reservations/presentation/reservation_settings_screen.dart';
 // Phase 7 (A-F): accounting settings.
 import '../../features/accounting/presentation/accounting_settings_screen.dart';
@@ -113,6 +122,11 @@ bool isQueuePublicPath(String path) =>
 bool isBookingPublicPath(String path) =>
     RegExp(r'^/book/s/[^/]+/?$').hasMatch(path) || RegExp(r'^/book/[^/]+/?$').hasMatch(path);
 
+// phase 10 N-G: public own-ordering pages, outside the shell and exempt from
+// the login redirect: `/o/:outletCode` and `/o/s/:publicToken`.
+bool isOrderPublicPath(String path) =>
+    RegExp(r'^/o/s/[^/]+/?$').hasMatch(path) || RegExp(r'^/o/[^/]+/?$').hasMatch(path);
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.onDispose(refresh.dispose);
@@ -133,6 +147,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     if (isQueuePublicPath(path)) return null;
     // Table booking (Phase 6): public booking and status pages.
     if (isBookingPublicPath(path)) return null;
+    // phase 10 N-G: own online ordering and tracking pages.
+    if (isOrderPublicPath(path)) return null;
 
     final legacy = _legacyRedirects[path];
     if (legacy != null) return legacy;
@@ -203,6 +219,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/book/:outletCode',
         builder: (_, state) => PublicBookingScreen(outletCode: state.pathParameters['outletCode']!),
+      ),
+      // phase 10 N-G: own online ordering, public, outside the shell. Longer path first.
+      GoRoute(
+        path: '/o/s/:publicToken',
+        builder: (_, state) =>
+            OnlineOrderTrackingScreen(publicToken: state.pathParameters['publicToken']!),
+      ),
+      GoRoute(
+        path: '/o/:outletCode',
+        builder: (_, state) => OnlineOrderScreen(outletCode: state.pathParameters['outletCode']!),
       ),
       ShellRoute(
         builder: (context, state, child) => AppShell(location: state.uri.path, child: child),
@@ -297,6 +323,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
           // end phase 9 M-F
+          // phase 10 N-F
+          GoRoute(path: '/online', builder: (_, __) => const OnlineBoardScreen()),
+          GoRoute(path: '/online/menu', builder: (_, __) => const ChannelMenuScreen()),
+          GoRoute(path: '/online/settlements', builder: (_, __) => const SettlementsScreen()),
+          GoRoute(path: '/settings/online', builder: (_, __) => const OnlineSettingsScreen()),
+          // end phase 10 N-F
           GoRoute(path: '/menu/availability', builder: (_, __) => const AvailabilityScreen()),
           // phase 9 M-E
           GoRoute(path: '/ho', builder: (_, __) => const HoScreen()),

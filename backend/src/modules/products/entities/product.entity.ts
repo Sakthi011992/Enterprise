@@ -8,6 +8,8 @@ export class ProductEntity {
   @ApiProperty({ nullable: true }) taxPercentage: string | null;
   @ApiProperty({ nullable: true }) imageUrl: string | null;
   @ApiProperty() isActive: boolean;
+  @ApiProperty({ type: [String], description: 'POS, QR, KIOSK, DELIVERY' }) channels: string[];
+  @ApiProperty({ nullable: true, description: 'VEG | NON_VEG | EGG' }) foodType: string | null;
   @ApiProperty() createdAt: Date;
   @ApiProperty() updatedAt: Date;
 }

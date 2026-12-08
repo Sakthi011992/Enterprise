@@ -17,7 +17,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 
-export const MODIFIER_CHANNELS = ['POS', 'QR', 'KIOSK'] as const;
+export const MODIFIER_CHANNELS = ['POS', 'QR', 'KIOSK', 'DELIVERY'] as const;
 
 export class ModifierOptionDto {
   @ApiPropertyOptional({ description: 'Existing option id; omit to create' })
@@ -82,7 +82,7 @@ export class ModifierGroupDto {
   @ApiPropertyOptional({ type: [String], default: ['POS'] })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(3)
+  @ArrayMaxSize(4)
   @ArrayUnique()
   @IsIn([...MODIFIER_CHANNELS], { each: true })
   showOn?: (typeof MODIFIER_CHANNELS)[number][];

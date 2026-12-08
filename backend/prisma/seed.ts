@@ -1502,6 +1502,73 @@ async function seedMultiOutlet(
   });
 }
 
+// ---------------------------------------------------------------------------
+// Phase 10 online channels demo (docs/phase-10/PLAN.md 3, N-A). Idempotent: channels are upserted on
+// (outletId, kind) and left alone when they exist; products only get what they lack (admin edits survive).
+// ---------------------------------------------------------------------------
+
+// Food items that go online: foodType, and whether the demo has a photo (Brownie deliberately has none, so the
+// channel menu shows a "missing image" problem in the exit test).
+const ONLINE_FOOD_DEFS: { name: string; foodType: 'VEG' | 'NON_VEG' | 'EGG'; image: string | null }[] = [
+  { name: 'Chicken Biryani', foodType: 'NON_VEG', image: '/demo-images/chicken-biryani.jpg' },
+  { name: 'Paneer Butter Masala', foodType: 'VEG', image: '/demo-images/paneer-butter-masala.jpg' },
+  { name: 'Chicken Wings (8 pc)', foodType: 'NON_VEG', image: '/demo-images/chicken-wings.jpg' },
+  { name: 'Masala Peanuts', foodType: 'VEG', image: '/demo-images/masala-peanuts.jpg' },
+  { name: 'Chocolate Brownie', foodType: 'EGG', image: null },
+  { name: 'Paneer Tikka', foodType: 'VEG', image: '/demo-images/paneer-tikka.jpg' },
+];
+
+async function seedOnlineChannels(tenantId: string, outletId: string): Promise<void> {
+  const outlet = await prisma.outlet.findUnique({ where: { id: outletId }, select: { code: true } });
+  const everyDay = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, open: '11:00', close: '23:30' }));
+
+  const defs: { kind: 'SWIGGY' | 'ZOMATO' | 'OWN'; data: Omit<Prisma.OnlineChannelUncheckedCreateInput, 'tenantId' | 'outletId' | 'kind'> }[] = [
+    {
+      kind: 'SWIGGY',
+      data: {
+        provider: 'MOCK', enabled: true, storeRefId: outlet?.code ?? MAIN_OUTLET_CODE,
+        autoAccept: false, acceptWithinSec: 180, prepMinutes: 20,
+        priceMarkupPercent: '10.00', priceRounding: 'NEAREST_5',
+      },
+    },
+    {
+      kind: 'ZOMATO',
+      data: {
+        provider: 'MOCK', enabled: true, storeRefId: outlet?.code ?? MAIN_OUTLET_CODE,
+        autoAccept: false, acceptWithinSec: 180, prepMinutes: 20,
+        priceMarkupPercent: '0.00', priceRounding: 'NONE',
+      },
+    },
+    {
+      kind: 'OWN',
+      data: {
+        provider: 'NONE', enabled: true, prepMinutes: 20, deliveryMinutes: 30,
+        pickupEnabled: true, deliveryEnabled: true, deliveryPincodes: ['641002', '641004'],
+        deliveryFee: '40.00', freeDeliveryAbove: '1000.00', minOrder: '200.00', packagingCharge: '20.00',
+        scheduleDays: 0, hours: everyDay,
+      },
+    },
+  ];
+  for (const d of defs) {
+    await prisma.onlineChannel.upsert({
+      where: { outletId_kind: { outletId, kind: d.kind } },
+      update: {},
+      create: { ...d.data, tenantId, outletId, kind: d.kind },
+    });
+  }
+
+  // Food items: food type, a photo (not for the brownie) and the DELIVERY channel flag.
+  for (const def of ONLINE_FOOD_DEFS) {
+    const product = await prisma.product.findFirst({ where: { tenantId, name: def.name, deletedAt: null } });
+    if (!product) continue;
+    const data: Prisma.ProductUpdateInput = {};
+    if (!product.foodType) data.foodType = def.foodType;
+    if (def.image && !product.imageUrl) data.imageUrl = def.image;
+    if (!product.channels.includes('DELIVERY')) data.channels = [...product.channels, 'DELIVERY'];
+    if (Object.keys(data).length > 0) await prisma.product.update({ where: { id: product.id }, data });
+  }
+}
+
 async function main() {
   // Roles (legacy, kept until Phase 2)
   const adminRole = await prisma.role.upsert({
@@ -1704,6 +1771,9 @@ async function main() {
 
   // Phase 9 multi-outlet demo (docs/phase-9/PLAN.md 3, M-A): needs the DEMO_USERS above (priya, storekeeper1)
   await seedMultiOutlet(tenantId, outlet.id, admin.id, personaIds, userRole.id);
+
+  // Phase 10 online channels demo (docs/phase-10/PLAN.md 3, N-A): needs the demo menu above (Phase 2/3 products)
+  await seedOnlineChannels(tenantId, outlet.id);
 
   // Global tax
   const taxPct = new Prisma.Decimal(process.env.SEED_GLOBAL_TAX || '18');

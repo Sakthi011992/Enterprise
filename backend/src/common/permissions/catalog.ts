@@ -52,7 +52,11 @@ export type PermissionKey =
   | 'supply.indent'
   | 'supply.dispatch'
   | 'supply.production'
-  | 'franchise.manage';
+  | 'franchise.manage'
+  // Phase 10 (online channels)
+  | 'online.orders'
+  | 'online.manage'
+  | 'online.settlements';
 
 export interface PermissionDefinition {
   key: PermissionKey;
@@ -101,6 +105,10 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   { key: 'supply.dispatch', group: 'Menu & stock', label: 'Dispatch & incoming requests', limitUnit: null, sortOrder: 35 },
   { key: 'supply.production', group: 'Menu & stock', label: 'Central kitchen production', limitUnit: null, sortOrder: 36 },
   { key: 'franchise.manage', group: 'People & money', label: 'Franchise statements & receipts', limitUnit: null, sortOrder: 37 },
+  // Phase 10 (online channels). Appended; the migration inserts the same rows.
+  { key: 'online.orders', group: 'Sales', label: 'Online orders (Swiggy, Zomato, own)', limitUnit: null, sortOrder: 38 },
+  { key: 'online.manage', group: 'Admin', label: 'Online channels, menu & sync', limitUnit: null, sortOrder: 39 },
+  { key: 'online.settlements', group: 'People & money', label: 'Aggregator settlements', limitUnit: null, sortOrder: 40 },
 ];
 
 export type LoginMethodName = 'PASSWORD' | 'PIN';
@@ -159,10 +167,13 @@ const ADMIN_MATRIX: Partial<Record<PermissionKey, PersonaGrant>> = {
   'supply.dispatch': { level: 'EDIT' },
   'supply.production': { level: 'EDIT' },
   'franchise.manage': { level: 'EDIT' },
+  'online.orders': { level: 'EDIT' },
+  'online.manage': { level: 'EDIT' },
+  'online.settlements': { level: 'EDIT' },
 };
 
 /** The admin grants minus what only head office holds (PLAN 2.2): the outlet admin runs one outlet. */
-const OUTLET_ADMIN_EXCLUDED: readonly PermissionKey[] = ['outlets.manage', 'ho.view', 'franchise.manage', 'menu.central'];
+const OUTLET_ADMIN_EXCLUDED: readonly PermissionKey[] = ['outlets.manage', 'ho.view', 'franchise.manage', 'menu.central', 'online.settlements'];
 const OUTLET_ADMIN_MATRIX: Partial<Record<PermissionKey, PersonaGrant>> = Object.fromEntries(
   Object.entries(ADMIN_MATRIX).filter(
     ([k]) => !OUTLET_ADMIN_EXCLUDED.includes(k as PermissionKey) && !k.startsWith('accounting.'),
@@ -218,6 +229,9 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'supply.dispatch': { level: 'EDIT' },
       'supply.production': { level: 'EDIT' },
       'menu.central': { level: 'EDIT' },
+      'online.orders': { level: 'EDIT' },
+      'online.manage': { level: 'EDIT' },
+      'online.settlements': { level: 'VIEW' },
     },
   },
   {
@@ -251,6 +265,7 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'accounting.view': { level: 'VIEW' },
       'accounting.expenses': { level: 'LIMITED' }, // paid-in/out and expenses from the drawer only
       'accounting.receivables': { level: 'LIMITED' }, // charge to an existing house account
+      'online.orders': { level: 'EDIT' },
     },
   },
   {
@@ -273,6 +288,7 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'crm.customers': { level: 'EDIT' },
       'crm.loyalty': { level: 'VIEW' },
       'reservations': { level: 'EDIT' },
+      'online.orders': { level: 'VIEW' },
     },
   },
   {
@@ -311,6 +327,7 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'guests.queue': { level: 'VIEW' },
       'crm.customers': { level: 'VIEW' },
       'reservations': { level: 'VIEW' },
+      'online.orders': { level: 'VIEW' },
     },
   },
   {
@@ -327,6 +344,7 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'stock.purchaseOrders': { level: 'REQUEST' },
       'supply.indent': { level: 'VIEW' },
       'supply.production': { level: 'EDIT' },
+      'online.orders': { level: 'VIEW' },
     },
   },
   {
@@ -364,6 +382,7 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'hr.payroll': { level: 'EDIT' },
       'ho.view': { level: 'VIEW' },
       'franchise.manage': { level: 'EDIT' },
+      'online.settlements': { level: 'EDIT' },
       'reports.view': { level: 'VIEW' },
       'stock.purchaseOrders': { level: 'VIEW' },
       'crm.customers': { level: 'VIEW' },

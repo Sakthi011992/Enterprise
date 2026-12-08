@@ -221,8 +221,10 @@ export interface DayOrderFact {
   grandTotal: Dec;
   /** From `Order.taxBreakdown`: grouped by component name. */
   tax: { name: string; amount: Dec }[];
-  /** Σ (grossAmount - discountAmount) of the order's live (not VOIDED) lines, per tax class. */
+  /** Σ (grossAmount - discountAmount) of the order's live (not VOIDED) menu lines, per tax class. */
   itemsByClass: { taxClassId: string | null; net: Dec }[];
+  /** Phase 10: Σ net of the packaging and delivery-fee lines (credited to DELIVERY_CHARGES). Absent = 0. */
+  charges?: Dec;
 }
 
 export interface DayPaymentFact {
@@ -276,6 +278,9 @@ export function paymentAccountKey(method: string): string {
       return 'AR_HOUSE';
     case 'LOYALTY':
       return 'LOYALTY_EXPENSE';
+    case 'AGGREGATOR':
+      // Phase 10: Swiggy / Zomato owe us the order until their settlement is posted.
+      return 'AGGREGATOR_RECEIVABLE';
     default:
       return 'SUSPENSE';
   }
@@ -320,6 +325,7 @@ export function dayCloseLinesFrom(f: DayCloseFacts, opts: DayCloseOptions): { li
       const key = `REV:${'accountId' in target ? target.accountId : target.accountKey}`;
       add(parts, key, target, it.net);
     }
+    add(parts, 'CHARGES', { accountKey: 'DELIVERY_CHARGES' }, o.charges ?? ZERO);
     add(parts, 'SERVICE_CHARGE', { accountKey: 'SERVICE_CHARGE' }, o.serviceCharge);
     for (const t of o.tax) {
       const accountKey = outputTaxKey(t.name);

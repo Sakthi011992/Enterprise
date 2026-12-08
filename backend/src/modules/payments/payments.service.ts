@@ -20,6 +20,7 @@ import { CrmHooks } from '../crm/crm-hooks'; // Phase 6 R-B
 import { ReservationHooks } from '../reservations/reservation-hooks'; // Phase 6 R-C
 import { AccountingHooks } from '../accounting/accounting-hooks'; // Phase 7 A-B (file owner), A-C (house account)
 import { RESERVATION_DEPOSIT_REFERENCE, TAB_DEPOSIT_REFERENCE } from './payment-references';
+import { skipsInvoice } from '../orders/external-order'; // Phase 10 N-D
 import { buildShares, SplitShare } from './split';
 import { CreatePaymentDto, PayOrderDto, PaymentLineDto, RefundDto, SplitQueryDto } from './dto/payment.dto';
 import { PaymentsRepository } from './payments.repository';
@@ -106,6 +107,10 @@ export class PaymentsService {
     }
     // Phase 7 A-B: a locked business day takes no more payments (DAY_LOCKED 409), by the order's business date.
     await this.accountingHooks?.assertOpenAt(loaded.order.outletId, loaded.order.createdAt);
+    // Phase 10 N-D: the AGGREGATOR tender belongs to aggregator orders only (the platform pays us later).
+    if (loaded.order.source !== 'AGGREGATOR' && dto.payments.some((p) => p.method === PaymentMethod.AGGREGATOR)) {
+      throw apiError(400, 'AGGREGATOR_TENDER_NOT_ALLOWED', 'Only an aggregator order can be paid by an aggregator');
+    }
 
     // Re-price first, so the due amount reflects every change made so far.
     const b = await this.pricing.recalc(tx, orderId);
@@ -237,9 +242,14 @@ export class PaymentsService {
 
     if (settled) {
       const settings = await this.orders.getOutletSettings(tx, b.order.outletId);
+      // Phase 10 N-D: an aggregator order (or an AGGREGATOR tender) never gets a tax invoice of ours: the platform
+      // invoices the customer (section 9(5)). It is marked paid with no invoice number.
+      const noInvoice = skipsInvoice(b.order, [...b.payments.map((p) => p.paymentMethod), ...dto.payments.map((p) => p.method)]);
       const invoiceNumber = b.order.invoiceNumber
         ? b.order.invoiceNumber
-        : await this.invoices.issueForOrder(
+        : noInvoice
+          ? null
+          : await this.invoices.issueForOrder(
             tx,
             {
               id: b.order.id,

@@ -1,6 +1,7 @@
 import { Order, OrderDiscount, OrderItem, Payment, Prisma } from '@prisma/client';
 import { D, StoredLineTax, money, readStoredTax } from './order-pricing';
 import { isNearLimit } from '../tabs/tab-math';
+import { isChargeItem } from './external-order';
 
 /** An order with everything that belongs to it, loaded without relation fields. */
 export interface OrderBundle {
@@ -21,6 +22,8 @@ export interface ViewContext {
   tab?: { id: string; number: string; tabLimit: Prisma.Decimal; warnAtPercent: number } | null;
   /** Phase 6 R-B: the customer attached to the order (`tier` is the tier key). */
   customer?: { id: string; name: string; tier: string; pointsBalance: number } | null;
+  /** Phase 10: kind of the online channel of the order (SWIGGY | ZOMATO | OWN), for "Invoice by Swiggy". */
+  channelKind?: string | null;
 }
 
 /** Payments that count towards the bill: positive, not refunded, plus negative refund rows. */
@@ -45,6 +48,11 @@ export function toOrderView(b: OrderBundle, ctx: ViewContext) {
     orderNumber: order.orderNumber,
     type: order.type,
     source: order.source,
+    // Phase 10: online orders. `ecoTax` = GST paid by the e-commerce operator (no tax invoice of ours).
+    channelId: order.channelId ?? null,
+    channelKind: ctx.channelKind ?? null,
+    onlineOrderId: order.onlineOrderId ?? null,
+    ecoTax: order.ecoTax ?? false,
     status: order.status,
     table: ctx.table,
     covers: order.covers,
@@ -83,6 +91,8 @@ export function toOrderView(b: OrderBundle, ctx: ViewContext) {
           total: money(item.lineTotal),
           happyHourPercent: item.happyHourPercent === null ? null : money(item.happyHourPercent),
           isLiquor: tax.snapshot.isLiquor,
+          // Phase 10: a packaging / delivery-fee line, not a menu item.
+          isCharge: isChargeItem(item),
           ticketKind: route.ticketKind,
           station: route.station,
           sentAt: iso(item.sentAt),

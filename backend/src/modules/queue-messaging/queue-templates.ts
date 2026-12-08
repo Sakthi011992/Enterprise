@@ -26,6 +26,11 @@ const EN: Record<QueueMessageKind, string> = {
   // Phase 8 H-B: the staff member's published week (plain session text, never an approved template).
   // Variables: {name} {outlet} {week} {shifts}; {shifts} is one "Mon 16 Nov 16:00-00:00 Main bar" per line.
   STAFF_ROSTER: 'Hi {name}, your roster at {outlet} for the week of {week} is published:\n{shifts}\nOpen My shifts in the app to swap a shift or request leave.',
+  // Phase 10 N-E: own online ordering (plain session text, never an approved template). ONLINE_OTP variables:
+  // {outlet} {code}. ONLINE_UPDATE variables: {number} {outlet} {message} {statusUrl}; {message} is one plain sentence
+  // per event, composed by modules/online/notifier/online-messages.ts.
+  ONLINE_OTP: 'Your {outlet} ordering code is {code}. It is valid for 5 minutes. Please do not share it with anyone.',
+  ONLINE_UPDATE: 'Order {number} at {outlet}: {message} Track your order: {statusUrl}',
 };
 
 export const QUEUE_TEMPLATES: Record<TemplateLocale, Record<QueueMessageKind, string>> = {

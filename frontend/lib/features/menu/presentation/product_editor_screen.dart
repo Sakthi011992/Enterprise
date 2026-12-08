@@ -7,6 +7,7 @@ import '../../../core/auth/permission_keys.dart';
 import '../../../core/auth/permissions.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/ui/ui.dart';
+import '../../online/presentation/product_channels_card.dart';
 import '../../tax/data/tax_repository.dart';
 import '../data/menu_repository.dart';
 import 'widgets/recipe_editor.dart';
@@ -50,6 +51,9 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
   final _price = TextEditingController();
   final _variants = <_VariantRow>[];
   final _groupIds = <String>{};
+  // phase 10 N-F: where the product is sold and its food type.
+  final _channels = <String>{...defaultProductChannels};
+  String? _foodType;
   String? _categoryId;
   String? _taxClassId;
   bool _is86 = false;
@@ -75,6 +79,10 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
     _categoryId = p.categoryId;
     _taxClassId = p.taxClassId;
     _is86 = p.is86;
+    _channels
+      ..clear()
+      ..addAll(p.channels);
+    _foodType = p.foodType;
     _groupIds
       ..clear()
       ..addAll(p.modifierGroupIds);
@@ -139,6 +147,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
         'price': double.parse(_price.text.trim()).toStringAsFixed(2),
         'categoryId': _categoryId,
         'taxClassId': _taxClassId,
+        ...productChannelsPayload(_channels, _foodType),
       });
       await repo.setVariants(
         widget.productId,
@@ -380,6 +389,18 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
             ],
           ),
         ),
+        SizedBox(height: t.spacing.md),
+        // phase 10 N-F
+        ProductChannelsCard(
+          channels: _channels,
+          foodType: _foodType,
+          canEdit: canEdit,
+          onChannelsChanged: (v) => setState(() => _channels
+            ..clear()
+            ..addAll(v)),
+          onFoodTypeChanged: (v) => setState(() => _foodType = v),
+        ),
+        // end phase 10 N-F
         SizedBox(height: t.spacing.md),
         AppCard(
           title: 'Availability',

@@ -94,6 +94,14 @@ export const TENANT_MODELS = [
   'FranchiseStatement',
   'FranchiseReceipt',
   'MultiOutletConfig',
+  // Phase 10 (online channels). All carry a tenantId except OnlineOrderEvent (child of OnlineOrder), which is
+  // deliberately NOT listed (same rule as ReservationTable). Creates must pass tenantId (not in TenantScopedDelegate).
+  'OnlineChannel',
+  'ChannelCredential',
+  'OnlineChannelItem',
+  'OnlineOrder',
+  'ChannelSyncJob',
+  'AggregatorSettlement',
 ] as const;
 
 export type TenantModel = (typeof TENANT_MODELS)[number];

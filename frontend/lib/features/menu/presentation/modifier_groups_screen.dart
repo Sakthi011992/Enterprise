@@ -7,6 +7,8 @@ import '../../../core/auth/permissions.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/ui/ui.dart';
 import '../../inventory/data/inventory_models.dart';
+import '../../online/presentation/online_l10n.dart';
+import '../../online/presentation/product_channels_card.dart';
 import '../../inventory/data/inventory_repository.dart';
 import '../data/menu_repository.dart';
 
@@ -240,6 +242,9 @@ class _GroupEditorState extends ConsumerState<_GroupEditor> {
         stockQty: o.stockQty == null ? '' : '${o.stockQty}',
       ),
   ];
+  // phase 10 N-F: where the group shows (POS, QR, KIOSK, DELIVERY).
+  late final Set<String> _showOn = {...(widget.group?.showOn ?? const ['POS'])};
+  String? _showOnError;
   String? _nameError;
   String? _rulesError;
   String? _optionError;
@@ -274,6 +279,7 @@ class _GroupEditorState extends ConsumerState<_GroupEditor> {
       _apiError = null;
       _nameError = _name.text.trim().isEmpty ? 'Enter a name' : null;
       _rulesError = rulesError(min, max);
+      _showOnError = _showOn.isEmpty ? context.onlL10n.onl_mg_show_on_required : null;
       _optionError = null;
       for (var i = 0; i < _options.length; i++) {
         if (_options[i].name.text.trim().isEmpty || prices[i] == null) {
@@ -285,13 +291,14 @@ class _GroupEditorState extends ConsumerState<_GroupEditor> {
         }
       }
     });
-    if (_nameError != null || _rulesError != null || _optionError != null) return;
+    if (_nameError != null || _rulesError != null || _optionError != null || _showOnError != null) return;
 
     setState(() => _saving = true);
     final body = <String, dynamic>{
       'name': _name.text.trim(),
       'minSelect': min,
       'maxSelect': max,
+      'showOn': orderedChannels(_showOn),
       'options': [
         for (var i = 0; i < _options.length; i++)
           ModifierOption(
@@ -394,6 +401,22 @@ class _GroupEditorState extends ConsumerState<_GroupEditor> {
               ),
             ],
           ),
+          SizedBox(height: t.spacing.md),
+          // phase 10 N-F
+          Text(context.onlL10n.onl_mg_show_on, style: Theme.of(context).textTheme.labelLarge),
+          ChannelChecks(
+            keyPrefix: 'onl-mg-show',
+            selected: _showOn,
+            enabled: canEdit,
+            onChanged: (v) => setState(() {
+              _showOn
+                ..clear()
+                ..addAll(v);
+              _showOnError = null;
+            }),
+          ),
+          if (_showOnError != null) InlineAlert(message: _showOnError!),
+          // end phase 10 N-F
           SizedBox(height: t.spacing.md),
           Text('Options', style: Theme.of(context).textTheme.labelLarge),
           SizedBox(height: t.spacing.xs),

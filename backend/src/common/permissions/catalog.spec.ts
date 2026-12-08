@@ -59,11 +59,31 @@ describe('permission catalog (Phase 9)', () => {
     const outlet = Object.keys(persona('outletadmin').matrix);
     const removed = admin.filter((k) => !outlet.includes(k)).sort();
     expect(removed).toEqual(
-      ['accounting.expenses', 'accounting.ledger', 'accounting.payables', 'accounting.receivables', 'accounting.view', 'franchise.manage', 'ho.view', 'menu.central', 'outlets.manage'],
+      ['accounting.expenses', 'accounting.ledger', 'accounting.payables', 'accounting.receivables', 'accounting.view', 'franchise.manage', 'ho.view', 'menu.central', 'online.settlements', 'outlets.manage'],
     );
     expect(outlet.filter((k) => !admin.includes(k))).toEqual([]);
     expect(persona('outletadmin')).toMatchObject({ name: 'Outlet admin', loginMethod: 'PASSWORD', homeRoute: '/dashboard', isSystem: false });
     expect(level('outletadmin', 'admin.settings')).toBe('EDIT');
     expect(level('outletadmin', 'supply.indent')).toBe('EDIT');
+  });
+
+  it('has the three online-channel keys in their groups (Phase 10)', () => {
+    const find = (k: string) => PERMISSION_CATALOG.find((p) => p.key === k);
+    expect(find('online.orders')).toMatchObject({ group: 'Sales', sortOrder: 38 });
+    expect(find('online.manage')).toMatchObject({ group: 'Admin', sortOrder: 39 });
+    expect(find('online.settlements')).toMatchObject({ group: 'People & money', sortOrder: 40 });
+  });
+
+  it('grants the online defaults of PLAN 3 (N-A)', () => {
+    for (const k of ['admin', 'manager', 'cashier', 'outletadmin']) expect(level(k, 'online.orders')).toBe('EDIT');
+    for (const k of ['captain', 'chef', 'bartender']) expect(level(k, 'online.orders')).toBe('VIEW');
+    for (const k of ['waiter', 'storekeeper', 'accountant', 'hr']) expect(level(k, 'online.orders')).toBe('NONE');
+    for (const k of ['admin', 'manager', 'outletadmin']) expect(level(k, 'online.manage')).toBe('EDIT');
+    for (const k of ['cashier', 'accountant', 'chef']) expect(level(k, 'online.manage')).toBe('NONE');
+    expect(level('admin', 'online.settlements')).toBe('EDIT');
+    expect(level('accountant', 'online.settlements')).toBe('EDIT');
+    expect(level('manager', 'online.settlements')).toBe('VIEW');
+    expect(level('outletadmin', 'online.settlements')).toBe('NONE');
+    expect(level('cashier', 'online.settlements')).toBe('NONE');
   });
 });
