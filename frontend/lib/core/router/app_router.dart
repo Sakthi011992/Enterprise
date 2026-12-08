@@ -86,6 +86,11 @@ import '../../features/themes/presentation/appearance_settings_page.dart';
 import '../../features/themes/presentation/theme_editor_page.dart';
 import '../../features/themes/presentation/themes_list_page.dart';
 import '../../features/users/presentation/users_screen.dart';
+// phase 11 S-F: Platform console.
+import '../../features/platform/data/platform_providers.dart';
+import '../../features/platform/data/platform_session_controller.dart';
+import '../../features/platform/platform_routes.dart';
+// end phase 11 S-F
 import '../auth/permission_keys.dart';
 import '../auth/permissions.dart';
 import '../auth/session_controller.dart';
@@ -131,6 +136,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.onDispose(refresh.dispose);
   ref.listen<SessionState>(sessionProvider, (_, __) => refresh.value++);
+  // phase 11 S-F: the Platform console has its own session; its changes re-run the redirect too.
+  ref.listen<PlatformSessionState>(platformSessionProvider, (_, __) => refresh.value++);
+  // end phase 11 S-F
 
   bool _isForbidden(String path) {
     final session = ref.read(sessionProvider).session;
@@ -149,6 +157,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     if (isBookingPublicPath(path)) return null;
     // phase 10 N-G: own online ordering and tracking pages.
     if (isOrderPublicPath(path)) return null;
+    // phase 11 S-F: Platform console pages use their own session, not the venue one.
+    if (isPlatformPath(path)) {
+      final platform = ref.read(platformSessionProvider.notifier);
+      platform.ensureRestored();
+      return platformRedirect(path, ref.read(platformSessionProvider));
+    }
+    // end phase 11 S-F
 
     final legacy = _legacyRedirects[path];
     if (legacy != null) return legacy;
@@ -196,6 +211,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/t/:qrToken',
         builder: (_, state) => GuestScreen(qrToken: state.pathParameters['qrToken']!),
       ),
+      // phase 11 S-F
+      ...platformRoutes(),
+      // end phase 11 S-F
       // Kiosk display: full screen, outside the shell.
       GoRoute(path: '/kiosk', builder: (_, __) => const KioskDisplayScreen()),
       // Walk-in queue (Phase 5, Q-E): public, outside the shell. `/queue/monitor`
