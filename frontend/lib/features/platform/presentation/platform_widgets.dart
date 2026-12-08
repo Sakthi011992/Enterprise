@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../core/ui/ui.dart';
 import '../../pos/presentation/pos_format.dart';
@@ -114,9 +113,6 @@ class PltTextArea extends StatelessWidget {
     );
   }
 }
-
-/// Digits only, for number fields.
-final pltDigitsOnly = <TextInputFormatter>[FilteringTextInputFormatter.digitsOnly];
 
 /// Centered spinner while a list loads.
 class PltLoading extends StatelessWidget {
