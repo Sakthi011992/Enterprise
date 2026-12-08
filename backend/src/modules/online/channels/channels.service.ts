@@ -223,9 +223,10 @@ export class ChannelsService {
 
   async resume(id: string, auth: AuthUser): Promise<ChannelView> {
     const channel = await this.load(id, auth);
+    const wasPaused = channel.pausedUntil != null; // read before the update: the row object may be updated in place
     const row = await this.repo.transaction(async (tx) => {
-      const updated = channel.pausedUntil ? await this.repo.update(tx, id, { pausedUntil: null }) : channel;
-      if (channel.pausedUntil) await this.toggleStore(tx, channel, true);
+      const updated = wasPaused ? await this.repo.update(tx, id, { pausedUntil: null }) : channel;
+      if (wasPaused) await this.toggleStore(tx, channel, true);
       await this.audit.record(tx, {
         tenantId: auth.tenantId,
         actorId: auth.userId,

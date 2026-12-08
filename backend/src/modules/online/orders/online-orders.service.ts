@@ -474,6 +474,7 @@ export class OnlineOrdersService implements OnModuleInit, OnlineOrderTransitions
   private move(o: OnlineOrder, m: Move): Promise<OnlineOrder>;
   private async move(o: OnlineOrder, m: Move): Promise<OnlineOrder | null> {
     const result = await this.repo.transaction(async (tx) => {
+      const fromStatus = o.status; // read before the update: the row object may be updated in place
       const won = await this.repo.claim(tx, o.id, m.from, { status: m.to, ...(m.data ?? {}) });
       if (!won) {
         if (m.quiet) return null;
@@ -482,7 +483,7 @@ export class OnlineOrdersService implements OnModuleInit, OnlineOrderTransitions
       const row = (await this.repo.findInTx(tx, o.id)) as OnlineOrder;
       const more = m.extra ? await m.extra(tx, row) : undefined;
       const updated = more ? await this.repo.update(tx, o.id, more) : row;
-      await this.repo.addEvent(tx, { onlineOrderId: o.id, kind: 'STATUS', fromStatus: o.status, toStatus: m.to, actorId: m.actor?.userId ?? null, message: m.message ?? null });
+      await this.repo.addEvent(tx, { onlineOrderId: o.id, kind: 'STATUS', fromStatus, toStatus: m.to, actorId: m.actor?.userId ?? null, message: m.message ?? null });
       if (m.job && isAggregatorKind(o.kind)) await this.repo.enqueueStatusJob(tx, o, { externalId: o.externalId, ...m.job });
       await this.audit.record(tx, {
         tenantId: o.tenantId,
@@ -490,7 +491,7 @@ export class OnlineOrdersService implements OnModuleInit, OnlineOrderTransitions
         action: m.action,
         entity: 'OnlineOrder',
         entityId: o.id,
-        metadata: { displayNumber: o.displayNumber, from: o.status, to: m.to, kind: o.kind },
+        metadata: { displayNumber: o.displayNumber, from: fromStatus, to: m.to, kind: o.kind },
       });
       return updated;
     });

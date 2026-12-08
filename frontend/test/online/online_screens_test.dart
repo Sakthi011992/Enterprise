@@ -64,7 +64,8 @@ void main() {
   });
 
   testWidgets('settings shows the three channels and the credentials card', (tester) async {
-    onlSurface(tester);
+    // Tall enough for all four settings cards: finders skip widgets that are off screen.
+    onlSurface(tester, const Size(1400, 5000));
     await tester.pumpWidget(onlineTestApp(child: const OnlineSettingsScreen()));
     await onlLoad(tester);
     expect(k('onl-set-swiggy-card'), findsOneWidget);
@@ -74,7 +75,8 @@ void main() {
   });
 
   testWidgets('own channel refuses delivery without a pincode', (tester) async {
-    onlSurface(tester);
+    // Tall enough for all four settings cards: finders skip widgets that are off screen.
+    onlSurface(tester, const Size(1400, 5000));
     final repo = MockOnlineRepository();
     await tester.pumpWidget(onlineTestApp(repo: repo, child: const OnlineSettingsScreen()));
     await onlLoad(tester);
