@@ -12770,5 +12770,746 @@
       }
     },
     "x-untranslated": true
+  },
+  "sub_err_generic": "Something went wrong. Try again.",
+  "@sub_err_generic": {
+    "x-untranslated": true
+  },
+  "sub_err_network": "Couldn’t reach the server. Check your connection.",
+  "@sub_err_network": {
+    "x-untranslated": true
+  },
+  "sub_err_forbidden": "You don’t have permission to do this.",
+  "@sub_err_forbidden": {
+    "x-untranslated": true
+  },
+  "sub_err_dependency": "Other features need this one. Turn those off first.",
+  "@sub_err_dependency": {
+    "x-untranslated": true
+  },
+  "sub_err_dependency_with": "These features need it: {names}. Turn them off first.",
+  "@sub_err_dependency_with": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sub_err_not_in_plan": "This feature is not in your plan.",
+  "@sub_err_not_in_plan": {
+    "x-untranslated": true
+  },
+  "sub_err_read_only": "Your subscription is read-only. Pay the open invoice to make changes.",
+  "@sub_err_read_only": {
+    "x-untranslated": true
+  },
+  "sub_err_limit": "You have reached a limit of your plan.",
+  "@sub_err_limit": {
+    "x-untranslated": true
+  },
+  "sub_upgrade": "Upgrade",
+  "@sub_upgrade": {
+    "x-untranslated": true
+  },
+  "sub_upgrade_to": "Upgrade to {plan}",
+  "@sub_upgrade_to": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sub_cancel": "Cancel",
+  "@sub_cancel": {
+    "x-untranslated": true
+  },
+  "sub_close": "Close",
+  "@sub_close": {
+    "x-untranslated": true
+  },
+  "sub_no_access": "You don’t have access to this page.",
+  "@sub_no_access": {
+    "x-untranslated": true
+  },
+  "sub_locked_title": "This feature is not in your plan",
+  "@sub_locked_title": {
+    "x-untranslated": true
+  },
+  "sub_locked_admin_body": "Upgrade your plan to use it. The platform team approves upgrade requests.",
+  "@sub_locked_admin_body": {
+    "x-untranslated": true
+  },
+  "sub_locked_staff_body": "Ask an admin of your venue to upgrade the plan.",
+  "@sub_locked_staff_body": {
+    "x-untranslated": true
+  },
+  "sub_locked_outlet_title": "Switched off at this outlet",
+  "@sub_locked_outlet_title": {
+    "x-untranslated": true
+  },
+  "sub_locked_outlet_body": "An admin can turn it on for this outlet in Settings, Subscription.",
+  "@sub_locked_outlet_body": {
+    "x-untranslated": true
+  },
+  "sub_locked_suspended_title": "Subscription suspended",
+  "@sub_locked_suspended_title": {
+    "x-untranslated": true
+  },
+  "sub_locked_suspended_body": "Only Subscription, invoices and data export are available. Your data is safe.",
+  "@sub_locked_suspended_body": {
+    "x-untranslated": true
+  },
+  "sub_locked_open_subscription": "Open Subscription",
+  "@sub_locked_open_subscription": {
+    "x-untranslated": true
+  },
+  "sub_banner_action": "Open Subscription",
+  "@sub_banner_action": {
+    "x-untranslated": true
+  },
+  "sub_banner_past_due": "Your subscription payment is past due.",
+  "@sub_banner_past_due": {
+    "x-untranslated": true
+  },
+  "sub_banner_grace": "Your subscription is in its grace period. Pay soon to avoid read-only mode.",
+  "@sub_banner_grace": {
+    "x-untranslated": true
+  },
+  "sub_banner_read_only": "Your subscription is read-only: no new orders or edits. Open orders can still be settled.",
+  "@sub_banner_read_only": {
+    "x-untranslated": true
+  },
+  "sub_banner_suspended": "Your subscription is suspended. Only Subscription and data export are available.",
+  "@sub_banner_suspended": {
+    "x-untranslated": true
+  },
+  "sub_banner_generic": "Check your subscription.",
+  "@sub_banner_generic": {
+    "x-untranslated": true
+  },
+  "sub_banner_due": "Due {date}.",
+  "@sub_banner_due": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sub_title": "Subscription & features",
+  "@sub_title": {
+    "x-untranslated": true
+  },
+  "sub_breadcrumb": "Settings",
+  "@sub_breadcrumb": {
+    "x-untranslated": true
+  },
+  "sub_export_data": "Export my data",
+  "@sub_export_data": {
+    "x-untranslated": true
+  },
+  "sub_export_started": "Export started. We will notify you when it is ready.",
+  "@sub_export_started": {
+    "x-untranslated": true
+  },
+  "sub_pending_requests": "{count, plural, =1{1 change request is waiting for approval.} other{{count} change requests are waiting for approval.}}",
+  "@sub_pending_requests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sub_plan_title": "Plan",
+  "@sub_plan_title": {
+    "x-untranslated": true
+  },
+  "sub_cycle_monthly": "Monthly",
+  "@sub_cycle_monthly": {
+    "x-untranslated": true
+  },
+  "sub_cycle_yearly": "Yearly",
+  "@sub_cycle_yearly": {
+    "x-untranslated": true
+  },
+  "sub_billed_monthly": "Billed monthly",
+  "@sub_billed_monthly": {
+    "x-untranslated": true
+  },
+  "sub_billed_yearly": "Billed yearly",
+  "@sub_billed_yearly": {
+    "x-untranslated": true
+  },
+  "sub_renews_on": "renews {date}",
+  "@sub_renews_on": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sub_plan_current": "Current",
+  "@sub_plan_current": {
+    "x-untranslated": true
+  },
+  "sub_plan_downgrade": "Downgrade",
+  "@sub_plan_downgrade": {
+    "x-untranslated": true
+  },
+  "sub_plan_talk_to_sales": "Talk to sales",
+  "@sub_plan_talk_to_sales": {
+    "x-untranslated": true
+  },
+  "sub_plan_custom_price": "Custom pricing",
+  "@sub_plan_custom_price": {
+    "x-untranslated": true
+  },
+  "sub_plan_price": "{price} / {unit}",
+  "@sub_plan_price": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sub_per_month": "month",
+  "@sub_per_month": {
+    "x-untranslated": true
+  },
+  "sub_per_year": "year",
+  "@sub_per_year": {
+    "x-untranslated": true
+  },
+  "sub_unlimited": "Unlimited",
+  "@sub_unlimited": {
+    "x-untranslated": true
+  },
+  "sub_features_title": "Features",
+  "@sub_features_title": {
+    "x-untranslated": true
+  },
+  "sub_outlet_label": "Outlet",
+  "@sub_outlet_label": {
+    "x-untranslated": true
+  },
+  "sub_needs": "needs {names}",
+  "@sub_needs": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sub_status_included": "Included",
+  "@sub_status_included": {
+    "x-untranslated": true
+  },
+  "sub_status_addon_active": "Add-on active",
+  "@sub_status_addon_active": {
+    "x-untranslated": true
+  },
+  "sub_status_override": "Enabled by support",
+  "@sub_status_override": {
+    "x-untranslated": true
+  },
+  "sub_status_not_in_plan": "Not in plan",
+  "@sub_status_not_in_plan": {
+    "x-untranslated": true
+  },
+  "sub_usage_title": "Usage this month",
+  "@sub_usage_title": {
+    "x-untranslated": true
+  },
+  "sub_usage_users": "Users",
+  "@sub_usage_users": {
+    "x-untranslated": true
+  },
+  "sub_usage_screens": "Screens",
+  "@sub_usage_screens": {
+    "x-untranslated": true
+  },
+  "sub_usage_outlets": "Outlets",
+  "@sub_usage_outlets": {
+    "x-untranslated": true
+  },
+  "sub_usage_whatsapp": "WhatsApp messages",
+  "@sub_usage_whatsapp": {
+    "x-untranslated": true
+  },
+  "sub_usage_ai": "AI credits",
+  "@sub_usage_ai": {
+    "x-untranslated": true
+  },
+  "sub_usage_storage": "Storage",
+  "@sub_usage_storage": {
+    "x-untranslated": true
+  },
+  "sub_limit_reached": "{name} limit reached. Add an add-on or upgrade to continue.",
+  "@sub_limit_reached": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sub_buy_addon": "Buy add-on",
+  "@sub_buy_addon": {
+    "x-untranslated": true
+  },
+  "sub_invoices_title": "Invoices",
+  "@sub_invoices_title": {
+    "x-untranslated": true
+  },
+  "sub_invoices_empty": "No invoices yet.",
+  "@sub_invoices_empty": {
+    "x-untranslated": true
+  },
+  "sub_invoice_paid": "Paid",
+  "@sub_invoice_paid": {
+    "x-untranslated": true
+  },
+  "sub_invoice_overdue": "Overdue",
+  "@sub_invoice_overdue": {
+    "x-untranslated": true
+  },
+  "sub_invoice_void": "Void",
+  "@sub_invoice_void": {
+    "x-untranslated": true
+  },
+  "sub_invoice_due": "Due",
+  "@sub_invoice_due": {
+    "x-untranslated": true
+  },
+  "sub_invoice_due_on": "due {date}",
+  "@sub_invoice_due_on": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sub_invoice_pdf": "PDF",
+  "@sub_invoice_pdf": {
+    "x-untranslated": true
+  },
+  "sub_pdf_saved": "Saved {name}",
+  "@sub_pdf_saved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sub_request_sent": "Request sent. The platform team will review it.",
+  "@sub_request_sent": {
+    "x-untranslated": true
+  },
+  "sub_request_title_upgrade": "Request upgrade to {plan}",
+  "@sub_request_title_upgrade": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sub_request_title_downgrade": "Request downgrade to {plan}",
+  "@sub_request_title_downgrade": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sub_request_title_sales": "Talk to sales",
+  "@sub_request_title_sales": {
+    "x-untranslated": true
+  },
+  "sub_request_title_addon": "Request an add-on",
+  "@sub_request_title_addon": {
+    "x-untranslated": true
+  },
+  "sub_request_title_remove_addon": "Remove an add-on",
+  "@sub_request_title_remove_addon": {
+    "x-untranslated": true
+  },
+  "sub_request_title_cycle": "Change billing cycle",
+  "@sub_request_title_cycle": {
+    "x-untranslated": true
+  },
+  "sub_request_hint": "The platform team approves requests. Billing follows, with the change prorated by days.",
+  "@sub_request_hint": {
+    "x-untranslated": true
+  },
+  "sub_request_hint_downgrade": "Downgrades take effect at your next renewal.",
+  "@sub_request_hint_downgrade": {
+    "x-untranslated": true
+  },
+  "sub_request_no_addons": "Every add-on is already active.",
+  "@sub_request_no_addons": {
+    "x-untranslated": true
+  },
+  "sub_request_addon_label": "Add-on",
+  "@sub_request_addon_label": {
+    "x-untranslated": true
+  },
+  "sub_request_note_label": "Note (optional)",
+  "@sub_request_note_label": {
+    "x-untranslated": true
+  },
+  "sub_request_send": "Send request",
+  "@sub_request_send": {
+    "x-untranslated": true
+  },
+  "sub_mon_title": "Monitoring & support",
+  "@sub_mon_title": {
+    "x-untranslated": true
+  },
+  "sub_download_logs": "Download my logs",
+  "@sub_download_logs": {
+    "x-untranslated": true
+  },
+  "sub_logs_saved": "Logs saved.",
+  "@sub_logs_saved": {
+    "x-untranslated": true
+  },
+  "sub_raise_ticket": "Raise a ticket with logs",
+  "@sub_raise_ticket": {
+    "x-untranslated": true
+  },
+  "sub_consent_title": "What can our support team see?",
+  "@sub_consent_title": {
+    "x-untranslated": true
+  },
+  "sub_consent_hint": "You can change or revoke this at any time. Every change is logged.",
+  "@sub_consent_hint": {
+    "x-untranslated": true
+  },
+  "sub_consent_saved": "Support access updated.",
+  "@sub_consent_saved": {
+    "x-untranslated": true
+  },
+  "sub_level_off": "Off",
+  "@sub_level_off": {
+    "x-untranslated": true
+  },
+  "sub_level_off_body": "Nothing is sent",
+  "@sub_level_off_body": {
+    "x-untranslated": true
+  },
+  "sub_level_errors": "Errors only",
+  "@sub_level_errors": {
+    "x-untranslated": true
+  },
+  "sub_level_errors_body": "Crashes and failed requests",
+  "@sub_level_errors_body": {
+    "x-untranslated": true
+  },
+  "sub_level_standard": "Standard",
+  "@sub_level_standard": {
+    "x-untranslated": true
+  },
+  "sub_level_standard_body": "Errors, speed and device health",
+  "@sub_level_standard_body": {
+    "x-untranslated": true
+  },
+  "sub_level_full": "Full diagnostic",
+  "@sub_level_full": {
+    "x-untranslated": true
+  },
+  "sub_level_full_body": "Detailed logs for 24 hours",
+  "@sub_level_full_body": {
+    "x-untranslated": true
+  },
+  "sub_level_live": "Live support session",
+  "@sub_level_live": {
+    "x-untranslated": true
+  },
+  "sub_level_live_body": "Support views a device live, approved each time",
+  "@sub_level_live_body": {
+    "x-untranslated": true
+  },
+  "sub_masking_note": "Always masked before it leaves your venue: names, phone numbers, emails, card details, PINs and passwords.",
+  "@sub_masking_note": {
+    "x-untranslated": true
+  },
+  "sub_health_title": "System health",
+  "@sub_health_title": {
+    "x-untranslated": true
+  },
+  "sub_health_ok": "All systems normal",
+  "@sub_health_ok": {
+    "x-untranslated": true
+  },
+  "sub_health_warn": "Needs attention",
+  "@sub_health_warn": {
+    "x-untranslated": true
+  },
+  "sub_health_down": "Something is down",
+  "@sub_health_down": {
+    "x-untranslated": true
+  },
+  "sub_tile_pos_sync": "POS sync",
+  "@sub_tile_pos_sync": {
+    "x-untranslated": true
+  },
+  "sub_tile_printers": "Printers",
+  "@sub_tile_printers": {
+    "x-untranslated": true
+  },
+  "sub_tile_payments": "Payments",
+  "@sub_tile_payments": {
+    "x-untranslated": true
+  },
+  "sub_tile_whatsapp": "WhatsApp",
+  "@sub_tile_whatsapp": {
+    "x-untranslated": true
+  },
+  "sub_tile_screens": "Screens",
+  "@sub_tile_screens": {
+    "x-untranslated": true
+  },
+  "sub_tile_offline_queue": "Offline queue",
+  "@sub_tile_offline_queue": {
+    "x-untranslated": true
+  },
+  "sub_tile_online": "Online channels",
+  "@sub_tile_online": {
+    "x-untranslated": true
+  },
+  "sub_app_version": "App version {version}",
+  "@sub_app_version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sub_issues_title": "Recent issues",
+  "@sub_issues_title": {
+    "x-untranslated": true
+  },
+  "sub_issues_empty": "No issues in the last day.",
+  "@sub_issues_empty": {
+    "x-untranslated": true
+  },
+  "sub_issue_open": "Open",
+  "@sub_issue_open": {
+    "x-untranslated": true
+  },
+  "sub_issue_auto_fixed": "Auto-fixed",
+  "@sub_issue_auto_fixed": {
+    "x-untranslated": true
+  },
+  "sub_issue_sent": "Sent to support",
+  "@sub_issue_sent": {
+    "x-untranslated": true
+  },
+  "sub_issue_resolved": "Resolved",
+  "@sub_issue_resolved": {
+    "x-untranslated": true
+  },
+  "sub_issue_restart": "Restart device",
+  "@sub_issue_restart": {
+    "x-untranslated": true
+  },
+  "sub_issue_retry": "Retry",
+  "@sub_issue_retry": {
+    "x-untranslated": true
+  },
+  "sub_issue_action_sent": "Done. It may take a minute to show.",
+  "@sub_issue_action_sent": {
+    "x-untranslated": true
+  },
+  "sub_checks_title": "Automatic checks",
+  "@sub_checks_title": {
+    "x-untranslated": true
+  },
+  "sub_checks_every": "Every 10 minutes",
+  "@sub_checks_every": {
+    "x-untranslated": true
+  },
+  "sub_check_pass": "Pass",
+  "@sub_check_pass": {
+    "x-untranslated": true
+  },
+  "sub_check_fail": "Fail",
+  "@sub_check_fail": {
+    "x-untranslated": true
+  },
+  "sub_access_log_title": "Support access log",
+  "@sub_access_log_title": {
+    "x-untranslated": true
+  },
+  "sub_access_log_empty": "Support has not accessed your data.",
+  "@sub_access_log_empty": {
+    "x-untranslated": true
+  },
+  "sub_end_all_button": "End all support access",
+  "@sub_end_all_button": {
+    "x-untranslated": true
+  },
+  "sub_end_all_title": "End all support access?",
+  "@sub_end_all_title": {
+    "x-untranslated": true
+  },
+  "sub_end_all_body": "This ends every live session and sets sharing to Errors only. You can turn it back on at any time.",
+  "@sub_end_all_body": {
+    "x-untranslated": true
+  },
+  "sub_end_all_confirm": "End all access",
+  "@sub_end_all_confirm": {
+    "x-untranslated": true
+  },
+  "sub_end_all_done": "All support access ended.",
+  "@sub_end_all_done": {
+    "x-untranslated": true
+  },
+  "sub_tickets_title": "Support tickets",
+  "@sub_tickets_title": {
+    "x-untranslated": true
+  },
+  "sub_tickets_empty": "No tickets yet.",
+  "@sub_tickets_empty": {
+    "x-untranslated": true
+  },
+  "sub_ticket_title": "Raise a ticket with logs",
+  "@sub_ticket_title": {
+    "x-untranslated": true
+  },
+  "sub_ticket_hint": "We attach the last hour of masked events, system health and app versions.",
+  "@sub_ticket_hint": {
+    "x-untranslated": true
+  },
+  "sub_ticket_subject": "Subject",
+  "@sub_ticket_subject": {
+    "x-untranslated": true
+  },
+  "sub_ticket_details": "What happened?",
+  "@sub_ticket_details": {
+    "x-untranslated": true
+  },
+  "sub_ticket_send": "Send ticket",
+  "@sub_ticket_send": {
+    "x-untranslated": true
+  },
+  "sub_ticket_sent": "Ticket #{number} sent to support.",
+  "@sub_ticket_sent": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sub_note_label": "Reply",
+  "@sub_note_label": {
+    "x-untranslated": true
+  },
+  "sub_note_send": "Send reply",
+  "@sub_note_send": {
+    "x-untranslated": true
+  },
+  "sub_note_you": "You",
+  "@sub_note_you": {
+    "x-untranslated": true
+  },
+  "sub_note_support": "Support",
+  "@sub_note_support": {
+    "x-untranslated": true
+  },
+  "sub_session_title": "Support wants to view your venue",
+  "@sub_session_title": {
+    "x-untranslated": true
+  },
+  "sub_session_body": "{who} asked for a live support session. Everything they do is logged here.",
+  "@sub_session_body": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sub_session_support": "Support",
+  "@sub_session_support": {
+    "x-untranslated": true
+  },
+  "sub_session_whole_venue": "Whole venue",
+  "@sub_session_whole_venue": {
+    "x-untranslated": true
+  },
+  "sub_session_minutes": "How long?",
+  "@sub_session_minutes": {
+    "x-untranslated": true
+  },
+  "sub_minutes": "{count} min",
+  "@sub_minutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sub_session_approve": "Approve",
+  "@sub_session_approve": {
+    "x-untranslated": true
+  },
+  "sub_session_decline": "Decline",
+  "@sub_session_decline": {
+    "x-untranslated": true
+  },
+  "sub_session_banner": "{who} is asking for a live support session.",
+  "@sub_session_banner": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sub_session_review": "Review",
+  "@sub_session_review": {
+    "x-untranslated": true
+  },
+  "sub_session_chip": "Support session · {time}",
+  "@sub_session_chip": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "sub_session_end": "End session",
+  "@sub_session_end": {
+    "x-untranslated": true
+  },
+  "sub_scope_logs": "Logs",
+  "@sub_scope_logs": {
+    "x-untranslated": true
+  },
+  "sub_scope_actions": "Actions",
+  "@sub_scope_actions": {
+    "x-untranslated": true
+  },
+  "sub_scope_view_as": "View as venue (read-only)",
+  "@sub_scope_view_as": {
+    "x-untranslated": true
   }
 }
