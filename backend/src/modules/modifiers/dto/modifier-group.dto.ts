@@ -82,7 +82,7 @@ export class ModifierGroupDto {
   @ApiPropertyOptional({ type: [String], default: ['POS'] })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(3)
+  @ArrayMaxSize(4)
   @ArrayUnique()
   @IsIn([...MODIFIER_CHANNELS], { each: true })
   showOn?: (typeof MODIFIER_CHANNELS)[number][];
