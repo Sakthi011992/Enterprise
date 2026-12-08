@@ -46,7 +46,7 @@ describe('AI menu fixture (exit test 9)', () => {
     const buffer = await buildMenuWorkbook();
     expect(Buffer.isBuffer(buffer)).toBe(true);
     const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(buffer);
+    await wb.xlsx.load(buffer as unknown as ArrayBuffer);
     const sheet = wb.getWorksheet(SHEET_NAME)!;
     expect(sheet.rowCount).toBe(187);
     expect((sheet.getRow(1).values as unknown[]).slice(1)).toEqual([...HEADERS]);
