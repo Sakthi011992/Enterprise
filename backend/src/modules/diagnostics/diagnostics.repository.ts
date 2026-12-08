@@ -224,4 +224,13 @@ export class DiagnosticsRepository {
   countSyncPending() {
     return this.prisma.channelSyncJob.count({ where: { status: 'PENDING' } });
   }
+
+  /** Phase 11 planner: tenant action on a recent issue (Recent issues buttons). */
+  findEvent(tenantId: string, id: string) {
+    return this.prisma.diagEvent.findFirst({ where: { id, tenantId } });
+  }
+
+  setEventStatus(tenantId: string, id: string, status: string) {
+    return this.prisma.diagEvent.updateMany({ where: { id, tenantId }, data: { status } });
+  }
 }

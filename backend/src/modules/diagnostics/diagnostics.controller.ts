@@ -1,4 +1,7 @@
-import { Body, Controller, Get, HttpCode, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Optional, Param, Post, Put, Query } from '@nestjs/common';
+import { IsIn } from 'class-validator';
+import { apiError } from '../../common/filters/api-error';
+import { RealtimeService } from '../realtime/realtime.service';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Can } from '../../common/decorators/can.decorator';
 import { AuthUser, CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -10,6 +13,11 @@ import { DiagnosticsRepository } from './diagnostics.repository';
 import { DAY_MS } from './diagnostics.types';
 import { HealthService } from './health.service';
 
+class IssueActionDto {
+  @IsIn(['RESTART_DEVICE', 'RETRY'])
+  action!: 'RESTART_DEVICE' | 'RETRY';
+}
+
 /** Tenant side of monitoring: consent, health, issues, checks and the client events endpoint. */
 @ApiTags('diagnostics')
 @ApiBearerAuth()
@@ -20,6 +28,7 @@ export class DiagnosticsController {
     private readonly health: HealthService,
     private readonly clientEvents: ClientEventsService,
     private readonly repo: DiagnosticsRepository,
+    @Optional() private readonly realtime?: RealtimeService,
   ) {}
 
   @Get('consent')
@@ -78,5 +87,19 @@ export class DiagnosticsController {
   @HttpCode(200)
   heartbeat(@Body() dto: ClientEventsDto, @CurrentUser() auth: AuthUser) {
     return this.clientEvents.ingest(auth, { ...dto, events: [] });
+  }
+
+  /** Recent issues actions: restart the device's app (support.command to its outlet) or mark it for retry. */
+  @Post('issues/:id/action')
+  @HttpCode(200)
+  @Can('support.manage', 'EDIT')
+  async issueAction(@Param('id') id: string, @Body() dto: IssueActionDto, @CurrentUser() auth: AuthUser) {
+    const ev = await this.repo.findEvent(auth.tenantId, id);
+    if (!ev) throw apiError(404, 'NOT_FOUND', 'Issue not found');
+    if (dto.action === 'RESTART_DEVICE') {
+      this.realtime?.emitToOutlet(ev.outletId ?? auth.outletId, 'support.command', { sessionId: null, action: 'RESTART_APP', deviceId: ev.deviceId, target: null });
+    }
+    await this.repo.setEventStatus(auth.tenantId, id, dto.action === 'RETRY' ? 'AUTO_FIXED' : 'SENT_TO_SUPPORT');
+    return { ok: true };
   }
 }

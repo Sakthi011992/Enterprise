@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put, Res } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
 import { Can } from '../../common/decorators/can.decorator';
@@ -23,8 +23,8 @@ export class SubscriptionController {
   @Get()
   @Can('subscription.view', 'VIEW')
   @ApiOperation({ summary: 'Plan, plans on offer, features with outlet state, usage, add-ons, pending requests' })
-  overview(@CurrentUser() auth: AuthUser) {
-    return this.svc.overview(auth);
+  overview(@CurrentUser() auth: AuthUser, @Query('outletId') outletId?: string) {
+    return this.svc.overview(auth, outletId);
   }
 
   @Put('outlet-features')

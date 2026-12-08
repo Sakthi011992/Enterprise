@@ -31,7 +31,7 @@ export class SubscriptionService {
     @Optional() private invoicePdf?: SaasInvoicePdfService,
   ) {}
 
-  async overview(auth: AuthUser) {
+  async overview(auth: AuthUser, outletId?: string) {
     const e = await this.entitlements.forTenant(auth.tenantId);
     const [plans, addons, info, pending] = await Promise.all([
       this.entitlements.publishedPlans(),
@@ -45,7 +45,7 @@ export class SubscriptionService {
     const price = info?.customPrice ?? listPrice ?? null;
     const renews = info?.currentPeriodEnd ? new Date(info.currentPeriodEnd.getTime() + 86_400_000) : null;
     const ownedAddons = new Map((info?.addons ?? []).map((a) => [a.addon.key, a.quantity] as const));
-    const toggles = e.toggles[auth.outletId] ?? {};
+    const toggles = e.toggles[outletId || auth.outletId] ?? {};
 
     const limitKeys = Object.keys(e.limits);
     const used = await Promise.all(limitKeys.map((k) => this.limits.used(auth.tenantId, k)));
