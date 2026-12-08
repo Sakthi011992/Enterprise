@@ -3950,7 +3950,7 @@ enum TicketPriority {
   P3
 }
 
-enum TicketStatus {
+enum SupportTicketStatus {
   OPEN
   IN_PROGRESS
   WAITING_CUSTOMER
@@ -3967,7 +3967,7 @@ model SupportTicket {
   subject         String
   description     String?
   priority        TicketPriority      @default(P3)
-  status          TicketStatus        @default(OPEN)
+  status          SupportTicketStatus @default(OPEN)
   source          String              @default("TENANT") // TENANT | AUTO_INCIDENT | PLATFORM
   attachments     Json? // masked events snapshot, health, versions
   createdById     String?

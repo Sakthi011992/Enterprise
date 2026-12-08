@@ -41,7 +41,7 @@ CREATE TYPE "DiagSource" AS ENUM ('API', 'CLIENT', 'DEVICE', 'PRINT', 'PAYMENT',
 CREATE TYPE "TicketPriority" AS ENUM ('P1', 'P2', 'P3');
 
 -- CreateEnum
-CREATE TYPE "TicketStatus" AS ENUM ('OPEN', 'IN_PROGRESS', 'WAITING_CUSTOMER', 'RESOLVED', 'CLOSED');
+CREATE TYPE "SupportTicketStatus" AS ENUM ('OPEN', 'IN_PROGRESS', 'WAITING_CUSTOMER', 'RESOLVED', 'CLOSED');
 
 -- CreateEnum
 CREATE TYPE "SupportSessionStatus" AS ENUM ('REQUESTED', 'APPROVED', 'DECLINED', 'ACTIVE', 'ENDED', 'EXPIRED');
@@ -419,7 +419,7 @@ CREATE TABLE "support_tickets" (
     "subject" TEXT NOT NULL,
     "description" TEXT,
     "priority" "TicketPriority" NOT NULL DEFAULT 'P3',
-    "status" "TicketStatus" NOT NULL DEFAULT 'OPEN',
+    "status" "SupportTicketStatus" NOT NULL DEFAULT 'OPEN',
     "source" TEXT NOT NULL DEFAULT 'TENANT',
     "attachments" JSONB,
     "createdById" TEXT,
