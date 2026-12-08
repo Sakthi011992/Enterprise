@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { ChannelSyncJob, OnlineChannel, Prisma } from '@prisma/client';
 import { decrypt } from '../../../common/crypto/secret-box';
 import { TenantContext } from '../../../common/tenancy/tenant-context';
+import { WorkerHeartbeats } from '../../diagnostics/worker-heartbeats';
 import {
   ChannelProviderDriver,
   MenuPayload,
@@ -53,6 +54,7 @@ export class ChannelSyncWorker implements OnModuleInit, OnModuleDestroy {
   onModuleInit(): void {
     if (process.env.NODE_ENV === 'test') return;
     this.timer = setInterval(() => {
+      WorkerHeartbeats.beat('channel-sync');
       this.tick().catch((e) => this.logger.warn(`Sync worker pass failed: ${(e as Error).message}`));
     }, SYNC_WORKER_INTERVAL_MS);
     this.timer.unref?.();

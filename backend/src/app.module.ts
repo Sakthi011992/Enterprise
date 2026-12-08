@@ -78,6 +78,9 @@ import { OnlineModule } from './modules/online/online.module';
 import { SupplyModule } from './modules/supply/supply.module';
 import { HoModule } from './modules/ho/ho.module'; // Phase 9 M-D
 import { FranchiseModule } from './modules/franchise/franchise.module'; // Phase 9 M-D
+import { AlertsModule } from './modules/support/alerts.module'; // phase 11 S-D
+import { DiagnosticsModule } from './modules/diagnostics/diagnostics.module'; // phase 11 S-D
+import { SupportModule } from './modules/support/support.module'; // phase 11 S-D
 import { TenantContextMiddleware } from './common/tenancy/tenant-context.middleware';
 import { EntitlementsModule } from './modules/entitlements/entitlements.module'; // Phase 11 S-C
 import { EntitlementGuard } from './modules/entitlements/entitlement.guard'; // Phase 11 S-C
@@ -166,6 +169,10 @@ import { SubscriptionModule } from './modules/subscription/subscription.module';
     OnlineModule, // Phase 10 N-A: online channels (global hooks; sub-modules are added by N-B..N-E)
     EntitlementsModule, // Phase 11 S-C: @Global EntitlementService + LimitService, GET /entitlements
     SubscriptionModule, // Phase 11 S-C: /subscription/**
+    // phase 11 S-D: alerts and diagnostics are @Global; SupportModule serves /support/** and /platform/support/**
+    AlertsModule,
+    DiagnosticsModule,
+    SupportModule,
   ],
   providers: [
     // Registration order is run order: authenticate, then @Can, then legacy @Roles.
