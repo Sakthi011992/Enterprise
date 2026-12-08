@@ -116,11 +116,10 @@ void main() {
     });
 
     testWidgets('a ticket opens with its notes and takes a reply', (tester) async {
-      final repo = await _pump(tester);
+      final repo = MockMonitoringRepository(clock: () => saasNow);
       await repo.createTicket(subject: 'Screen offline');
       repo.calls.clear();
-      await tester.pumpWidget(saasTestApp(monitoring: repo, child: const MonitoringScreen()));
-      await saasLoad(tester);
+      await _pump(tester, repo: repo);
       await tapKey(tester, 'mon-ticket-t1');
       await typeKey(tester, 'mon-note-field', 'It is back now');
       await tapKey(tester, 'mon-note-send');

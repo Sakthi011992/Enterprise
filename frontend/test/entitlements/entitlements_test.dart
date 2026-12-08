@@ -39,6 +39,12 @@ ProviderContainer _container(Session? s, MockEntitlementsRepository repo) {
   return c;
 }
 
+ErrorInterceptorHandler _handler() {
+  final h = ErrorInterceptorHandler();
+  h.future.ignore();
+  return h;
+}
+
 void main() {
   group('model', () {
     test('parses the entitlement map', () {
@@ -202,8 +208,8 @@ void main() {
     test('a feature error triggers a refresh once per error', () {
       var calls = 0;
       final i = EntitlementsInterceptor(() => calls++);
-      i.onError(err(403, {'code': 'FEATURE_OFF_AT_OUTLET'}), ErrorInterceptorHandler());
-      i.onError(err(404, {'code': 'NOT_FOUND'}), ErrorInterceptorHandler());
+      i.onError(err(403, {'code': 'FEATURE_OFF_AT_OUTLET'}), _handler());
+      i.onError(err(404, {'code': 'NOT_FOUND'}), _handler());
       expect(calls, 1);
     });
   });
@@ -254,6 +260,7 @@ void main() {
       expect(find.text('This feature is not in your plan'), findsOneWidget);
       expect(find.text('Upgrade'), findsOneWidget);
 
+      await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(saasTestApp(
         session: saasSession(admin: false),
         child: const LockedFeatureScreen(feature: 'accounting', reason: 'NOT_IN_PLAN'),

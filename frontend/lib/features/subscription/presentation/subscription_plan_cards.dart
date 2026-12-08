@@ -67,7 +67,7 @@ class SubscriptionPlanCards extends StatelessWidget {
             children: [
               for (final p in plans)
                 SizedBox(
-                  width: 250,
+                  width: 300,
                   child: _PlanCard(
                     plan: p,
                     isCurrent: p.key == plan.key,
