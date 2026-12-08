@@ -13,8 +13,14 @@ import 'ai_test_helpers.dart';
 /// Item id of the mock's change set row (1-based `row`), read from the repository.
 Future<String> rowId(MockAiRepository repo, int row) async {
   final set = (await repo.history()).first;
-  final page = await repo.changeSet(set.id);
-  return page.items.firstWhere((i) => i.row == row).id;
+  for (var p = 1;; p++) {
+    final page = await repo.changeSet(set.id, page: p);
+    if (page.items.isEmpty) break;
+    for (final i in page.items) {
+      if (i.row == row) return i.id;
+    }
+  }
+  throw StateError('row $row not found');
 }
 
 /// Attach the menu file and build the preview.
