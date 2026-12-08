@@ -25,6 +25,12 @@ import '../../features/menu/presentation/outlet_prices_screen.dart';
 import '../../features/franchise/presentation/franchise_screen.dart';
 import '../../features/supply/presentation/supply_screen.dart';
 import '../../features/settings/presentation/guest_ordering_settings_screen.dart';
+// phase 10 N-F: online orders board, channel menu, settlements and settings.
+import '../../features/online/presentation/channel_menu_screen.dart';
+import '../../features/online/presentation/online_board_screen.dart';
+import '../../features/online/presentation/online_settings_screen.dart';
+import '../../features/online/presentation/settlements_screen.dart';
+// end phase 10 N-F
 import '../../features/inventory/presentation/inventory_screen.dart';
 import '../../features/inventory/presentation/stock_count_screen.dart';
 import '../../features/inventory/presentation/stock_item_editor_screen.dart';
@@ -317,6 +323,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
           // end phase 9 M-F
+          // phase 10 N-F
+          GoRoute(path: '/online', builder: (_, __) => const OnlineBoardScreen()),
+          GoRoute(path: '/online/menu', builder: (_, __) => const ChannelMenuScreen()),
+          GoRoute(path: '/online/settlements', builder: (_, __) => const SettlementsScreen()),
+          GoRoute(path: '/settings/online', builder: (_, __) => const OnlineSettingsScreen()),
+          // end phase 10 N-F
           GoRoute(path: '/menu/availability', builder: (_, __) => const AvailabilityScreen()),
           // phase 9 M-E
           GoRoute(path: '/ho', builder: (_, __) => const HoScreen()),

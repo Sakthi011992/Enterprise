@@ -25,6 +25,7 @@ class OrderRow {
     this.tableName,
     this.invoiceNumber,
     this.paidAt,
+    this.source,
   });
 
   final String id;
@@ -35,6 +36,9 @@ class OrderRow {
   final String? tableName;
   final String? invoiceNumber;
   final DateTime? paidAt;
+
+  /// Phase 10: `POS`, `GUEST_QR`, `AGGREGATOR`, `ONLINE` and so on, when the API sends it.
+  final String? source;
 
   factory OrderRow.fromJson(Map j) {
     final totals = j['totals'];
@@ -48,6 +52,7 @@ class OrderRow {
       tableName: table is Map ? table['name'] as String? : null,
       invoiceNumber: j['invoiceNumber'] as String?,
       paidAt: j['paidAt'] == null ? null : DateTime.tryParse(j['paidAt'].toString()),
+      source: j['source'] as String?,
     );
   }
 }

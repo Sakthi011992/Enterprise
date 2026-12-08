@@ -11136,5 +11136,1639 @@
   "ord_track_not_found_body": "Check the link you were sent.",
   "@ord_track_not_found_body": {
     "x-untranslated": true
+  },
+  "onl_accept": "Accept",
+  "@onl_accept": {
+    "x-untranslated": true
+  },
+  "onl_reject": "Reject",
+  "@onl_reject": {
+    "x-untranslated": true
+  },
+  "onl_cancel": "Cancel",
+  "@onl_cancel": {
+    "x-untranslated": true
+  },
+  "onl_close": "Close",
+  "@onl_close": {
+    "x-untranslated": true
+  },
+  "onl_save": "Save",
+  "@onl_save": {
+    "x-untranslated": true
+  },
+  "onl_discard": "Discard",
+  "@onl_discard": {
+    "x-untranslated": true
+  },
+  "onl_copy": "Copy",
+  "@onl_copy": {
+    "x-untranslated": true
+  },
+  "onl_copied": "Copied.",
+  "@onl_copied": {
+    "x-untranslated": true
+  },
+  "onl_refresh": "Refresh",
+  "@onl_refresh": {
+    "x-untranslated": true
+  },
+  "onl_mute": "Mute alarm",
+  "@onl_mute": {
+    "x-untranslated": true
+  },
+  "onl_unmute": "Unmute alarm",
+  "@onl_unmute": {
+    "x-untranslated": true
+  },
+  "onl_no_access": "You can’t open this page on this device.",
+  "@onl_no_access": {
+    "x-untranslated": true
+  },
+  "onl_minutes_short": "{minutes} min",
+  "@onl_minutes_short": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_prep_minutes": "Prep time (minutes)",
+  "@onl_prep_minutes": {
+    "x-untranslated": true
+  },
+  "onl_breadcrumb_sales": "Sales",
+  "@onl_breadcrumb_sales": {
+    "x-untranslated": true
+  },
+  "onl_breadcrumb_menu": "Menu & stock",
+  "@onl_breadcrumb_menu": {
+    "x-untranslated": true
+  },
+  "onl_breadcrumb_settings": "Settings",
+  "@onl_breadcrumb_settings": {
+    "x-untranslated": true
+  },
+  "onl_breadcrumb_accounting": "People & money",
+  "@onl_breadcrumb_accounting": {
+    "x-untranslated": true
+  },
+  "onl_err_generic": "Something went wrong. Try again.",
+  "@onl_err_generic": {
+    "x-untranslated": true
+  },
+  "onl_err_network": "Couldn’t reach the server. Check your connection.",
+  "@onl_err_network": {
+    "x-untranslated": true
+  },
+  "onl_err_forbidden": "You don’t have permission to do this.",
+  "@onl_err_forbidden": {
+    "x-untranslated": true
+  },
+  "onl_err_needs_attention": "Map every item to a product first, or reject the order.",
+  "@onl_err_needs_attention": {
+    "x-untranslated": true
+  },
+  "onl_err_transition": "The order is no longer in a state where this is possible. Refresh and look again.",
+  "@onl_err_transition": {
+    "x-untranslated": true
+  },
+  "onl_err_rider_required": "Enter the rider’s name and phone for our own delivery.",
+  "@onl_err_rider_required": {
+    "x-untranslated": true
+  },
+  "onl_err_tender_required": "Pick how the money was collected.",
+  "@onl_err_tender_required": {
+    "x-untranslated": true
+  },
+  "onl_err_menu_problems": "Some items have problems.",
+  "@onl_err_menu_problems": {
+    "x-untranslated": true
+  },
+  "onl_err_settlement_overlap": "Another settlement of this channel already covers part of this period.",
+  "@onl_err_settlement_overlap": {
+    "x-untranslated": true
+  },
+  "onl_err_secret_key": "The server has no key to store secrets with, so the API key can’t be saved. Ask your administrator to set CHANNEL_SECRET_KEY.",
+  "@onl_err_secret_key": {
+    "x-untranslated": true
+  },
+  "onl_err_simulator_disabled": "The simulator only works on a channel that uses the Mock provider.",
+  "@onl_err_simulator_disabled": {
+    "x-untranslated": true
+  },
+  "onl_err_auto_accept_user": "Pick the cashier who is recorded on auto-accepted orders.",
+  "@onl_err_auto_accept_user": {
+    "x-untranslated": true
+  },
+  "onl_err_hours": "Opening hours must look like 11:00 to 23:30.",
+  "@onl_err_hours": {
+    "x-untranslated": true
+  },
+  "onl_err_pincode": "A pincode has 6 digits.",
+  "@onl_err_pincode": {
+    "x-untranslated": true
+  },
+  "onl_err_channel_exists": "This channel is already set up.",
+  "@onl_err_channel_exists": {
+    "x-untranslated": true
+  },
+  "onl_err_field_not_for_channel": "One of these settings does not apply to this channel.",
+  "@onl_err_field_not_for_channel": {
+    "x-untranslated": true
+  },
+  "onl_kind_swiggy": "Swiggy",
+  "@onl_kind_swiggy": {
+    "x-untranslated": true
+  },
+  "onl_kind_zomato": "Zomato",
+  "@onl_kind_zomato": {
+    "x-untranslated": true
+  },
+  "onl_kind_own": "Own ordering",
+  "@onl_kind_own": {
+    "x-untranslated": true
+  },
+  "onl_channel_pos": "POS",
+  "@onl_channel_pos": {
+    "x-untranslated": true
+  },
+  "onl_channel_qr": "QR menu",
+  "@onl_channel_qr": {
+    "x-untranslated": true
+  },
+  "onl_channel_kiosk": "Kiosk",
+  "@onl_channel_kiosk": {
+    "x-untranslated": true
+  },
+  "onl_channel_delivery": "Delivery apps",
+  "@onl_channel_delivery": {
+    "x-untranslated": true
+  },
+  "onl_status_placed": "New",
+  "@onl_status_placed": {
+    "x-untranslated": true
+  },
+  "onl_status_acknowledged": "Accepted",
+  "@onl_status_acknowledged": {
+    "x-untranslated": true
+  },
+  "onl_status_food_ready": "Ready",
+  "@onl_status_food_ready": {
+    "x-untranslated": true
+  },
+  "onl_status_dispatched": "Out for delivery",
+  "@onl_status_dispatched": {
+    "x-untranslated": true
+  },
+  "onl_status_completed": "Completed",
+  "@onl_status_completed": {
+    "x-untranslated": true
+  },
+  "onl_status_cancelled": "Cancelled",
+  "@onl_status_cancelled": {
+    "x-untranslated": true
+  },
+  "onl_reason_item_out_of_stock": "Item out of stock",
+  "@onl_reason_item_out_of_stock": {
+    "x-untranslated": true
+  },
+  "onl_reason_store_closed": "Store closed",
+  "@onl_reason_store_closed": {
+    "x-untranslated": true
+  },
+  "onl_reason_store_busy": "Store too busy",
+  "@onl_reason_store_busy": {
+    "x-untranslated": true
+  },
+  "onl_reason_rider_not_available": "No rider available",
+  "@onl_reason_rider_not_available": {
+    "x-untranslated": true
+  },
+  "onl_reason_out_of_delivery_radius": "Out of delivery area",
+  "@onl_reason_out_of_delivery_radius": {
+    "x-untranslated": true
+  },
+  "onl_reason_connectivity_issue": "Connectivity issue",
+  "@onl_reason_connectivity_issue": {
+    "x-untranslated": true
+  },
+  "onl_reason_total_mismatch": "Total doesn’t match",
+  "@onl_reason_total_mismatch": {
+    "x-untranslated": true
+  },
+  "onl_reason_invalid_item": "Item not on our menu",
+  "@onl_reason_invalid_item": {
+    "x-untranslated": true
+  },
+  "onl_reason_option_out_of_stock": "Option out of stock",
+  "@onl_reason_option_out_of_stock": {
+    "x-untranslated": true
+  },
+  "onl_reason_invalid_option": "Option not on our menu",
+  "@onl_reason_invalid_option": {
+    "x-untranslated": true
+  },
+  "onl_reason_unspecified": "Other",
+  "@onl_reason_unspecified": {
+    "x-untranslated": true
+  },
+  "onl_reason_hint": "Pick the reason. The platform or the customer is told.",
+  "@onl_reason_hint": {
+    "x-untranslated": true
+  },
+  "onl_reason_note": "Note (optional)",
+  "@onl_reason_note": {
+    "x-untranslated": true
+  },
+  "onl_unmatched_unknown_item": "Not on our menu",
+  "@onl_unmatched_unknown_item": {
+    "x-untranslated": true
+  },
+  "onl_unmatched_unknown_option": "Option not on our menu",
+  "@onl_unmatched_unknown_option": {
+    "x-untranslated": true
+  },
+  "onl_unmatched_not_on_channel": "Not listed for this channel",
+  "@onl_unmatched_not_on_channel": {
+    "x-untranslated": true
+  },
+  "onl_unmatched_liquor": "Liquor is never sold online",
+  "@onl_unmatched_liquor": {
+    "x-untranslated": true
+  },
+  "onl_pay_prepaid": "Paid on the platform",
+  "@onl_pay_prepaid": {
+    "x-untranslated": true
+  },
+  "onl_pay_at_pickup": "Pay at pickup",
+  "@onl_pay_at_pickup": {
+    "x-untranslated": true
+  },
+  "onl_pay_cod": "Cash on delivery",
+  "@onl_pay_cod": {
+    "x-untranslated": true
+  },
+  "onl_pay_upi": "UPI on delivery",
+  "@onl_pay_upi": {
+    "x-untranslated": true
+  },
+  "onl_round_none": "No rounding",
+  "@onl_round_none": {
+    "x-untranslated": true
+  },
+  "onl_round_1": "Nearest ₹1",
+  "@onl_round_1": {
+    "x-untranslated": true
+  },
+  "onl_round_5": "Nearest ₹5",
+  "@onl_round_5": {
+    "x-untranslated": true
+  },
+  "onl_round_10": "Nearest ₹10",
+  "@onl_round_10": {
+    "x-untranslated": true
+  },
+  "onl_problem_no_image": "No image",
+  "@onl_problem_no_image": {
+    "x-untranslated": true
+  },
+  "onl_problem_no_food_type": "No food type",
+  "@onl_problem_no_food_type": {
+    "x-untranslated": true
+  },
+  "onl_problem_no_category": "No category",
+  "@onl_problem_no_category": {
+    "x-untranslated": true
+  },
+  "onl_problem_liquor": "Liquor",
+  "@onl_problem_liquor": {
+    "x-untranslated": true
+  },
+  "onl_food_veg": "Veg",
+  "@onl_food_veg": {
+    "x-untranslated": true
+  },
+  "onl_food_non_veg": "Non-veg",
+  "@onl_food_non_veg": {
+    "x-untranslated": true
+  },
+  "onl_food_egg": "Egg",
+  "@onl_food_egg": {
+    "x-untranslated": true
+  },
+  "onl_food_none": "Not set",
+  "@onl_food_none": {
+    "x-untranslated": true
+  },
+  "onl_provider_urbanpiper": "UrbanPiper",
+  "@onl_provider_urbanpiper": {
+    "x-untranslated": true
+  },
+  "onl_provider_mock": "Mock (test)",
+  "@onl_provider_mock": {
+    "x-untranslated": true
+  },
+  "onl_delivered_partner": "Platform rider",
+  "@onl_delivered_partner": {
+    "x-untranslated": true
+  },
+  "onl_delivered_self": "Our own rider",
+  "@onl_delivered_self": {
+    "x-untranslated": true
+  },
+  "onl_fulfilment_delivery": "Delivery",
+  "@onl_fulfilment_delivery": {
+    "x-untranslated": true
+  },
+  "onl_fulfilment_pickup": "Pickup",
+  "@onl_fulfilment_pickup": {
+    "x-untranslated": true
+  },
+  "onl_day_mon": "Mon",
+  "@onl_day_mon": {
+    "x-untranslated": true
+  },
+  "onl_day_tue": "Tue",
+  "@onl_day_tue": {
+    "x-untranslated": true
+  },
+  "onl_day_wed": "Wed",
+  "@onl_day_wed": {
+    "x-untranslated": true
+  },
+  "onl_day_thu": "Thu",
+  "@onl_day_thu": {
+    "x-untranslated": true
+  },
+  "onl_day_fri": "Fri",
+  "@onl_day_fri": {
+    "x-untranslated": true
+  },
+  "onl_day_sat": "Sat",
+  "@onl_day_sat": {
+    "x-untranslated": true
+  },
+  "onl_day_sun": "Sun",
+  "@onl_day_sun": {
+    "x-untranslated": true
+  },
+  "onl_board_title": "Online orders",
+  "@onl_board_title": {
+    "x-untranslated": true
+  },
+  "onl_simulate_order": "Simulate order",
+  "@onl_simulate_order": {
+    "x-untranslated": true
+  },
+  "onl_col_new": "New",
+  "@onl_col_new": {
+    "x-untranslated": true
+  },
+  "onl_col_preparing": "Preparing",
+  "@onl_col_preparing": {
+    "x-untranslated": true
+  },
+  "onl_col_ready": "Ready",
+  "@onl_col_ready": {
+    "x-untranslated": true
+  },
+  "onl_col_out": "Out",
+  "@onl_col_out": {
+    "x-untranslated": true
+  },
+  "onl_col_done": "Done today",
+  "@onl_col_done": {
+    "x-untranslated": true
+  },
+  "onl_col_empty": "Nothing here",
+  "@onl_col_empty": {
+    "x-untranslated": true
+  },
+  "onl_needs_attention": "Needs attention",
+  "@onl_needs_attention": {
+    "x-untranslated": true
+  },
+  "onl_items_count": "{count, plural, =1{1 item} other{{count} items}}",
+  "@onl_items_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_mark_ready": "Food ready",
+  "@onl_mark_ready": {
+    "x-untranslated": true
+  },
+  "onl_dispatch": "Dispatch",
+  "@onl_dispatch": {
+    "x-untranslated": true
+  },
+  "onl_handed_over": "Handed over",
+  "@onl_handed_over": {
+    "x-untranslated": true
+  },
+  "onl_complete": "Complete",
+  "@onl_complete": {
+    "x-untranslated": true
+  },
+  "onl_cancel_order": "Cancel order",
+  "@onl_cancel_order": {
+    "x-untranslated": true
+  },
+  "onl_map_item": "Map item",
+  "@onl_map_item": {
+    "x-untranslated": true
+  },
+  "onl_toast_accepted": "{number} accepted. The kitchen has the ticket.",
+  "@onl_toast_accepted": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_toast_rejected": "{number} rejected.",
+  "@onl_toast_rejected": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_toast_cancelled": "{number} cancelled.",
+  "@onl_toast_cancelled": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_toast_ready": "{number} marked ready.",
+  "@onl_toast_ready": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_toast_dispatched": "{number} is out for delivery.",
+  "@onl_toast_dispatched": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_toast_completed": "{number} completed.",
+  "@onl_toast_completed": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_toast_mapped": "Item mapped.",
+  "@onl_toast_mapped": {
+    "x-untranslated": true
+  },
+  "onl_toast_simulated": "Test order sent.",
+  "@onl_toast_simulated": {
+    "x-untranslated": true
+  },
+  "onl_accept_title": "Accept order",
+  "@onl_accept_title": {
+    "x-untranslated": true
+  },
+  "onl_accept_hint": "The kitchen gets the ticket now. The platform is told how long it will take.",
+  "@onl_accept_hint": {
+    "x-untranslated": true
+  },
+  "onl_accept_minutes_error": "Enter a whole number of minutes from 1 to 240.",
+  "@onl_accept_minutes_error": {
+    "x-untranslated": true
+  },
+  "onl_reject_title": "Reject {number}",
+  "@onl_reject_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_cancel_title": "Cancel {number}",
+  "@onl_cancel_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_dispatch_title": "Dispatch order",
+  "@onl_dispatch_title": {
+    "x-untranslated": true
+  },
+  "onl_dispatch_hint_self": "Enter the rider who takes this order.",
+  "@onl_dispatch_hint_self": {
+    "x-untranslated": true
+  },
+  "onl_dispatch_hint_partner": "Confirm the platform’s rider has picked the order up.",
+  "@onl_dispatch_hint_partner": {
+    "x-untranslated": true
+  },
+  "onl_rider_name": "Rider name",
+  "@onl_rider_name": {
+    "x-untranslated": true
+  },
+  "onl_rider_phone": "Rider phone",
+  "@onl_rider_phone": {
+    "x-untranslated": true
+  },
+  "onl_complete_title": "Complete order",
+  "@onl_complete_title": {
+    "x-untranslated": true
+  },
+  "onl_complete_hint": "How was the money collected?",
+  "@onl_complete_hint": {
+    "x-untranslated": true
+  },
+  "onl_tender_cash": "Cash",
+  "@onl_tender_cash": {
+    "x-untranslated": true
+  },
+  "onl_tender_upi": "UPI",
+  "@onl_tender_upi": {
+    "x-untranslated": true
+  },
+  "onl_map_title": "Map item",
+  "@onl_map_title": {
+    "x-untranslated": true
+  },
+  "onl_map_hint": "Which of our products is “{name}”?",
+  "@onl_map_hint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_map_search": "Search products",
+  "@onl_map_search": {
+    "x-untranslated": true
+  },
+  "onl_map_variant": "Variant",
+  "@onl_map_variant": {
+    "x-untranslated": true
+  },
+  "onl_map_confirm": "Map",
+  "@onl_map_confirm": {
+    "x-untranslated": true
+  },
+  "onl_sim_title": "Simulate a platform order",
+  "@onl_sim_title": {
+    "x-untranslated": true
+  },
+  "onl_sim_hint": "Sends a test order as if the platform had. Works on channels that use the Mock provider.",
+  "@onl_sim_hint": {
+    "x-untranslated": true
+  },
+  "onl_sim_channel": "Channel",
+  "@onl_sim_channel": {
+    "x-untranslated": true
+  },
+  "onl_sim_delivered_by": "Delivered by",
+  "@onl_sim_delivered_by": {
+    "x-untranslated": true
+  },
+  "onl_sim_instructions": "Instructions",
+  "@onl_sim_instructions": {
+    "x-untranslated": true
+  },
+  "onl_sim_unknown_item": "Include an item that is not on our menu",
+  "@onl_sim_unknown_item": {
+    "x-untranslated": true
+  },
+  "onl_sim_send": "Send test order",
+  "@onl_sim_send": {
+    "x-untranslated": true
+  },
+  "onl_sim_rider": "Platform: rider picked up",
+  "@onl_sim_rider": {
+    "x-untranslated": true
+  },
+  "onl_sim_rider_name": "Test rider",
+  "@onl_sim_rider_name": {
+    "x-untranslated": true
+  },
+  "onl_sim_completed": "Platform: completed",
+  "@onl_sim_completed": {
+    "x-untranslated": true
+  },
+  "onl_sim_customer_cancel": "Platform: customer cancelled",
+  "@onl_sim_customer_cancel": {
+    "x-untranslated": true
+  },
+  "onl_drawer_items": "Items",
+  "@onl_drawer_items": {
+    "x-untranslated": true
+  },
+  "onl_drawer_totals": "Totals",
+  "@onl_drawer_totals": {
+    "x-untranslated": true
+  },
+  "onl_drawer_customer": "Customer and delivery",
+  "@onl_drawer_customer": {
+    "x-untranslated": true
+  },
+  "onl_drawer_timeline": "Timeline",
+  "@onl_drawer_timeline": {
+    "x-untranslated": true
+  },
+  "onl_drawer_simulator": "Simulator",
+  "@onl_drawer_simulator": {
+    "x-untranslated": true
+  },
+  "onl_attention_banner": "{count} items aren’t matched to our menu. Map them, or reject the order.",
+  "@onl_attention_banner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_subtotal": "Items",
+  "@onl_subtotal": {
+    "x-untranslated": true
+  },
+  "onl_packaging": "Packaging",
+  "@onl_packaging": {
+    "x-untranslated": true
+  },
+  "onl_delivery_fee": "Delivery fee",
+  "@onl_delivery_fee": {
+    "x-untranslated": true
+  },
+  "onl_discount": "Discount",
+  "@onl_discount": {
+    "x-untranslated": true
+  },
+  "onl_tax": "GST",
+  "@onl_tax": {
+    "x-untranslated": true
+  },
+  "onl_total": "Total",
+  "@onl_total": {
+    "x-untranslated": true
+  },
+  "onl_eco_tax_note": "GST paid by e-commerce operator (§9(5)). No tax invoice from us.",
+  "@onl_eco_tax_note": {
+    "x-untranslated": true
+  },
+  "onl_customer": "Customer",
+  "@onl_customer": {
+    "x-untranslated": true
+  },
+  "onl_phone": "Phone",
+  "@onl_phone": {
+    "x-untranslated": true
+  },
+  "onl_address": "Address",
+  "@onl_address": {
+    "x-untranslated": true
+  },
+  "onl_payment": "Payment",
+  "@onl_payment": {
+    "x-untranslated": true
+  },
+  "onl_instructions": "Instructions",
+  "@onl_instructions": {
+    "x-untranslated": true
+  },
+  "onl_otp": "Pickup OTP",
+  "@onl_otp": {
+    "x-untranslated": true
+  },
+  "onl_rider": "Rider",
+  "@onl_rider": {
+    "x-untranslated": true
+  },
+  "onl_banner_text": "New online orders waiting: {count} · oldest has {left} left",
+  "@onl_banner_text": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "left": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_banner_open": "Open board",
+  "@onl_banner_open": {
+    "x-untranslated": true
+  },
+  "onl_nav_badge_label": "{count} online orders waiting",
+  "@onl_nav_badge_label": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_settings_title": "Online channels",
+  "@onl_settings_title": {
+    "x-untranslated": true
+  },
+  "onl_set_not_set_up": "Not set up for this outlet yet.",
+  "@onl_set_not_set_up": {
+    "x-untranslated": true
+  },
+  "onl_set_set_up": "Set up",
+  "@onl_set_set_up": {
+    "x-untranslated": true
+  },
+  "onl_set_saved": "{channel} saved.",
+  "@onl_set_saved": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_set_enabled": "Take orders from this channel",
+  "@onl_set_enabled": {
+    "x-untranslated": true
+  },
+  "onl_set_enabled_hint": "Off keeps the channel configured but ignores its orders.",
+  "@onl_set_enabled_hint": {
+    "x-untranslated": true
+  },
+  "onl_set_enabled_own_hint": "Off turns the public ordering page off.",
+  "@onl_set_enabled_own_hint": {
+    "x-untranslated": true
+  },
+  "onl_set_provider": "Provider",
+  "@onl_set_provider": {
+    "x-untranslated": true
+  },
+  "onl_set_store_ref": "Store reference",
+  "@onl_set_store_ref": {
+    "x-untranslated": true
+  },
+  "onl_set_store_ref_hint": "Your store id at the provider. Leave blank to use the outlet code.",
+  "@onl_set_store_ref_hint": {
+    "x-untranslated": true
+  },
+  "onl_set_section_accept": "Accepting orders",
+  "@onl_set_section_accept": {
+    "x-untranslated": true
+  },
+  "onl_set_auto_accept": "Accept new orders automatically",
+  "@onl_set_auto_accept": {
+    "x-untranslated": true
+  },
+  "onl_set_auto_accept_hint": "Orders with an unknown item still wait for you.",
+  "@onl_set_auto_accept_hint": {
+    "x-untranslated": true
+  },
+  "onl_set_auto_user": "Cashier recorded on auto-accepted orders",
+  "@onl_set_auto_user": {
+    "x-untranslated": true
+  },
+  "onl_set_auto_user_required": "Pick a cashier.",
+  "@onl_set_auto_user_required": {
+    "x-untranslated": true
+  },
+  "onl_set_accept_within": "Accept within (minutes)",
+  "@onl_set_accept_within": {
+    "x-untranslated": true
+  },
+  "onl_set_auto_ready": "Mark ready when the kitchen bumps every ticket",
+  "@onl_set_auto_ready": {
+    "x-untranslated": true
+  },
+  "onl_set_auto_ready_hint": "Tells the platform food is ready without a tap.",
+  "@onl_set_auto_ready_hint": {
+    "x-untranslated": true
+  },
+  "onl_set_section_prices": "Prices",
+  "@onl_set_section_prices": {
+    "x-untranslated": true
+  },
+  "onl_set_markup": "Price markup (%)",
+  "@onl_set_markup": {
+    "x-untranslated": true
+  },
+  "onl_set_markup_hint": "Added to the outlet price for this channel.",
+  "@onl_set_markup_hint": {
+    "x-untranslated": true
+  },
+  "onl_set_rounding": "Round prices to",
+  "@onl_set_rounding": {
+    "x-untranslated": true
+  },
+  "onl_set_section_own": "Own ordering",
+  "@onl_set_section_own": {
+    "x-untranslated": true
+  },
+  "onl_set_pickup": "Pickup",
+  "@onl_set_pickup": {
+    "x-untranslated": true
+  },
+  "onl_set_delivery": "Delivery",
+  "@onl_set_delivery": {
+    "x-untranslated": true
+  },
+  "onl_set_pincodes": "Delivery pincodes",
+  "@onl_set_pincodes": {
+    "x-untranslated": true
+  },
+  "onl_set_pincode_add": "Add a pincode",
+  "@onl_set_pincode_add": {
+    "x-untranslated": true
+  },
+  "onl_set_pincode_add_button": "Add",
+  "@onl_set_pincode_add_button": {
+    "x-untranslated": true
+  },
+  "onl_set_pincode_invalid": "A pincode has 6 digits.",
+  "@onl_set_pincode_invalid": {
+    "x-untranslated": true
+  },
+  "onl_set_pins_required": "Add at least one delivery pincode.",
+  "@onl_set_pins_required": {
+    "x-untranslated": true
+  },
+  "onl_set_modes_required": "Turn on pickup, delivery or both.",
+  "@onl_set_modes_required": {
+    "x-untranslated": true
+  },
+  "onl_set_free_above": "Free delivery above",
+  "@onl_set_free_above": {
+    "x-untranslated": true
+  },
+  "onl_set_free_above_hint": "Leave blank to always charge.",
+  "@onl_set_free_above_hint": {
+    "x-untranslated": true
+  },
+  "onl_set_min_order": "Minimum order",
+  "@onl_set_min_order": {
+    "x-untranslated": true
+  },
+  "onl_set_packaging": "Packaging charge",
+  "@onl_set_packaging": {
+    "x-untranslated": true
+  },
+  "onl_set_packaging_hint": "Per order.",
+  "@onl_set_packaging_hint": {
+    "x-untranslated": true
+  },
+  "onl_set_delivery_minutes": "Delivery time (minutes)",
+  "@onl_set_delivery_minutes": {
+    "x-untranslated": true
+  },
+  "onl_set_schedule_days": "Schedule ahead (days)",
+  "@onl_set_schedule_days": {
+    "x-untranslated": true
+  },
+  "onl_set_schedule_days_hint": "0 means ASAP only.",
+  "@onl_set_schedule_days_hint": {
+    "x-untranslated": true
+  },
+  "onl_set_public_link": "Public ordering link",
+  "@onl_set_public_link": {
+    "x-untranslated": true
+  },
+  "onl_set_section_hours": "Opening hours",
+  "@onl_set_section_hours": {
+    "x-untranslated": true
+  },
+  "onl_set_hours_custom": "Set opening hours",
+  "@onl_set_hours_custom": {
+    "x-untranslated": true
+  },
+  "onl_set_hours_hint": "Off means open whenever the channel is on. A closing time before the opening time runs past midnight.",
+  "@onl_set_hours_hint": {
+    "x-untranslated": true
+  },
+  "onl_set_opens": "Opens",
+  "@onl_set_opens": {
+    "x-untranslated": true
+  },
+  "onl_set_closes": "Closes",
+  "@onl_set_closes": {
+    "x-untranslated": true
+  },
+  "onl_set_closed_day": "Closed",
+  "@onl_set_closed_day": {
+    "x-untranslated": true
+  },
+  "onl_set_section_pause": "Pause",
+  "@onl_set_section_pause": {
+    "x-untranslated": true
+  },
+  "onl_set_not_paused": "Taking orders.",
+  "@onl_set_not_paused": {
+    "x-untranslated": true
+  },
+  "onl_set_paused_until": "Paused until {time}",
+  "@onl_set_paused_until": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_set_pause_for": "Pause {minutes} min",
+  "@onl_set_pause_for": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_set_paused": "Paused for {minutes} minutes.",
+  "@onl_set_paused": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_set_resume": "Resume now",
+  "@onl_set_resume": {
+    "x-untranslated": true
+  },
+  "onl_set_resumed": "Taking orders again.",
+  "@onl_set_resumed": {
+    "x-untranslated": true
+  },
+  "onl_set_err_amount": "Enter an amount like 40 or 40.50.",
+  "@onl_set_err_amount": {
+    "x-untranslated": true
+  },
+  "onl_set_err_percent": "Enter a percentage from 0 to 100.",
+  "@onl_set_err_percent": {
+    "x-untranslated": true
+  },
+  "onl_set_err_time": "Use 24-hour time like 11:00.",
+  "@onl_set_err_time": {
+    "x-untranslated": true
+  },
+  "onl_set_err_days": "Enter a whole number of days from 0 to 14.",
+  "@onl_set_err_days": {
+    "x-untranslated": true
+  },
+  "onl_set_err_minutes": "Enter whole minutes from {min} to {max}.",
+  "@onl_set_err_minutes": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_cred_title": "UrbanPiper credentials",
+  "@onl_cred_title": {
+    "x-untranslated": true
+  },
+  "onl_cred_hint": "One set for the whole company. Paste the webhook URL below into the UrbanPiper dashboard.",
+  "@onl_cred_hint": {
+    "x-untranslated": true
+  },
+  "onl_cred_username": "Username",
+  "@onl_cred_username": {
+    "x-untranslated": true
+  },
+  "onl_cred_api_key": "API key",
+  "@onl_cred_api_key": {
+    "x-untranslated": true
+  },
+  "onl_cred_api_key_saved": "Saved. Type to replace.",
+  "@onl_cred_api_key_saved": {
+    "x-untranslated": true
+  },
+  "onl_cred_api_key_hint": "Never shown again once saved.",
+  "@onl_cred_api_key_hint": {
+    "x-untranslated": true
+  },
+  "onl_cred_biz_id": "Business id",
+  "@onl_cred_biz_id": {
+    "x-untranslated": true
+  },
+  "onl_cred_webhook": "Webhook URL",
+  "@onl_cred_webhook": {
+    "x-untranslated": true
+  },
+  "onl_cred_rotate": "Rotate URL",
+  "@onl_cred_rotate": {
+    "x-untranslated": true
+  },
+  "onl_cred_rotate_title": "Rotate the webhook URL?",
+  "@onl_cred_rotate_title": {
+    "x-untranslated": true
+  },
+  "onl_cred_rotate_message": "The old URL stops working. You must paste the new one into the UrbanPiper dashboard.",
+  "@onl_cred_rotate_message": {
+    "x-untranslated": true
+  },
+  "onl_cred_rotated": "New webhook URL ready. Paste it into UrbanPiper.",
+  "@onl_cred_rotated": {
+    "x-untranslated": true
+  },
+  "onl_cred_saved": "Credentials saved.",
+  "@onl_cred_saved": {
+    "x-untranslated": true
+  },
+  "onl_menu_title": "Channel menu",
+  "@onl_menu_title": {
+    "x-untranslated": true
+  },
+  "onl_menu_channel": "Channel",
+  "@onl_menu_channel": {
+    "x-untranslated": true
+  },
+  "onl_menu_tab_menu": "Menu",
+  "@onl_menu_tab_menu": {
+    "x-untranslated": true
+  },
+  "onl_menu_tab_log": "Sync log",
+  "@onl_menu_tab_log": {
+    "x-untranslated": true
+  },
+  "onl_menu_no_channels": "No channels yet",
+  "@onl_menu_no_channels": {
+    "x-untranslated": true
+  },
+  "onl_menu_no_channels_hint": "Set up Swiggy, Zomato or own ordering under Settings, Online channels.",
+  "@onl_menu_no_channels_hint": {
+    "x-untranslated": true
+  },
+  "onl_menu_summary": "Listed: {listed} · With problems: {problems}",
+  "@onl_menu_summary": {
+    "placeholders": {
+      "listed": {
+        "type": "int"
+      },
+      "problems": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_menu_problems_only": "Problems only",
+  "@onl_menu_problems_only": {
+    "x-untranslated": true
+  },
+  "onl_menu_empty": "No items on this channel.",
+  "@onl_menu_empty": {
+    "x-untranslated": true
+  },
+  "onl_menu_no_problems": "No problems. Every item is ready to publish.",
+  "@onl_menu_no_problems": {
+    "x-untranslated": true
+  },
+  "onl_menu_col_item": "Item",
+  "@onl_menu_col_item": {
+    "x-untranslated": true
+  },
+  "onl_menu_col_outlet_price": "Outlet price",
+  "@onl_menu_col_outlet_price": {
+    "x-untranslated": true
+  },
+  "onl_menu_col_channel_price": "Channel price",
+  "@onl_menu_col_channel_price": {
+    "x-untranslated": true
+  },
+  "onl_menu_col_listed": "Listed",
+  "@onl_menu_col_listed": {
+    "x-untranslated": true
+  },
+  "onl_menu_col_problems": "Problems",
+  "@onl_menu_col_problems": {
+    "x-untranslated": true
+  },
+  "onl_menu_outlet_price": "Outlet {price}",
+  "@onl_menu_outlet_price": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_menu_pending": "{count} unsaved changes",
+  "@onl_menu_pending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_menu_publish_hint": "Publishing sends the saved menu to the platform.",
+  "@onl_menu_publish_hint": {
+    "x-untranslated": true
+  },
+  "onl_menu_saved": "{count} changes saved.",
+  "@onl_menu_saved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_menu_publish": "Publish menu",
+  "@onl_menu_publish": {
+    "x-untranslated": true
+  },
+  "onl_menu_published": "Menu publish queued. Watch the Sync log.",
+  "@onl_menu_published": {
+    "x-untranslated": true
+  },
+  "onl_menu_force_title": "Some items have problems",
+  "@onl_menu_force_title": {
+    "x-untranslated": true
+  },
+  "onl_menu_force_message": "{count} items will be left out of the menu until they are fixed:",
+  "@onl_menu_force_message": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_menu_force_confirm": "Publish anyway",
+  "@onl_menu_force_confirm": {
+    "x-untranslated": true
+  },
+  "onl_sync_empty": "No sync calls yet.",
+  "@onl_sync_empty": {
+    "x-untranslated": true
+  },
+  "onl_sync_retry": "Retry",
+  "@onl_sync_retry": {
+    "x-untranslated": true
+  },
+  "onl_sync_retried": "Queued to retry.",
+  "@onl_sync_retried": {
+    "x-untranslated": true
+  },
+  "onl_sync_attempts": "Attempts: {count}",
+  "@onl_sync_attempts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_sync_kind_order_status": "Order status",
+  "@onl_sync_kind_order_status": {
+    "x-untranslated": true
+  },
+  "onl_sync_kind_menu_publish": "Menu publish",
+  "@onl_sync_kind_menu_publish": {
+    "x-untranslated": true
+  },
+  "onl_sync_kind_item_toggle": "Item on or off",
+  "@onl_sync_kind_item_toggle": {
+    "x-untranslated": true
+  },
+  "onl_sync_kind_store_toggle": "Store on or off",
+  "@onl_sync_kind_store_toggle": {
+    "x-untranslated": true
+  },
+  "onl_sync_pending": "Waiting",
+  "@onl_sync_pending": {
+    "x-untranslated": true
+  },
+  "onl_sync_sent": "Sent",
+  "@onl_sync_sent": {
+    "x-untranslated": true
+  },
+  "onl_sync_confirmed": "Confirmed",
+  "@onl_sync_confirmed": {
+    "x-untranslated": true
+  },
+  "onl_sync_failed": "Failed",
+  "@onl_sync_failed": {
+    "x-untranslated": true
+  },
+  "onl_st_title": "Settlements",
+  "@onl_st_title": {
+    "x-untranslated": true
+  },
+  "onl_st_new": "New settlement",
+  "@onl_st_new": {
+    "x-untranslated": true
+  },
+  "onl_st_empty": "No settlements yet",
+  "@onl_st_empty": {
+    "x-untranslated": true
+  },
+  "onl_st_empty_hint": "Enter a platform’s payout statement to match it against its orders.",
+  "@onl_st_empty_hint": {
+    "x-untranslated": true
+  },
+  "onl_st_no_channels": "Set up Swiggy or Zomato first.",
+  "@onl_st_no_channels": {
+    "x-untranslated": true
+  },
+  "onl_st_all_channels": "All channels",
+  "@onl_st_all_channels": {
+    "x-untranslated": true
+  },
+  "onl_st_channel": "Channel",
+  "@onl_st_channel": {
+    "x-untranslated": true
+  },
+  "onl_st_new_title": "New settlement",
+  "@onl_st_new_title": {
+    "x-untranslated": true
+  },
+  "onl_st_edit_title": "Edit {number}",
+  "@onl_st_edit_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_st_hint": "Pick the platform and the period on its payout statement, preview the orders, then enter the statement’s amounts.",
+  "@onl_st_hint": {
+    "x-untranslated": true
+  },
+  "onl_st_from": "Period from",
+  "@onl_st_from": {
+    "x-untranslated": true
+  },
+  "onl_st_to": "Period to",
+  "@onl_st_to": {
+    "x-untranslated": true
+  },
+  "onl_st_payout_date": "Payout date",
+  "@onl_st_payout_date": {
+    "x-untranslated": true
+  },
+  "onl_st_reference": "Reference",
+  "@onl_st_reference": {
+    "x-untranslated": true
+  },
+  "onl_st_reference_hint": "UTR or statement id.",
+  "@onl_st_reference_hint": {
+    "x-untranslated": true
+  },
+  "onl_st_preview": "Preview orders",
+  "@onl_st_preview": {
+    "x-untranslated": true
+  },
+  "onl_st_expected": "Expected from {count} completed orders: {amount}",
+  "@onl_st_expected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_st_amounts": "From the payout statement",
+  "@onl_st_amounts": {
+    "x-untranslated": true
+  },
+  "onl_st_commission": "Commission",
+  "@onl_st_commission": {
+    "x-untranslated": true
+  },
+  "onl_st_commission_gst": "GST on commission",
+  "@onl_st_commission_gst": {
+    "x-untranslated": true
+  },
+  "onl_st_tds": "TDS",
+  "@onl_st_tds": {
+    "x-untranslated": true
+  },
+  "onl_st_other": "Other deductions",
+  "@onl_st_other": {
+    "x-untranslated": true
+  },
+  "onl_st_other_note": "Note on other deductions",
+  "@onl_st_other_note": {
+    "x-untranslated": true
+  },
+  "onl_st_adjustments": "Adjustments",
+  "@onl_st_adjustments": {
+    "x-untranslated": true
+  },
+  "onl_st_adjustments_hint": "Extra paid by the platform.",
+  "@onl_st_adjustments_hint": {
+    "x-untranslated": true
+  },
+  "onl_st_payout": "Payout received",
+  "@onl_st_payout": {
+    "x-untranslated": true
+  },
+  "onl_st_difference": "Difference",
+  "@onl_st_difference": {
+    "x-untranslated": true
+  },
+  "onl_st_difference_hint": "The payout does not match the orders. Posting puts the difference in Suspense for you to clear.",
+  "@onl_st_difference_hint": {
+    "x-untranslated": true
+  },
+  "onl_st_save_draft": "Save as draft",
+  "@onl_st_save_draft": {
+    "x-untranslated": true
+  },
+  "onl_st_saved": "{number} saved as a draft.",
+  "@onl_st_saved": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_st_edit": "Edit",
+  "@onl_st_edit": {
+    "x-untranslated": true
+  },
+  "onl_st_post": "Post",
+  "@onl_st_post": {
+    "x-untranslated": true
+  },
+  "onl_st_post_title": "Post {number}?",
+  "@onl_st_post_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_st_post_message": "This writes the settlement to the books.",
+  "@onl_st_post_message": {
+    "x-untranslated": true
+  },
+  "onl_st_post_message_diff": "This writes the settlement to the books. The difference of {difference} goes to Suspense.",
+  "@onl_st_post_message_diff": {
+    "placeholders": {
+      "difference": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_st_posted": "{number} posted.",
+  "@onl_st_posted": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_st_void": "Void",
+  "@onl_st_void": {
+    "x-untranslated": true
+  },
+  "onl_st_void_title": "Void {number}?",
+  "@onl_st_void_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_st_void_message": "The settlement is cancelled.",
+  "@onl_st_void_message": {
+    "x-untranslated": true
+  },
+  "onl_st_void_message_posted": "The journal is reversed and the settlement is cancelled.",
+  "@onl_st_void_message_posted": {
+    "x-untranslated": true
+  },
+  "onl_st_voided": "{number} voided.",
+  "@onl_st_voided": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_st_err_date": "Use a date like 2026-12-07.",
+  "@onl_st_err_date": {
+    "x-untranslated": true
+  },
+  "onl_st_err_period": "Enter a period where the end is not before the start.",
+  "@onl_st_err_period": {
+    "x-untranslated": true
+  },
+  "onl_st_row_orders": "Orders: {count} · expected {amount}",
+  "@onl_st_row_orders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_st_row_commission": "Commission {amount}",
+  "@onl_st_row_commission": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_st_row_payout": "Payout {amount}",
+  "@onl_st_row_payout": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_st_row_difference": "Difference {amount}",
+  "@onl_st_row_difference": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_settle_status_draft": "Draft",
+  "@onl_settle_status_draft": {
+    "x-untranslated": true
+  },
+  "onl_settle_status_posted": "Posted",
+  "@onl_settle_status_posted": {
+    "x-untranslated": true
+  },
+  "onl_settle_status_void": "Void",
+  "@onl_settle_status_void": {
+    "x-untranslated": true
+  },
+  "onl_pe_title": "Channels",
+  "@onl_pe_title": {
+    "x-untranslated": true
+  },
+  "onl_pe_hint": "Where this product is sold. Liquor is never sold on delivery apps.",
+  "@onl_pe_hint": {
+    "x-untranslated": true
+  },
+  "onl_pe_food_type": "Food type",
+  "@onl_pe_food_type": {
+    "x-untranslated": true
+  },
+  "onl_pe_food_type_hint": "Delivery apps need a food type (veg, non-veg or egg) before the menu can be published.",
+  "@onl_pe_food_type_hint": {
+    "x-untranslated": true
+  },
+  "onl_mg_show_on": "Show on",
+  "@onl_mg_show_on": {
+    "x-untranslated": true
+  },
+  "onl_mg_show_on_required": "Pick at least one place to show this group.",
+  "@onl_mg_show_on_required": {
+    "x-untranslated": true
+  },
+  "onl_orders_badge_aggregator": "Delivery app",
+  "@onl_orders_badge_aggregator": {
+    "x-untranslated": true
+  },
+  "onl_orders_badge_online": "Online",
+  "@onl_orders_badge_online": {
+    "x-untranslated": true
+  },
+  "onl_orders_invoice_by": "Invoice by {platform}",
+  "@onl_orders_invoice_by": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_orders_invoice_by_platform": "Invoice by the platform",
+  "@onl_orders_invoice_by_platform": {
+    "x-untranslated": true
+  },
+  "onl_report_title": "Channels",
+  "@onl_report_title": {
+    "x-untranslated": true
+  },
+  "onl_report_today": "Today",
+  "@onl_report_today": {
+    "x-untranslated": true
+  },
+  "onl_report_7d": "Last 7 days",
+  "@onl_report_7d": {
+    "x-untranslated": true
+  },
+  "onl_report_30d": "Last 30 days",
+  "@onl_report_30d": {
+    "x-untranslated": true
+  },
+  "onl_report_empty": "No orders in this period.",
+  "@onl_report_empty": {
+    "x-untranslated": true
+  },
+  "onl_report_total": "Total",
+  "@onl_report_total": {
+    "x-untranslated": true
+  },
+  "onl_report_orders": "Orders: {count}",
+  "@onl_report_orders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_report_net": "Net sales {amount}",
+  "@onl_report_net": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_report_avg": "Average {amount}",
+  "@onl_report_avg": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_report_cancelled": "Cancelled: {count} ({value})",
+  "@onl_report_cancelled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "value": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_report_commission": "Commission {percent}",
+  "@onl_report_commission": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
+  },
+  "onl_report_realisation": "Realised {percent}",
+  "@onl_report_realisation": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    },
+    "x-untranslated": true
   }
 }

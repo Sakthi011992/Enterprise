@@ -149,6 +149,10 @@ Map<String, PermissionGrant> adminMatrix() => {
         Perm.hrPayroll,
         // Phase 9 (M-E): head office.
         Perm.hoView,
+        // Phase 10 (N-F): online orders, channel menu and settings, settlements.
+        Perm.onlineOrders,
+        Perm.onlineManage,
+        Perm.onlineSettlements,
       ])
         key: g(AccessLevel.edit),
     };

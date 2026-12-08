@@ -7,6 +7,7 @@ import '../../../core/auth/permission_keys.dart';
 import '../../../core/auth/permissions.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/ui/ui.dart';
+import '../../online/presentation/order_channel_badge.dart';
 import '../../pos/presentation/dialogs/manager_pin_dialog.dart';
 import '../data/orders_repository.dart';
 
@@ -86,10 +87,26 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     final columns = <AppColumn<OrderRow>>[
       AppColumn<OrderRow>(
         label: 'Order',
-        cell: (r) => Text(
-          r.invoiceNumber == null ? r.orderNumber : '${r.orderNumber} · ${r.invoiceNumber}',
-          overflow: TextOverflow.ellipsis,
-        ),
+        // phase 10 N-F: channel badge and "Invoice by Swiggy" for aggregator orders.
+        cell: (r) => Builder(builder: (context) {
+          final invoiceBy = onlInvoiceBy(context, source: r.source, orderNumber: r.orderNumber, invoiceNumber: r.invoiceNumber);
+          return Row(
+            children: [
+              Flexible(
+                child: Text(
+                  invoiceBy != null
+                      ? '${r.orderNumber} · $invoiceBy'
+                      : (r.invoiceNumber == null ? r.orderNumber : '${r.orderNumber} · ${r.invoiceNumber}'),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (r.source == 'AGGREGATOR' || r.source == 'ONLINE') ...[
+                const SizedBox(width: 8),
+                OrderChannelBadge(source: r.source, orderNumber: r.orderNumber),
+              ],
+            ],
+          );
+        }),
       ),
       AppColumn<OrderRow>(
         label: 'Type',

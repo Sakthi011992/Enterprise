@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/crm/data/crm_providers.dart' show customersNavId;
 import '../../features/crm/presentation/crm_nav_badge.dart';
+import '../../features/online/data/online_providers.dart' show onlineNavId;
+import '../../features/online/presentation/online_alert_banner.dart';
 import '../../features/queue/data/queue_providers.dart' show queueNavId;
 import '../../features/queue/presentation/queue_nav_badge.dart';
 import '../auth/session.dart';
@@ -106,6 +108,8 @@ class AppShell extends ConsumerWidget {
                             title: navItemForPath(location)?.label,
                             location: location,
                           ),
+                          // phase 10 N-F: new online orders ring on every screen.
+                          const OnlineAlertBanner(),
                           Expanded(child: child),
                         ],
                       ),
@@ -705,7 +709,10 @@ class _NavTileState extends ConsumerState<_NavTile> {
                     )
                   : (item.id == queueNavId
                       ? const QueueNavBadge()
-                      : (item.id == customersNavId ? const CrmNavBadge() : null)),
+                      : (item.id == customersNavId
+                          ? const CrmNavBadge()
+                          // phase 10 N-F
+                          : (item.id == onlineNavId ? const OnlineNavBadge() : null))),
             ),
             if (widget.selected)
               Positioned(
