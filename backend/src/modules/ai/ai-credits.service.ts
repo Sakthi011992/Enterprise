@@ -1,3 +1,4 @@
+import { metrics } from '../../common/logging/metrics';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { apiError } from '../../common/filters/api-error';
 import { LimitService } from '../entitlements/limit.service';
@@ -64,6 +65,7 @@ export class AiCreditsService {
 
   async complete(tenantId: string, req: AiRequest): Promise<MeteredResponse> {
     await this.assertCredits(tenantId);
+    metrics.inc('ai_calls_total');
     const res = await this.provider.complete(req);
     const credits = this.provider.kind === 'mock' ? 1 : creditsFor(res.usage.input, res.usage.output);
     if (this.limits) {
