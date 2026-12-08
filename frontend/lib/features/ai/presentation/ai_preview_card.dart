@@ -60,7 +60,7 @@ class _AiPreviewCardState extends ConsumerState<AiPreviewCard> {
             children: [
               for (final (tab, label, n) in tabs)
                 PosChoiceChip(
-                  key: ValueKey(tabKeys[tab]),
+                  key: ValueKey(tabKeys[tab]!),
                   label: l.ai_tab_count(label, n),
                   selected: flow.tab == tab,
                   onTap: () {

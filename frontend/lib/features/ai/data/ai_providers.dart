@@ -164,6 +164,7 @@ class AiFlowState {
     var update = 0;
     var needs = 0;
     for (final i in p.items) {
+      if (i.entity == 'category') continue;
       if (i.state != AiItemState.ready && i.state != AiItemState.needsInput) continue;
       if (needsInputNow(i)) {
         needs += 1;
@@ -190,7 +191,7 @@ class AiFlowState {
     final items = preview?.items ?? const <AiChangeItem>[];
     return [
       for (final i in items)
-        if (switch (t) {
+        if (i.entity != 'category' && switch (t) {
           AiPreviewTab.all => true,
           AiPreviewTab.needsInput => needsInputNow(i),
           AiPreviewTab.update => !needsInputNow(i) && i.action == 'UPDATE',
@@ -385,7 +386,11 @@ class AiFlowController extends StateNotifier<AiFlowState> {
     if (id == null || p == null) return false;
     try {
       final updated = await _repo.patchItem(id, itemId, data: data, action: action);
-      final items = [for (final i in p.items) i.id == itemId ? updated : i];
+      // The PATCH answer has no row or entity; keep those of the old row.
+      final items = [
+        for (final i in p.items)
+          i.id == itemId ? i.copyWith(data: updated.data, action: updated.action, state: updated.state, issues: updated.issues) : i,
+      ];
       _set(state.copyWith(
         clearError: true,
         preview: AiChangeSetPage(

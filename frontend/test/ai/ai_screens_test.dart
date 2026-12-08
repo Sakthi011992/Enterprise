@@ -250,7 +250,7 @@ void main() {
     await aiLoad(tester);
     await waitToast(tester);
     await tapKey(tester, 'ai-history-btn');
-    expect(find.text('Applied'), findsOneWidget);
+    expect(find.text('Partly applied'), findsOneWidget);
     await tester.tap(find.widgetWithText(AppButton, 'Undo'));
     await aiLoad(tester);
     await tester.tap(find.text('Undo import'));
