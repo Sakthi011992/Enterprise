@@ -5772,5 +5772,296 @@
         "type": "String"
       }
     }
-  }
+  },
+  "sub_err_generic": "Something went wrong. Try again.",
+  "sub_err_network": "Couldn’t reach the server. Check your connection.",
+  "sub_err_forbidden": "You don’t have permission to do this.",
+  "sub_err_dependency": "Other features need this one. Turn those off first.",
+  "sub_err_dependency_with": "These features need it: {names}. Turn them off first.",
+  "@sub_err_dependency_with": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_err_not_in_plan": "This feature is not in your plan.",
+  "sub_err_read_only": "Your subscription is read-only. Pay the open invoice to make changes.",
+  "sub_err_limit": "You have reached a limit of your plan.",
+  "sub_upgrade": "Upgrade",
+  "sub_upgrade_to": "Upgrade to {plan}",
+  "@sub_upgrade_to": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_cancel": "Cancel",
+  "sub_close": "Close",
+  "sub_no_access": "You don’t have access to this page.",
+  "sub_locked_title": "This feature is not in your plan",
+  "sub_locked_admin_body": "Upgrade your plan to use it. The platform team approves upgrade requests.",
+  "sub_locked_staff_body": "Ask an admin of your venue to upgrade the plan.",
+  "sub_locked_outlet_title": "Switched off at this outlet",
+  "sub_locked_outlet_body": "An admin can turn it on for this outlet in Settings, Subscription.",
+  "sub_locked_suspended_title": "Subscription suspended",
+  "sub_locked_suspended_body": "Only Subscription, invoices and data export are available. Your data is safe.",
+  "sub_locked_open_subscription": "Open Subscription",
+  "sub_banner_action": "Open Subscription",
+  "sub_banner_past_due": "Your subscription payment is past due.",
+  "sub_banner_grace": "Your subscription is in its grace period. Pay soon to avoid read-only mode.",
+  "sub_banner_read_only": "Your subscription is read-only: no new orders or edits. Open orders can still be settled.",
+  "sub_banner_suspended": "Your subscription is suspended. Only Subscription and data export are available.",
+  "sub_banner_generic": "Check your subscription.",
+  "sub_banner_due": "Due {date}.",
+  "@sub_banner_due": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_title": "Subscription & features",
+  "sub_breadcrumb": "Settings",
+  "sub_export_data": "Export my data",
+  "sub_export_started": "Export started. We will notify you when it is ready.",
+  "sub_pending_requests": "{count, plural, =1{1 change request is waiting for approval.} other{{count} change requests are waiting for approval.}}",
+  "@sub_pending_requests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sub_plan_title": "Plan",
+  "sub_cycle_monthly": "Monthly",
+  "sub_cycle_yearly": "Yearly",
+  "sub_billed_monthly": "Billed monthly",
+  "sub_billed_yearly": "Billed yearly",
+  "sub_renews_on": "renews {date}",
+  "@sub_renews_on": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_plan_current": "Current",
+  "sub_plan_downgrade": "Downgrade",
+  "sub_plan_talk_to_sales": "Talk to sales",
+  "sub_plan_custom_price": "Custom pricing",
+  "sub_plan_price": "{price} / {unit}",
+  "@sub_plan_price": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_per_month": "month",
+  "sub_per_year": "year",
+  "sub_unlimited": "Unlimited",
+  "sub_features_title": "Features",
+  "sub_outlet_label": "Outlet",
+  "sub_needs": "needs {names}",
+  "@sub_needs": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_status_included": "Included",
+  "sub_status_addon_active": "Add-on active",
+  "sub_status_override": "Enabled by support",
+  "sub_status_not_in_plan": "Not in plan",
+  "sub_usage_title": "Usage this month",
+  "sub_usage_users": "Users",
+  "sub_usage_screens": "Screens",
+  "sub_usage_outlets": "Outlets",
+  "sub_usage_whatsapp": "WhatsApp messages",
+  "sub_usage_ai": "AI credits",
+  "sub_usage_storage": "Storage",
+  "sub_limit_reached": "{name} limit reached. Add an add-on or upgrade to continue.",
+  "@sub_limit_reached": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_buy_addon": "Buy add-on",
+  "sub_invoices_title": "Invoices",
+  "sub_invoices_empty": "No invoices yet.",
+  "sub_invoice_paid": "Paid",
+  "sub_invoice_overdue": "Overdue",
+  "sub_invoice_void": "Void",
+  "sub_invoice_due": "Due",
+  "sub_invoice_due_on": "due {date}",
+  "@sub_invoice_due_on": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_invoice_pdf": "PDF",
+  "sub_pdf_saved": "Saved {name}",
+  "@sub_pdf_saved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_request_sent": "Request sent. The platform team will review it.",
+  "sub_request_title_upgrade": "Request upgrade to {plan}",
+  "@sub_request_title_upgrade": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_request_title_downgrade": "Request downgrade to {plan}",
+  "@sub_request_title_downgrade": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_request_title_sales": "Talk to sales",
+  "sub_request_title_addon": "Request an add-on",
+  "sub_request_title_remove_addon": "Remove an add-on",
+  "sub_request_title_cycle": "Change billing cycle",
+  "sub_request_hint": "The platform team approves requests. Billing follows, with the change prorated by days.",
+  "sub_request_hint_downgrade": "Downgrades take effect at your next renewal.",
+  "sub_request_no_addons": "Every add-on is already active.",
+  "sub_request_addon_label": "Add-on",
+  "sub_request_note_label": "Note (optional)",
+  "sub_request_send": "Send request",
+  "sub_mon_title": "Monitoring & support",
+  "sub_download_logs": "Download my logs",
+  "sub_logs_saved": "Logs saved.",
+  "sub_raise_ticket": "Raise a ticket with logs",
+  "sub_consent_title": "What can our support team see?",
+  "sub_consent_hint": "You can change or revoke this at any time. Every change is logged.",
+  "sub_consent_saved": "Support access updated.",
+  "sub_level_off": "Off",
+  "sub_level_off_body": "Nothing is sent",
+  "sub_level_errors": "Errors only",
+  "sub_level_errors_body": "Crashes and failed requests",
+  "sub_level_standard": "Standard",
+  "sub_level_standard_body": "Errors, speed and device health",
+  "sub_level_full": "Full diagnostic",
+  "sub_level_full_body": "Detailed logs for 24 hours",
+  "sub_level_live": "Live support session",
+  "sub_level_live_body": "Support views a device live, approved each time",
+  "sub_masking_note": "Always masked before it leaves your venue: names, phone numbers, emails, card details, PINs and passwords.",
+  "sub_health_title": "System health",
+  "sub_health_ok": "All systems normal",
+  "sub_health_warn": "Needs attention",
+  "sub_health_down": "Something is down",
+  "sub_tile_pos_sync": "POS sync",
+  "sub_tile_printers": "Printers",
+  "sub_tile_payments": "Payments",
+  "sub_tile_whatsapp": "WhatsApp",
+  "sub_tile_screens": "Screens",
+  "sub_tile_offline_queue": "Offline queue",
+  "sub_tile_online": "Online channels",
+  "sub_app_version": "App version {version}",
+  "@sub_app_version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_issues_title": "Recent issues",
+  "sub_issues_empty": "No issues in the last day.",
+  "sub_issue_open": "Open",
+  "sub_issue_auto_fixed": "Auto-fixed",
+  "sub_issue_sent": "Sent to support",
+  "sub_issue_resolved": "Resolved",
+  "sub_issue_restart": "Restart device",
+  "sub_issue_retry": "Retry",
+  "sub_issue_action_sent": "Done. It may take a minute to show.",
+  "sub_checks_title": "Automatic checks",
+  "sub_checks_every": "Every 10 minutes",
+  "sub_check_pass": "Pass",
+  "sub_check_fail": "Fail",
+  "sub_access_log_title": "Support access log",
+  "sub_access_log_empty": "Support has not accessed your data.",
+  "sub_end_all_button": "End all support access",
+  "sub_end_all_title": "End all support access?",
+  "sub_end_all_body": "This ends every live session and sets sharing to Errors only. You can turn it back on at any time.",
+  "sub_end_all_confirm": "End all access",
+  "sub_end_all_done": "All support access ended.",
+  "sub_tickets_title": "Support tickets",
+  "sub_tickets_empty": "No tickets yet.",
+  "sub_ticket_title": "Raise a ticket with logs",
+  "sub_ticket_hint": "We attach the last hour of masked events, system health and app versions.",
+  "sub_ticket_subject": "Subject",
+  "sub_ticket_details": "What happened?",
+  "sub_ticket_send": "Send ticket",
+  "sub_ticket_sent": "Ticket #{number} sent to support.",
+  "@sub_ticket_sent": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "sub_note_label": "Reply",
+  "sub_note_send": "Send reply",
+  "sub_note_you": "You",
+  "sub_note_support": "Support",
+  "sub_session_title": "Support wants to view your venue",
+  "sub_session_body": "{who} asked for a live support session. Everything they do is logged here.",
+  "@sub_session_body": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_session_support": "Support",
+  "sub_session_whole_venue": "Whole venue",
+  "sub_session_minutes": "How long?",
+  "sub_minutes": "{count} min",
+  "@sub_minutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sub_session_approve": "Approve",
+  "sub_session_decline": "Decline",
+  "sub_session_banner": "{who} is asking for a live support session.",
+  "@sub_session_banner": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_session_review": "Review",
+  "sub_session_chip": "Support session · {time}",
+  "@sub_session_chip": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_session_end": "End session",
+  "sub_scope_logs": "Logs",
+  "sub_scope_actions": "Actions",
+  "sub_scope_view_as": "View as venue (read-only)"
 }

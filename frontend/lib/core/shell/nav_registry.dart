@@ -404,6 +404,24 @@ const navItems = <NavItem>[
     group: 'Settings',
     permission: Perm.hrRoster,
   ),
+  // phase 11 S-G: Settings -> Subscription & features, and Monitoring & support.
+  NavItem(
+    id: 'subscription',
+    label: 'Subscription',
+    icon: Icons.workspace_premium_outlined,
+    route: '/settings/subscription',
+    group: 'Settings',
+    permission: Perm.subscriptionView,
+  ),
+  NavItem(
+    id: 'monitoring',
+    label: 'Monitoring',
+    icon: Icons.monitor_heart_outlined,
+    route: '/settings/monitoring',
+    group: 'Settings',
+    permission: Perm.supportManage,
+  ),
+  // end phase 11 S-G
   // phase 9 M-E: head office dashboard (ho.view).
   NavItem(
     id: 'ho',

@@ -8,6 +8,7 @@ import '../../../core/auth/api_error.dart';
 import '../../../core/auth/permission_keys.dart';
 import '../../../core/auth/permissions.dart';
 import '../../../core/auth/session.dart';
+import '../../../core/entitlements/entitlements_provider.dart'; // phase 11 S-G
 import '../../../core/realtime/realtime_client.dart';
 import '../../../core/ui/ui.dart';
 import '../../accounting/presentation/accounting_l10n.dart';
@@ -182,7 +183,8 @@ class _QuickStartState extends ConsumerState<_QuickStart> {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final canStart = can(ref, Perm.salesOrdersTake, AccessLevel.edit);
+    // phase 11 S-G: READ_ONLY subscriptions can't start new orders.
+    final canStart = can(ref, Perm.salesOrdersTake, AccessLevel.edit) && ref.watch(canWriteProvider);
     if (_pendingTableId != null) {
       ref.listen<AsyncValue<List<TableView>>>(posTablesProvider, (_, next) {
         _openPendingTable(next.valueOrNull);
