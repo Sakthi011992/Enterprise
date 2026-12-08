@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { TenantContext } from '../../common/tenancy/tenant-context';
+import { WorkerHeartbeats } from '../diagnostics/worker-heartbeats';
 import { GuestNotificationsService } from '../notifications/guest-notifications.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { outletEvent, userEvent } from '../realtime/realtime.types';
@@ -33,6 +34,7 @@ export class QueueJobsService implements OnModuleInit, OnModuleDestroy {
   onModuleInit(): void {
     if (process.env.NODE_ENV === 'test') return;
     this.timer = setInterval(() => {
+      WorkerHeartbeats.beat('queue-jobs');
       this.runJobs().catch((e) => this.logger.warn(`Queue jobs failed: ${(e as Error).message}`));
     }, JOB_INTERVAL_MS);
     this.timer.unref?.();

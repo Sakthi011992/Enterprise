@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { TenantContext } from '../../common/tenancy/tenant-context';
+import { WorkerHeartbeats } from '../diagnostics/worker-heartbeats';
 import { GuestAuthGuard } from '../guest-auth/guest-auth.guard';
 import { GuestPinService } from '../guest-auth/guest-pin.service';
 import { newQrToken } from '../guest-auth/guest-utils';
@@ -35,6 +36,7 @@ export class GuestLifecycleService implements OnModuleInit, OnModuleDestroy {
   onModuleInit(): void {
     if (process.env.NODE_ENV === 'test') return;
     this.timer = setInterval(() => {
+      WorkerHeartbeats.beat('guest-lifecycle');
       this.runJobs().catch((e) => this.logger.warn(`Guest jobs failed: ${(e as Error).message}`));
     }, JOB_INTERVAL_MS);
     this.timer.unref?.();

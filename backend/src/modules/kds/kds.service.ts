@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
+import { WorkerHeartbeats } from '../diagnostics/worker-heartbeats';
 import { apiError } from '../../common/filters/api-error';
 import { businessDateFor } from '../../common/pricing/business-date';
 import { dayWindow } from '../orders/business-day-window';
@@ -53,6 +54,7 @@ export class KdsService implements OnModuleInit, OnModuleDestroy {
   onModuleInit(): void {
     if (process.env.NODE_ENV === 'test') return;
     this.timer = setInterval(() => {
+      WorkerHeartbeats.beat('kds');
       this.alertOverdue().catch((e) => this.logger.warn(`Overdue check failed: ${(e as Error).message}`));
     }, OVERDUE_CHECK_MS);
     this.timer.unref?.();

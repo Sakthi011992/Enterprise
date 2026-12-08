@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { GuestHooks } from '../guest/guest-hooks.service';
+import { DiagnosticsService } from '../diagnostics/diagnostics.service';
 import { OrderStatus, Payment, PaymentMethod, PaymentStatus, Prisma } from '@prisma/client';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { apiError } from '../../common/filters/api-error';
@@ -61,6 +62,8 @@ export class PaymentsService {
     // Phase 7 A-B: day lock (absent: nothing is locked). Phase 7 A-C: HOUSE_ACCOUNT lines call
     // `accountingHooks.onHouseCharge` (delegates to the receivables HouseAccountPoster). Absent: house lines are refused.
     @Optional() private accountingHooks?: AccountingHooks,
+    // Phase 11 S-D: failed payments (server faults) become PAYMENT diagnostic events.
+    @Optional() private diagnostics?: DiagnosticsService,
   ) {}
 
   // ===========================================================================
@@ -69,7 +72,7 @@ export class PaymentsService {
 
   /** POST /orders/:id/payments. Returns the order and the change to give back. */
   async pay(orderId: string, dto: PayOrderDto, auth: AuthUser) {
-    const s = await this.repo.transaction((tx) => this.settle(tx, orderId, dto, auth));
+    const s = await this.repo.transaction((tx) => this.settle(tx, orderId, dto, auth)).catch((e) => this.paymentFailed(auth, e));
     this.realtime.publish([outletEvent(auth.outletId, 'order.updated', { orderId, status: s.view.status })]);
     this.guestHooks?.orderChanged(orderId);
     if (s.hasCash) {
@@ -85,7 +88,7 @@ export class PaymentsService {
   /** Legacy POST /payments: one payment, legacy response shape. */
   async legacyCreate(dto: CreatePaymentDto, auth: AuthUser) {
     const line: PaymentLineDto = { method: dto.paymentMethod, amount: dto.amount };
-    const s = await this.repo.transaction((tx) => this.settle(tx, dto.orderId, { payments: [line] }, auth));
+    const s = await this.repo.transaction((tx) => this.settle(tx, dto.orderId, { payments: [line] }, auth)).catch((e) => this.paymentFailed(auth, e));
     this.realtime.publish([outletEvent(auth.outletId, 'order.updated', { orderId: dto.orderId, status: s.view.status })]);
     if (s.hasCash) {
       try {
@@ -98,6 +101,15 @@ export class PaymentsService {
       payment: s.created[0],
       order: { id: s.view.id, status: s.view.status, paid: s.view.totals.paid, grandTotal: s.view.totals.grandTotal },
     };
+  }
+
+  /** Records a payment that failed on our side (not a validation refusal), then rethrows. */
+  private paymentFailed(auth: AuthUser, e: unknown): never {
+    const status = (e as { getStatus?: () => number })?.getStatus?.();
+    if (status === undefined || status >= 500) {
+      void this.diagnostics?.record({ tenantId: auth.tenantId, outletId: auth.outletId, source: 'PAYMENT', severity: 'ERROR', code: 'PAYMENT_FAILED', message: `Payment failed: ${(e as Error)?.message ?? 'unknown error'}` });
+    }
+    throw e;
   }
 
   private async settle(tx: Prisma.TransactionClient, orderId: string, dto: PayOrderDto, auth: AuthUser): Promise<Settled> {

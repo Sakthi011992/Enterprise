@@ -1,5 +1,8 @@
-import { forwardRef, Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { forwardRef, Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { QueueEntry, QueueMessage, Reservation } from '@prisma/client';
+import { metrics } from '../../common/logging/metrics';
+import { DiagnosticsService } from '../diagnostics/diagnostics.service';
+import { WorkerHeartbeats } from '../diagnostics/worker-heartbeats';
 import { TenantContext } from '../../common/tenancy/tenant-context';
 import { QueueConfigService } from '../queue-config/queue-config.service';
 import { QueueService } from '../queue/queue.service';
@@ -29,11 +32,13 @@ export class QueueSenderService implements OnModuleInit, OnModuleDestroy {
     @Inject(QUEUE_WHATSAPP_PROVIDER) private whatsapp: MessageProvider,
     @Inject(QUEUE_SMS_PROVIDER) private sms: MessageProvider,
     @Inject(forwardRef(() => QueueService)) private queue: QueueService,
+    @Optional() private diagnostics?: DiagnosticsService, // Phase 11 S-D
   ) {}
 
   onModuleInit(): void {
     if (process.env.NODE_ENV === 'test') return;
     this.timer = setInterval(() => {
+      WorkerHeartbeats.beat('queue-sender');
       this.runOnce().catch((e) => this.logger.warn(`Queue sender failed: ${(e as Error).message}`));
     }, SENDER_INTERVAL_MS);
     this.timer.unref?.();
@@ -74,11 +79,13 @@ export class QueueSenderService implements OnModuleInit, OnModuleDestroy {
       const provider = row.channel === 'SMS' ? this.sms : this.whatsapp;
       const { providerId } = await provider.send(row.toE164, row.body, { kind: row.kind, locale: row.locale, vars });
       await this.repo.markSent(row.id, providerId);
+      if (row.channel === 'WHATSAPP') metrics.inc('whatsapp_sent_total');
     } catch (e) {
       const msg = ((e as Error).message ?? 'send failed').slice(0, 300);
       if (e instanceof NonRetryable || attempts >= MAX_ATTEMPTS) {
         await this.repo.markFailed(row.id, msg);
         this.logger.warn(`Queue message ${row.id} failed for good after ${attempts} attempt(s): ${msg}`);
+        if (row.channel === 'WHATSAPP') void this.diagnostics?.record({ tenantId: row.tenantId, source: 'WHATSAPP', severity: 'ERROR', code: 'WHATSAPP_SEND_FAILED', message: `WhatsApp message failed after ${attempts} attempt(s): ${msg}` });
         await this.smsFallback(row);
       } else {
         const wait = BACKOFF_MS[Math.min(attempts - 1, BACKOFF_MS.length - 1)];

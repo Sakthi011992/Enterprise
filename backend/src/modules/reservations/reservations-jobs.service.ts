@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { TenantContext } from '../../common/tenancy/tenant-context';
+import { WorkerHeartbeats } from '../diagnostics/worker-heartbeats';
 import { GuestNotificationsService } from '../notifications/guest-notifications.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { outletEvent, userEvent } from '../realtime/realtime.types';
@@ -45,6 +46,7 @@ export class ReservationsJobsService implements OnModuleInit, OnModuleDestroy {
   onModuleInit(): void {
     if (process.env.NODE_ENV === 'test') return;
     this.timer = setInterval(() => {
+      WorkerHeartbeats.beat('reservations');
       this.runJobs().catch((e) => this.logger.warn(`Reservation jobs failed: ${(e as Error).message}`));
     }, RESERVATION_JOB_INTERVAL_MS);
     this.timer.unref?.();
