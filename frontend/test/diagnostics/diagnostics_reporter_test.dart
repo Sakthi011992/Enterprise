@@ -254,7 +254,9 @@ void main() {
 
     test('RESTART_APP restarts, other devices are ignored, unknown actions are refused', () async {
       var restarts = 0;
-      final restart = restartAppProvider.overrideWithValue(() async => restarts++);
+      final restart = restartAppProvider.overrideWithValue(() async {
+        restarts++;
+      });
       expect(await run({'action': 'RESTART_APP'}, [restart]), isTrue);
       expect(restarts, 1);
       expect(
