@@ -66,7 +66,7 @@ export class SimulatorService {
         },
         items: items.map((it) => {
           const known = priced.get(it.ref);
-          const price = it.price ?? (known ? Number(known.channelPrice) : 100);
+          const price = (it as { price?: number }).price ?? (known ? Number(known.channelPrice) : 100);
           return { merchant_id: it.ref, title: known?.name ?? 'Unknown item', quantity: it.qty, price, total: price * it.qty };
         }),
         payment: [{ option: 'payment_online', amount: 0 }],

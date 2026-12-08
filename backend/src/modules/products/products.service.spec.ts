@@ -95,7 +95,7 @@ describe('ProductsService online channels (phase 10)', () => {
     expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({ channels: ['POS', 'DELIVERY'], foodType: 'NON_VEG' }), expect.anything());
     repo.create.mockClear();
     await service.create({ name: 'Plain', price: 10 }, auth);
-    const data = repo.create.mock.calls[0][0] as Record<string, unknown>;
+    const data = (repo.create.mock.calls as unknown as unknown[][])[0][0] as Record<string, unknown>;
     expect('channels' in data).toBe(false);
     expect('foodType' in data).toBe(false);
   });

@@ -49,6 +49,8 @@ class OnlineSettingsScreen extends ConsumerWidget {
         loading: () => const DelayedSkeleton(child: SkeletonList()),
         error: (e, _) => ErrorState(message: onlErrorMessage(l, e), onRetry: () => ref.invalidate(onlineChannelsProvider)),
         data: (list) => ListView(
+          // Only four cards: build them all, so every card's state (and its tests) exist without scrolling.
+          cacheExtent: 100000,
           children: [
             for (final kind in const [ChannelKinds.swiggy, ChannelKinds.zomato, ChannelKinds.own]) ...[
               () {
