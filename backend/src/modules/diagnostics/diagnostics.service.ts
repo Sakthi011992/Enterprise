@@ -23,15 +23,15 @@ export class DiagnosticsService {
    * Level and FULL window in force right now. A tenant with an ACTIVE support session counts as FULL_DIAGNOSTIC until
    * the session's `endsAt`. No consent row: ERRORS_ONLY (the migration default).
    */
-  async effectiveConsent(tenantId: string, now: Date = this.now()): Promise<EffectiveConsent & { sessionActive: boolean; sessionScope: string[] }> {
+  async effectiveConsent(tenantId: string, now: Date = this.now()): Promise<EffectiveConsent & { baseLevel: DiagLevelName; sessionActive: boolean; sessionScope: string[] }> {
     const repo = this.repo!;
     const session = await repo.activeSession(tenantId, now);
-    if (session?.endsAt) {
-      return { level: 'FULL_DIAGNOSTIC', fullUntil: session.endsAt, sessionActive: true, sessionScope: session.scope ?? [] };
-    }
     const row = await repo.findConsent(tenantId);
-    const level = (row?.level ?? 'ERRORS_ONLY') as DiagLevelName;
-    return { level, fullUntil: row?.fullUntil ?? null, sessionActive: false, sessionScope: [] };
+    const baseLevel = (row?.level ?? 'ERRORS_ONLY') as DiagLevelName;
+    if (session?.endsAt) {
+      return { level: 'FULL_DIAGNOSTIC', fullUntil: session.endsAt, baseLevel, sessionActive: true, sessionScope: session.scope ?? [] };
+    }
+    return { level: baseLevel, fullUntil: row?.fullUntil ?? null, baseLevel, sessionActive: false, sessionScope: [] };
   }
 
   async record(e: DiagEventInput): Promise<void> {

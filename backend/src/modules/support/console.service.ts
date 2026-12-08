@@ -96,9 +96,9 @@ export class ConsoleService {
     const now = this.now();
     const consent = await this.diagnostics.effectiveConsent(tenantId, now);
     const sessionLogs = consent.sessionActive && consent.sessionScope.includes('LOGS');
-    const levelOk = consent.level === 'STANDARD' || consent.level === 'FULL_DIAGNOSTIC';
+    const levelOk = consent.baseLevel === 'STANDARD' || consent.baseLevel === 'FULL_DIAGNOSTIC';
     if (!sessionLogs && !levelOk) {
-      throw apiError(403, 'CONSENT_REQUIRED', 'This customer has not allowed support to see logs', { level: consent.level });
+      throw apiError(403, 'CONSENT_REQUIRED', 'This customer has not allowed support to see logs', { level: consent.baseLevel });
     }
     const after = q.after ? new Date(q.after) : undefined;
     if (after && Number.isNaN(after.getTime())) throw apiError(400, 'INVALID_AFTER', 'after must be an ISO timestamp');
