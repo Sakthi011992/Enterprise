@@ -42,6 +42,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
    * the claims in the token, so removing access takes effect at once.
    */
   async validate(payload: JwtPayload): Promise<AuthUser> {
+    assertNotPlatformToken(payload); // Phase 11 S-B
     if (!payload || payload.purpose || payload.kind || !payload.tenantId || !payload.outletId) {
       throw new UnauthorizedException('Invalid or revoked token');
     }
@@ -69,5 +70,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       permissions,
       role: legacyRoleFor(access.persona.key),
     };
+  }
+}
+
+/** Phase 11 S-B: platform tokens (aud 'platform' / 'platform-challenge') never authenticate tenant routes. */
+export function assertNotPlatformToken(payload: unknown): void {
+  const aud = (payload as { aud?: string | string[] } | null | undefined)?.aud;
+  const list = Array.isArray(aud) ? aud : aud ? [aud] : [];
+  if (list.some((a) => a === 'platform' || a === 'platform-challenge')) {
+    throw new UnauthorizedException('Invalid or revoked token');
   }
 }
