@@ -10,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/token_ext.dart';
 import '../../../core/ui/ui.dart';
 import '../../accounting/data/accounting_models.dart' show dateToWire;
+import '../../ai/presentation/insights_cards.dart';
 import '../../ho/data/ho_models.dart';
 import '../../ho/data/ho_providers.dart';
 import '../../ho/presentation/mo_l10n.dart';
@@ -181,6 +182,8 @@ class DashboardScreen extends ConsumerWidget {
                       )),
                 ]),
               ),
+              // phase 11 S-H: yesterday at a glance and the 7-day forecast (hidden without ai.use).
+              const AiInsightsCards(),
               // phase 10 N-F: channel sales (hidden without online.orders).
               SizedBox(height: t.spacing.lg),
               const ChannelsReportCard(),

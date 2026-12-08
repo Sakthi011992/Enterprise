@@ -6063,5 +6063,266 @@
   "sub_session_end": "End session",
   "sub_scope_logs": "Logs",
   "sub_scope_actions": "Actions",
-  "sub_scope_view_as": "View as venue (read-only)"
+  "sub_scope_view_as": "View as venue (read-only)",
+  "ai_title": "AI Assistant",
+  "ai_breadcrumb": "Admin",
+  "ai_credits_chip": "AI credits {left} / {limit}",
+  "@ai_credits_chip": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_credits_unlimited": "AI credits · unlimited",
+  "ai_setup_checklist": "Setup checklist",
+  "ai_checklist_progress": "{done} / {total}",
+  "@ai_checklist_progress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_change_history": "Change history",
+  "ai_close": "Close",
+  "ai_dismiss": "Dismiss",
+  "ai_done": "Done",
+  "ai_thread_empty": "Tell me what to set up, or attach a menu or staff file.",
+  "ai_msg_hint": "Message the assistant",
+  "ai_send": "Send",
+  "ai_attach": "Attach file",
+  "ai_drop_hint": "Attach Excel, CSV, PDF or photos of menus",
+  "ai_remove_file": "Remove file",
+  "ai_file_rows": "{count, plural, =1{1 row} other{{count} rows}}",
+  "@ai_file_rows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_review_proposal": "Review changes",
+  "ai_qa_floor": "Create floor plan",
+  "ai_qa_theme": "Theme from logo",
+  "ai_qa_soon": "Coming soon",
+  "ai_qa_translate": "Translate menu to Tamil",
+  "ai_qa_translate_msg": "Translate my menu to Tamil",
+  "ai_qa_queue": "Set up queue display",
+  "ai_map_title": "Column mapping · {file}",
+  "@ai_map_title": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "ai_map_save": "Save mapping for next time",
+  "ai_map_saved": "Mapping saved",
+  "ai_map_col_file": "Column in your file",
+  "ai_map_col_target": "Maps to",
+  "ai_map_col_conf": "Confidence",
+  "ai_map_col_sample": "Sample",
+  "ai_map_build": "Build preview",
+  "ai_conf_high": "High",
+  "ai_conf_check": "Check",
+  "ai_conf_low": "Low",
+  "ai_kind_label": "Import type",
+  "ai_kind_menu": "Menu",
+  "ai_kind_staff": "Staff",
+  "ai_kind_inventory": "Inventory items",
+  "ai_kind_vendors": "Vendors",
+  "ai_kind_price_rule": "Price rule",
+  "ai_kind_translations": "Translations",
+  "ai_t_item_name": "Item name",
+  "ai_t_name": "Name",
+  "ai_t_category": "Category",
+  "ai_t_price": "Price",
+  "ai_t_tax_class": "Tax class",
+  "ai_t_food_type": "Food type",
+  "ai_t_description": "Description",
+  "ai_t_sku": "SKU",
+  "ai_t_username": "Username",
+  "ai_t_phone": "Phone",
+  "ai_t_email": "Email",
+  "ai_t_persona": "Persona",
+  "ai_t_outlet": "Outlet",
+  "ai_t_unit": "Unit",
+  "ai_t_cost": "Cost",
+  "ai_t_quantity": "Opening stock",
+  "ai_t_contact": "Contact person",
+  "ai_t_gstin": "GSTIN",
+  "ai_t_address": "Address",
+  "ai_t_ignore": "Ignore",
+  "ai_t_variant_price": "Variant price · {label}",
+  "@ai_t_variant_price": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "ai_prev_title": "Preview changes",
+  "ai_tab_new": "New",
+  "ai_tab_update": "Update",
+  "ai_tab_needs": "Needs input",
+  "ai_tab_all": "All",
+  "ai_tab_count": "{label} {count}",
+  "@ai_tab_count": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_col_row": "Row",
+  "ai_col_item": "Item",
+  "ai_col_category": "Category",
+  "ai_col_price": "Price",
+  "ai_col_30": "30 ml",
+  "ai_col_bottle": "Bottle",
+  "ai_col_tax": "Tax",
+  "ai_col_detail": "Detail",
+  "ai_col_result": "Result",
+  "ai_res_ready": "Ready",
+  "ai_res_update": "Will update",
+  "ai_res_skip": "Skipped",
+  "ai_issue_price_missing": "Price missing",
+  "ai_issue_duplicate": "Duplicate: update or skip?",
+  "ai_issue_unknown_category": "Unknown category",
+  "ai_issue_not_a_number": "Not a number",
+  "ai_issue_unknown_tax_class": "Unknown tax class",
+  "ai_issue_unknown_persona": "Unknown persona",
+  "ai_issue_over_limit": "Over your plan limit",
+  "ai_edit": "Edit",
+  "ai_edit_save": "Save row",
+  "ai_field_name": "Name",
+  "ai_field_category": "Category",
+  "ai_field_price": "Price",
+  "ai_row_update_existing": "Update existing",
+  "ai_row_skip": "Skip row",
+  "ai_create_cats": "Create missing categories",
+  "ai_skip_issues": "Skip rows with issues",
+  "ai_apply": "Apply {count, plural, =1{1 change} other{{count} changes}}",
+  "@ai_apply": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_apply_blocked": "{count, plural, =1{1 row needs} other{{count} rows need}} your input. Fix them or skip rows with issues.",
+  "@ai_apply_blocked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_over_limit": "{count, plural, =1{1 row is} other{{count} rows are}} over your plan limit and can’t be added yet. Upgrade your plan to add them.",
+  "@ai_over_limit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_nothing_changes": "Nothing changes until you apply. You can undo the whole import afterwards.",
+  "ai_show_more": "Show {count} more",
+  "@ai_show_more": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_rows_none": "No rows here.",
+  "ai_result_title": "Import applied",
+  "ai_result_title_partial": "Import partly applied",
+  "ai_result_title_undone": "Import undone",
+  "ai_result_summary": "{applied} applied · {skipped} skipped · {failed} failed",
+  "@ai_result_summary": {
+    "placeholders": {
+      "applied": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_result_undo": "Undo the whole import",
+  "ai_result_undone": "Undone. Everything this import created was removed.",
+  "ai_undo_title": "Undo this import?",
+  "ai_undo_message": "Everything it created is removed, and items it changed go back to how they were.",
+  "ai_undo_confirm": "Undo import",
+  "ai_invite_title": "Invite links",
+  "ai_invite_note": "Staff set their own password from the link. No passwords were imported.",
+  "ai_copy": "Copy",
+  "ai_copy_all": "Copy all links",
+  "ai_copied": "Copied",
+  "ai_hist_empty": "No changes yet.",
+  "ai_hist_applied": "Applied",
+  "ai_hist_partial": "Partly applied",
+  "ai_hist_undone": "Undone",
+  "ai_hist_discarded": "Discarded",
+  "ai_hist_draft": "Draft",
+  "ai_hist_counts": "{created} new · {update} updated · {needs} needing input",
+  "@ai_hist_counts": {
+    "placeholders": {
+      "created": {
+        "type": "int"
+      },
+      "update": {
+        "type": "int"
+      },
+      "needs": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_hist_undo": "Undo",
+  "ai_hist_open": "Open",
+  "ai_cl_menu": "Menu",
+  "ai_cl_taxes": "Taxes",
+  "ai_cl_staff": "Staff",
+  "ai_cl_floor": "Floor plan",
+  "ai_cl_printers": "Printers",
+  "ai_cl_payments": "Payment methods",
+  "ai_cl_theme": "Theme & branding",
+  "ai_err_credits": "You’ve used all your AI credits for this month. Buy an AI credits add-on, or wait for the next cycle.",
+  "ai_err_not_configured": "The AI assistant isn’t set up on this server yet. Ask your platform admin to add an AI key.",
+  "ai_err_not_in_plan": "The AI Assistant isn’t part of your plan. Upgrade or buy the add-on to use it.",
+  "ai_err_issues": "Some rows still need your input.",
+  "ai_err_file_big": "That file is too large (10 MB at most).",
+  "ai_err_network": "Couldn’t reach the server. Check your connection.",
+  "ai_err_forbidden": "You don’t have access to this.",
+  "ai_err_generic": "Something went wrong. Try again.",
+  "ai_ins_yesterday": "Yesterday at a glance",
+  "ai_ins_by_ai": "Written by AI",
+  "ai_ins_forecast": "Next 7 days",
+  "ai_ins_day": "Day",
+  "ai_ins_net": "Sales",
+  "ai_ins_covers": "Covers",
+  "ai_ins_prep": "Top items to prep",
+  "ai_ins_qty": "{qty} expected",
+  "@ai_ins_qty": {
+    "placeholders": {
+      "qty": {
+        "type": "int"
+      }
+    }
+  }
 }

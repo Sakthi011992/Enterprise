@@ -156,6 +156,8 @@ Map<String, PermissionGrant> adminMatrix() => {
         Perm.onlineOrders,
         Perm.onlineManage,
         Perm.onlineSettlements,
+        // Phase 11 (S-H): AI Assistant.
+        Perm.aiUse,
       ])
         key: g(AccessLevel.edit),
     };

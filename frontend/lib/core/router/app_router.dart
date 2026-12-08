@@ -31,6 +31,9 @@ import '../../features/online/presentation/online_board_screen.dart';
 import '../../features/online/presentation/online_settings_screen.dart';
 import '../../features/online/presentation/settlements_screen.dart';
 // end phase 10 N-F
+// phase 11 S-H
+import '../../features/ai/presentation/ai_screen.dart';
+// end phase 11 S-H
 import '../../features/inventory/presentation/inventory_screen.dart';
 import '../../features/inventory/presentation/stock_count_screen.dart';
 import '../../features/inventory/presentation/stock_item_editor_screen.dart';
@@ -356,6 +359,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/online/settlements', builder: (_, __) => const SettlementsScreen()),
           GoRoute(path: '/settings/online', builder: (_, __) => const OnlineSettingsScreen()),
           // end phase 10 N-F
+          // phase 11 S-H
+          GoRoute(path: '/ai', builder: (_, __) => const AiScreen()),
+          // end phase 11 S-H
           GoRoute(path: '/menu/availability', builder: (_, __) => const AvailabilityScreen()),
           // phase 9 M-E
           GoRoute(path: '/ho', builder: (_, __) => const HoScreen()),
