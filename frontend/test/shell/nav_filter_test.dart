@@ -141,6 +141,9 @@ Map<String, PermissionGrant> adminMatrix() => {
         Perm.supplyDispatch,
         Perm.supplyProduction,
         Perm.franchiseManage,
+        // phase 11 S-G: Subscription and Monitoring.
+        Perm.subscriptionView,
+        Perm.supportManage,
         // Phase 8 (H-D): Staff & shifts and HR settings.
         Perm.hrRoster,
         Perm.hrAttendance,

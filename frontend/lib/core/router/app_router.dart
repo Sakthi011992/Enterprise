@@ -86,6 +86,13 @@ import '../../features/themes/presentation/appearance_settings_page.dart';
 import '../../features/themes/presentation/theme_editor_page.dart';
 import '../../features/themes/presentation/themes_list_page.dart';
 import '../../features/users/presentation/users_screen.dart';
+// phase 11 S-G: entitlements, Subscription and Monitoring.
+import '../../features/monitoring/presentation/monitoring_screen.dart';
+import '../../features/subscription/presentation/subscription_screen.dart';
+import '../entitlements/entitlements_provider.dart';
+import '../entitlements/feature_nav.dart';
+import '../entitlements/locked_feature_screen.dart';
+// end phase 11 S-G
 import '../auth/permission_keys.dart';
 import '../auth/permissions.dart';
 import '../auth/session_controller.dart';
@@ -131,6 +138,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.onDispose(refresh.dispose);
   ref.listen<SessionState>(sessionProvider, (_, __) => refresh.value++);
+  // phase 11 S-G: a plan change, a mode change or an outlet toggle re-runs the redirect.
+  ref.listen<String>(entitlementsProvider.select((e) => e.routingKey), (_, __) => refresh.value++);
 
   bool _isForbidden(String path) {
     final session = ref.read(sessionProvider).session;
@@ -175,6 +184,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Avoid a redirect loop when the home route is itself not permitted.
       return path == home ? null : home;
     }
+    // phase 11 S-G: locked features and a suspended subscription.
+    final locked = entitlementRedirect(
+      path,
+      ref.read(entitlementsProvider),
+      admin: isSubscriptionAdmin(session),
+    );
+    if (locked != null) return locked;
     return null;
   }
 
@@ -234,6 +250,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, child) => AppShell(location: state.uri.path, child: child),
         routes: [
           GoRoute(path: '/dashboard', builder: (_, __) => const DashboardScreen()),
+          // phase 11 S-G
+          GoRoute(
+            path: '/locked',
+            builder: (_, state) => LockedFeatureScreen(
+              feature: state.uri.queryParameters['feature'],
+              reason: state.uri.queryParameters['reason'],
+            ),
+          ),
+          GoRoute(path: '/settings/subscription', builder: (_, __) => const SubscriptionScreen()),
+          GoRoute(path: '/settings/monitoring', builder: (_, __) => const MonitoringScreen()),
+          // end phase 11 S-G
           GoRoute(
             path: '/pos',
             builder: (_, state) => PosScreen(tableId: state.uri.queryParameters['tableId']),
