@@ -59,3 +59,6 @@ String subStatusLabel(AppLocalizations l, String status) {
       return l.sub_status_not_in_plan;
   }
 }
+
+/// `9:31 pm` for a timestamp.
+String subTime(DateTime when) => DateFormat('h:mm a').format(when.toLocal()).toLowerCase();
