@@ -38,8 +38,6 @@ export interface OnlineOrderTransitions {
   riderUpdate(id: string, rider: RiderInfo): Promise<void>;
 }
 
-type HooksWithTransitions = OnlineHooks & { bindTransitions?: (t: OnlineOrderTransitions) => void };
-
 type Move = {
   from: OnlineOrderStatus[];
   to: OnlineOrderStatus;
@@ -79,8 +77,7 @@ export class OnlineOrdersService implements OnModuleInit, OnlineOrderTransitions
   onModuleInit(): void {
     this.hooks.bindOnPlaced((id) => this.autoAccept(id));
     this.hooks.bindOnOrderTicketsDone((orderId) => this.onTicketsDone(orderId));
-    // N-B declares `bindTransitions` in online-hooks.ts; until that file is merged this is a no-op.
-    (this.hooks as HooksWithTransitions).bindTransitions?.(this);
+    this.hooks.bindTransitions(this);
   }
 
   // ===================================================================== reads
