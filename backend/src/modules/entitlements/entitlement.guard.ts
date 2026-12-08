@@ -64,7 +64,10 @@ export class EntitlementGuard implements CanActivate {
     const e = await this.entitlements.forTenant(user.tenantId);
     const outletId = user.outletId ?? null;
 
-    if (route.kind === 'feature') {
+    const method = (req.method ?? 'GET').toUpperCase();
+    // Data exports are never held back by the plan (D-5): a tenant can always take its data out.
+    const isExport = method === 'GET' && methodRouteAllows(SUSPENDED_ALLOWED, method, path);
+    if (route.kind === 'feature' && !isExport) {
       const decision = await this.entitlements.check(user.tenantId, outletId, route.feature);
       if (decision === 'NOT_IN_PLAN') {
         throw apiError(403, 'FEATURE_NOT_IN_PLAN', 'This feature is not part of your plan.', { feature: route.feature });
@@ -74,7 +77,6 @@ export class EntitlementGuard implements CanActivate {
       }
     }
 
-    const method = (req.method ?? 'GET').toUpperCase();
     if (e.mode === 'SUSPENDED') {
       if (!methodRouteAllows(SUSPENDED_ALLOWED, method, path)) {
         throw apiError(402, 'SUBSCRIPTION_SUSPENDED', 'Your subscription is suspended. Open Subscription to resolve it.', {
