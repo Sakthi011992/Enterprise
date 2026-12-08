@@ -86,4 +86,23 @@ describe('permission catalog (Phase 9)', () => {
     expect(level('outletadmin', 'online.settlements')).toBe('NONE');
     expect(level('cashier', 'online.settlements')).toBe('NONE');
   });
+
+  it('has the three Phase 11 keys in the Admin group (sort 41-43)', () => {
+    const find = (k: string) => PERMISSION_CATALOG.find((p) => p.key === k);
+    expect(find('subscription.view')).toMatchObject({ group: 'Admin', sortOrder: 41, limitUnit: null });
+    expect(find('support.manage')).toMatchObject({ group: 'Admin', sortOrder: 42, limitUnit: null });
+    expect(find('ai.use')).toMatchObject({ group: 'Admin', sortOrder: 43, limitUnit: null });
+  });
+
+  it('grants the Phase 11 defaults of PLAN 3 (S-A)', () => {
+    expect(level('admin', 'subscription.view')).toBe('EDIT');
+    expect(level('outletadmin', 'subscription.view')).toBe('VIEW');
+    expect(level('manager', 'subscription.view')).toBe('NONE');
+    expect(level('admin', 'support.manage')).toBe('EDIT');
+    for (const k of ['manager', 'outletadmin']) expect(level(k, 'support.manage')).toBe('VIEW');
+    for (const k of ['admin', 'outletadmin', 'manager']) expect(level(k, 'ai.use')).toBe('EDIT');
+    for (const k of ['cashier', 'captain', 'chef', 'bartender', 'waiter', 'storekeeper', 'accountant', 'hr']) {
+      for (const perm of ['subscription.view', 'support.manage', 'ai.use']) expect(level(k, perm)).toBe('NONE');
+    }
+  });
 });

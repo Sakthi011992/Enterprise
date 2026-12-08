@@ -56,7 +56,11 @@ export type PermissionKey =
   // Phase 10 (online channels)
   | 'online.orders'
   | 'online.manage'
-  | 'online.settlements';
+  | 'online.settlements'
+  // Phase 11 (SaaS, monitoring, AI)
+  | 'subscription.view'
+  | 'support.manage'
+  | 'ai.use';
 
 export interface PermissionDefinition {
   key: PermissionKey;
@@ -109,6 +113,10 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   { key: 'online.orders', group: 'Sales', label: 'Online orders (Swiggy, Zomato, own)', limitUnit: null, sortOrder: 38 },
   { key: 'online.manage', group: 'Admin', label: 'Online channels, menu & sync', limitUnit: null, sortOrder: 39 },
   { key: 'online.settlements', group: 'People & money', label: 'Aggregator settlements', limitUnit: null, sortOrder: 40 },
+  // Phase 11 (SaaS subscription, monitoring & support, AI assistant). Appended; the migration inserts the same rows.
+  { key: 'subscription.view', group: 'Admin', label: 'Subscription, plan & invoices', limitUnit: null, sortOrder: 41 },
+  { key: 'support.manage', group: 'Admin', label: 'Monitoring, tickets & support access', limitUnit: null, sortOrder: 42 },
+  { key: 'ai.use', group: 'Admin', label: 'AI Assistant', limitUnit: null, sortOrder: 43 },
 ];
 
 export type LoginMethodName = 'PASSWORD' | 'PIN';
@@ -170,15 +178,23 @@ const ADMIN_MATRIX: Partial<Record<PermissionKey, PersonaGrant>> = {
   'online.orders': { level: 'EDIT' },
   'online.manage': { level: 'EDIT' },
   'online.settlements': { level: 'EDIT' },
+  'subscription.view': { level: 'EDIT' },
+  'support.manage': { level: 'EDIT' },
+  'ai.use': { level: 'EDIT' },
 };
 
 /** The admin grants minus what only head office holds (PLAN 2.2): the outlet admin runs one outlet. */
 const OUTLET_ADMIN_EXCLUDED: readonly PermissionKey[] = ['outlets.manage', 'ho.view', 'franchise.manage', 'menu.central', 'online.settlements'];
-const OUTLET_ADMIN_MATRIX: Partial<Record<PermissionKey, PersonaGrant>> = Object.fromEntries(
-  Object.entries(ADMIN_MATRIX).filter(
-    ([k]) => !OUTLET_ADMIN_EXCLUDED.includes(k as PermissionKey) && !k.startsWith('accounting.'),
+const OUTLET_ADMIN_MATRIX: Partial<Record<PermissionKey, PersonaGrant>> = {
+  ...Object.fromEntries(
+    Object.entries(ADMIN_MATRIX).filter(
+      ([k]) => !OUTLET_ADMIN_EXCLUDED.includes(k as PermissionKey) && !k.startsWith('accounting.'),
+    ),
   ),
-);
+  // Phase 11: the outlet admin can see the plan and the support log, but only the (head-office) admin changes them.
+  'subscription.view': { level: 'VIEW' },
+  'support.manage': { level: 'VIEW' },
+};
 
 export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
   {
@@ -232,6 +248,8 @@ export const DEFAULT_PERSONAS: readonly DefaultPersona[] = [
       'online.orders': { level: 'EDIT' },
       'online.manage': { level: 'EDIT' },
       'online.settlements': { level: 'VIEW' },
+      'support.manage': { level: 'VIEW' },
+      'ai.use': { level: 'EDIT' },
     },
   },
   {

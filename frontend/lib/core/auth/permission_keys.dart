@@ -43,4 +43,9 @@ abstract class Perm {
   static const onlineOrders = 'online.orders';
   static const onlineManage = 'online.manage';
   static const onlineSettlements = 'online.settlements';
+
+  // Phase 11 (SaaS, monitoring, AI)
+  static const subscriptionView = 'subscription.view';
+  static const supportManage = 'support.manage';
+  static const aiUse = 'ai.use';
 }
