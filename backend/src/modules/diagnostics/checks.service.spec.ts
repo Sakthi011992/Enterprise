@@ -41,8 +41,8 @@ describe('ChecksService', () => {
     expect(s.alerts.raise).toHaveBeenCalledWith(expect.objectContaining({ kind: 'CHECK_FAILED', severity: 'P2', tenantId: 't1' }));
 
     await s.svc.runOnce(new Date(now.getTime() + 10 * 60_000)); // 10 minutes later: still stale
-    // Other checks (e.g. workers that have not beaten in this fake) may newly fail, but the heartbeat alert is not repeated.
-    const heartbeatAlerts = (s.alerts.raise.mock.calls as unknown as [{ title: string }][]).filter(([a]) => a.title === 'Check failed: device_heartbeat');
+    // Other devices may newly go stale 10 minutes later, but the alert for the device already failing is not repeated.
+    const heartbeatAlerts = (s.alerts.raise.mock.calls as unknown as [{ detail?: string }][]).filter(([a]) => (a.detail ?? '').startsWith('Kitchen display 1'));
     expect(heartbeatAlerts).toHaveLength(1);
   });
 
