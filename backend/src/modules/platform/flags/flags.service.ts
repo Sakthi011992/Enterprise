@@ -43,7 +43,7 @@ export class FlagsService implements OnModuleInit, OnModuleDestroy {
   async list() {
     const now = this.clock();
     const flags = await this.repo.list();
-    const out = [];
+    const out: Record<string, unknown>[] = [];
     for (const f of flags) {
       const s = await this.repo.eventStats(f.key, new Date(now.getTime() - 24 * HOUR_MS));
       out.push({

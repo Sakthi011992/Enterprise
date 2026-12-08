@@ -23,7 +23,7 @@ export class DataExportRepository {
       { name: 'products', read: async (p) => asRows(await this.prisma.product.findMany({ where: { tenantId: p.tenantId }, skip: p.skip, take: p.take, ...order })) },
       { name: 'customers', read: async (p) => asRows(await this.prisma.customer.findMany({ where: { tenantId: p.tenantId }, skip: p.skip, take: p.take, ...order })) },
       { name: 'orders', read: async (p) => asRows(await this.prisma.order.findMany({ where: { tenantId: p.tenantId }, skip: p.skip, take: p.take, ...order })) },
-      { name: 'payments', read: async (p) => asRows(await this.prisma.payment.findMany({ where: { tenantId: p.tenantId }, skip: p.skip, take: p.take, ...order })) },
+      { name: 'payments', read: async (p) => asRows(await this.prisma.payment.findMany({ where: { order: { tenantId: p.tenantId } }, skip: p.skip, take: p.take, ...order })) },
       { name: 'stock_items', read: async (p) => asRows(await this.prisma.stockItem.findMany({ where: { tenantId: p.tenantId }, skip: p.skip, take: p.take, ...order })) },
       { name: 'vendors', read: async (p) => asRows(await this.prisma.vendor.findMany({ where: { tenantId: p.tenantId }, skip: p.skip, take: p.take, ...order })) },
       { name: 'purchase_orders', read: async (p) => asRows(await this.prisma.purchaseOrder.findMany({ where: { tenantId: p.tenantId }, skip: p.skip, take: p.take, ...order })) },
