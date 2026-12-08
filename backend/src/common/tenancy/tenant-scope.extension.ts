@@ -106,8 +106,8 @@ export const TENANT_MODELS = [
   // tenantId @id (TenantProfile, DiagnosticsConsent, TenantFeatureOverride, ...): the extra `where.tenantId` on
   // single-record ops is fine for those. NOT listed: platform-only models (PlatformUser, PlatformTrustedDevice,
   // PlatformAuditLog, PlatformAlert, Feature, Plan, PlanFeature, PlanLimit, Addon, Coupon, FeatureFlag, BetaTenant),
-  // HealthCheckRun (nullable tenantId: platform-wide runs have none, and a `where.tenantId` would hide the
-  // tenant's own rows only if absent, but writes would be forced to a tenant) and child rows without tenantId
+  // HealthCheckRun (nullable tenantId: platform-wide runs have none, so a forced tenant on create would be wrong)
+  // and child rows without tenantId
   // (SubscriptionAddon, SupportTicketNote, AiMessage, ChangeSetItem). Jobs and platform routes run without a
   // tenant context (or via TenantContext.runAsSystem) and are not filtered. Creates must pass tenantId.
   'Subscription',
