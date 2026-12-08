@@ -413,6 +413,16 @@ const navItems = <NavItem>[
     group: 'Sales',
     permission: Perm.hoView,
   ),
+  // phase 11 S-H: AI Assistant (`ai.use`; S-G maps the id `ai` to the feature `ai_assistant`).
+  NavItem(
+    id: 'ai',
+    label: 'AI Assistant',
+    icon: Icons.auto_awesome_outlined,
+    route: '/ai',
+    group: 'Settings',
+    permission: Perm.aiUse,
+  ),
+  // end phase 11 S-H
 ];
 
 /// Nav items the session may see, in registry order.
