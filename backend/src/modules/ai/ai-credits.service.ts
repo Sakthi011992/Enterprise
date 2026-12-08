@@ -2,6 +2,7 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { apiError } from '../../common/filters/api-error';
 import { LimitService } from '../entitlements/limit.service';
 import { creditsFor } from '../saas/saas-math';
+import { AiRepository } from './ai.repository';
 import { AI_PROVIDER, AiProvider, AiRequest, AiResponse } from './provider/ai-provider';
 
 /** The part of S-C's LimitService that this module uses (keys are loosely typed here on purpose). */
@@ -26,6 +27,7 @@ export class AiCreditsService {
   constructor(
     @Inject(AI_PROVIDER) public readonly provider: AiProvider,
     @Optional() limits?: LimitService,
+    @Optional() private readonly repo?: AiRepository,
   ) {
     this.limits = limits as unknown as LimitPort | undefined;
   }
@@ -43,6 +45,14 @@ export class AiCreditsService {
     } catch {
       return null;
     }
+  }
+
+  /** This month's usage: limit = used + remaining (null = unlimited). */
+  async usage(tenantId: string, now = new Date()): Promise<{ used: number; limit: number | null; remaining: number | null }> {
+    const period = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+    const used = this.repo ? await this.repo.creditsUsed(tenantId, period) : 0;
+    const remaining = await this.remaining(tenantId);
+    return { used, limit: remaining === null ? null : used + remaining, remaining };
   }
 
   async assertCredits(tenantId: string): Promise<void> {

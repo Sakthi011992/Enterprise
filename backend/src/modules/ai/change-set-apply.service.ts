@@ -43,12 +43,6 @@ interface Row {
   createdId: string | null;
 }
 
-interface ItemUpdate {
-  id: string;
-  data: { state: 'APPLIED' | 'FAILED' | 'SKIPPED' | 'UNDONE'; createdId?: string | null; before?: never; error?: string | null };
-  before?: unknown;
-}
-
 const errText = (e: unknown): string => {
   const r = (e as { getResponse?: () => unknown }).getResponse?.();
   if (r && typeof r === 'object') {
@@ -86,7 +80,7 @@ export class ChangeSetApplyService {
   // Apply
   // =================================================================================================================
 
-  async apply(id: string, dto: { skipIssues?: boolean }, auth: AuthUser, now: () => Date = () => new Date()) {
+  async apply(id: string, dto: { skipIssues?: boolean; createMissingCategories?: boolean }, auth: AuthUser, now: () => Date = () => new Date()) {
     const cs = await this.sets.load(id);
     if (cs.status !== 'DRAFT') throw apiError(409, 'CHANGE_SET_NOT_DRAFT', 'This change set was already applied or discarded');
     assertCanChange(this.permissions, auth, cs.kind);
@@ -94,7 +88,7 @@ export class ChangeSetApplyService {
     // Re-validate against today's data (plan limits and names may have changed since the preview).
     let items = await this.repo.allItems(id);
     const meta = (cs.summary as { createMissingCategories?: boolean } | null) ?? {};
-    const sc = await this.sets.contextFor(cs.kind, auth, meta.createMissingCategories ?? true);
+    const sc = await this.sets.contextFor(cs.kind, auth, dto.createMissingCategories ?? meta.createMissingCategories ?? true);
     const re = revalidate(
       sc,
       items.map((i) => ({ id: i.id, row: i.row, entity: i.entity, action: i.action, targetId: i.targetId, data: i.data as Record<string, unknown>, issues: i.issues, state: i.state })),
@@ -180,6 +174,7 @@ export class ChangeSetApplyService {
       categoriesCreated: outcome.categoriesCreated,
       failures: outcome.failures.slice(0, 50),
       invites,
+      inviteLinks: invites.map((i) => ({ userId: i.userId, name: i.name, url: i.inviteUrl })),
     };
   }
 
@@ -277,7 +272,7 @@ export class ChangeSetApplyService {
     const key = norm(name);
     const hit = categoryIds.get(key);
     if (hit) return hit;
-    const created = await this.categories.create({ name: name.trim() }, auth as never);
+    const created = await this.categories.create({ name: name.trim() });
     categoryIds.set(key, created.id);
     outcome.categoriesCreated += 1;
     void categoryRows;

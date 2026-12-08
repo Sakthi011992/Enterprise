@@ -78,6 +78,7 @@ import { OnlineModule } from './modules/online/online.module';
 import { SupplyModule } from './modules/supply/supply.module';
 import { HoModule } from './modules/ho/ho.module'; // Phase 9 M-D
 import { FranchiseModule } from './modules/franchise/franchise.module'; // Phase 9 M-D
+import { AiModule } from './modules/ai/ai.module'; // Phase 11 S-E
 import { TenantContextMiddleware } from './common/tenancy/tenant-context.middleware';
 
 @Module({
@@ -161,6 +162,7 @@ import { TenantContextMiddleware } from './common/tenancy/tenant-context.middlew
     HoModule, // Phase 9 M-D: /ho/**
     FranchiseModule, // Phase 9 M-D: /franchise/**
     OnlineModule, // Phase 10 N-A: online channels (global hooks; sub-modules are added by N-B..N-E)
+    AiModule, // Phase 11 S-E: /ai/**
   ],
   providers: [
     // Registration order is run order: authenticate, then @Can, then legacy @Roles.

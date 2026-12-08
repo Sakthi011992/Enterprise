@@ -255,6 +255,11 @@ export class AiRepository {
     return this.prisma.vendor.findFirst({ where: { id } });
   }
 
+  async creditsUsed(tenantId: string, period: string): Promise<number> {
+    const row = await this.prisma.usageMeter.findFirst({ where: { tenantId, key: 'ai_credits', period } });
+    return row?.used ?? 0;
+  }
+
   // ---- checklist -------------------------------------------------------------------------------------------------
 
   async checklistCounts(outletId: string) {
