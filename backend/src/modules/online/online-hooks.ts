@@ -17,6 +17,25 @@ export interface OnlineNotifier {
   notify(order: OnlineOrder, event: OnlineNotifyEvent): Promise<void>;
 }
 
+/** Rider details as the platform reports them (all optional: platforms send what they have). */
+export interface PlatformRider {
+  name?: string | null;
+  phone?: string | null;
+  status?: string | null;
+}
+
+/**
+ * Platform-driven status changes (N-B webhooks -> N-C lifecycle). N-B calls these from the UrbanPiper status and rider
+ * webhooks with no acting user (the platform). They must NOT be gated by `canTransition`: a platform may complete or
+ * cancel an order whatever our state is. N-C implements this and binds it with `OnlineHooks.bindTransitions`.
+ */
+export interface OnlineOrderTransitions {
+  platformDispatched(id: string, rider?: PlatformRider): Promise<void>;
+  platformCompleted(id: string): Promise<void>;
+  platformCancelled(id: string, by: 'PLATFORM' | 'CUSTOMER', reasonCode?: string): Promise<void>;
+  riderUpdate(id: string, rider: PlatformRider): Promise<void>;
+}
+
 export type OnPlacedHandler = (onlineOrderId: string) => Promise<void>;
 export type OnAvailabilityChangedHandler = (outletId: string, productIds: string[], available: boolean) => Promise<void>;
 export type OnOrderTicketsDoneHandler = (orderId: string) => Promise<void>;
@@ -28,6 +47,7 @@ export class OnlineHooks {
   private availability: OnAvailabilityChangedHandler | null = null;
   private ticketsDone: OnOrderTicketsDoneHandler | null = null;
   private notifier: OnlineNotifier | null = null;
+  private transitionsImpl: OnlineOrderTransitions | null = null;
 
   /** N-C binds auto-accept: called after an order was ingested or placed. */
   bindOnPlaced(handler: OnPlacedHandler): void {
@@ -47,6 +67,16 @@ export class OnlineHooks {
   /** N-E binds the customer notifier. */
   bindNotifier(notifier: OnlineNotifier): void {
     this.notifier = notifier;
+  }
+
+  /** N-C binds the platform-driven transitions (webhooks call them through `transitions`). */
+  bindTransitions(transitions: OnlineOrderTransitions): void {
+    this.transitionsImpl = transitions;
+  }
+
+  /** The bound transitions, or null until N-C binds them. Callers handle errors themselves (webhooks log them). */
+  get transitions(): OnlineOrderTransitions | null {
+    return this.transitionsImpl;
   }
 
   /** A new online order was stored (ingest or own order). Auto-accept runs here when the channel has it. */

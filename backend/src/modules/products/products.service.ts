@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { apiError } from '../../common/filters/api-error';
@@ -17,6 +17,7 @@ import { ProductsRepository } from './products.repository';
 import { normalizeVariantDefaults } from './variant-defaults';
 import { RealtimeService } from '../realtime/realtime.service';
 import { outletEvent } from '../realtime/realtime.types';
+import { OnlineHooks } from '../online/online-hooks';
 
 @Injectable()
 export class ProductsService {
@@ -25,6 +26,7 @@ export class ProductsService {
     @Inject(STORAGE_SERVICE) private storage: StorageService,
     private importer: ProductImportService,
     private realtime: RealtimeService,
+    @Optional() private online?: OnlineHooks,
   ) {}
 
   /** Products of the tenant; `is86` is the current outlet's flag. */
@@ -71,6 +73,8 @@ export class ProductsService {
         categoryId: dto.categoryId ?? null,
         taxClassId: dto.taxClassId ?? null,
         sortOrder: dto.sortOrder ?? 0,
+        ...(dto.channels !== undefined ? { channels: [...new Set(dto.channels)] } : {}),
+        ...(dto.foodType !== undefined ? { foodType: dto.foodType } : {}),
       },
       { tenantId: auth.tenantId, outletIds: notListedAt },
     );
@@ -88,6 +92,8 @@ export class ProductsService {
     if (dto.categoryId !== undefined) data.categoryId = dto.categoryId;
     if (dto.taxClassId !== undefined) data.taxClassId = dto.taxClassId;
     if (dto.sortOrder !== undefined) data.sortOrder = dto.sortOrder;
+    if (dto.channels !== undefined) data.channels = [...new Set(dto.channels)];
+    if (dto.foodType !== undefined) data.foodType = dto.foodType;
     return this.repo.update(id, data);
   }
 
@@ -158,6 +164,7 @@ export class ProductsService {
         title: dto.is86 ? `${product.name} is out of stock` : `${product.name} is back in stock`,
         body: dto.is86 ? 'Marked out of stock (86) from the menu.' : 'Available to sell again.',
       });
+      await this.online?.onAvailabilityChanged(auth.outletId, [id], !dto.is86);
     }
     return { ...product, is86: dto.is86 };
   }

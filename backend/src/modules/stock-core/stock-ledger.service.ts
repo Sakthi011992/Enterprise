@@ -1,8 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Prisma, StockMovement, StockMovementType } from '@prisma/client';
 import { apiError } from '../../common/filters/api-error';
 import { businessDateFor, toDateOnly } from '../../common/pricing/business-date';
 import { RealtimeEvent } from '../realtime/realtime.types';
+import { OnlineHooks } from '../online/online-hooks';
 import { movementValue, recipeQty, weightedAverage } from './stock-math';
 import { LedgerLocation, LedgerProduct, StockLedgerRepository } from './stock-ledger.repository';
 
@@ -42,7 +43,10 @@ const RESTOCK_TYPES: StockMovementType[] = ['RECEIPT', 'TRANSFER_IN', 'COUNT_ADJ
 export class StockLedgerService {
   private readonly logger = new Logger(StockLedgerService.name);
 
-  constructor(private readonly repo: StockLedgerRepository) {}
+  constructor(
+    private readonly repo: StockLedgerRepository,
+    @Optional() private readonly online?: OnlineHooks,
+  ) {}
 
   /**
    * Writes the movements, updates the levels and the weighted average (receipts), and runs the
@@ -204,6 +208,7 @@ export class StockLedgerService {
         event: 'menu.item86',
         payload: { productId, name: product.name, is86: true, auto: true },
       });
+      await this.online?.onAvailabilityChanged(ctx.outletId, [productId], false);
     }
     return { eightySixed };
   }
@@ -322,6 +327,7 @@ export class StockLedgerService {
         event: 'menu.item86',
         payload: { productId, name: product.name, is86: false, auto: false },
       });
+      await this.online?.onAvailabilityChanged(ctx.outletId, [productId], true);
     }
   }
 
