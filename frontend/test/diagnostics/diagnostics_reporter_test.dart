@@ -49,6 +49,12 @@ DiagnosticsReporter _reporter(
   return r;
 }
 
+ErrorInterceptorHandler _handler() {
+  final h = ErrorInterceptorHandler();
+  h.future.ignore();
+  return h;
+}
+
 void _error(DiagnosticsReporter r, [String message = 'boom']) =>
     r.report(severity: DiagSeverity.error, code: 'X', message: message);
 
@@ -229,11 +235,11 @@ void main() {
       final t = _FakeTransport();
       final r = _reporter(t);
       final i = DiagnosticsInterceptor(r);
-      i.onError(fail(status: 503), ErrorInterceptorHandler());
-      i.onError(fail(type: DioExceptionType.receiveTimeout), ErrorInterceptorHandler());
-      i.onError(fail(status: 404), ErrorInterceptorHandler());
-      i.onError(fail(type: DioExceptionType.connectionError), ErrorInterceptorHandler());
-      i.onError(fail(status: 500, path: '/diagnostics/client-events'), ErrorInterceptorHandler());
+      i.onError(fail(status: 503), _handler());
+      i.onError(fail(type: DioExceptionType.receiveTimeout), _handler());
+      i.onError(fail(status: 404), _handler());
+      i.onError(fail(type: DioExceptionType.connectionError), _handler());
+      i.onError(fail(status: 500, path: '/diagnostics/client-events'), _handler());
       expect(r.pending, 2);
       await r.flush();
       final events = (t.sent.single['events'] as List).cast<Map>();
