@@ -1,9 +1,10 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { AppFeature } from '@prisma/client';
 import { PaginationDto, buildMeta } from '../../common/dto/pagination.dto';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { apiError } from '../../common/filters/api-error';
+import { LimitService } from '../entitlements/limit.service';
 import { CreateUserDto, SetUserOutletsDto, UpdateUserDto } from './dto/user.dto';
 import { OutletAssignment, UserRow, UsersRepository } from './users.repository';
 
@@ -33,7 +34,10 @@ function toUserDto(row: UserRow) {
 
 @Injectable()
 export class UsersService {
-  constructor(private repo: UsersRepository) {}
+  constructor(
+    private repo: UsersRepository,
+    @Optional() private limits?: LimitService, // Phase 11 S-C
+  ) {}
 
   async findAll(q: PaginationDto, auth: AuthUser) {
     const { rows, total } = await this.repo.listForTenant(auth.tenantId, q.search, q.skip, q.limit);
@@ -62,6 +66,7 @@ export class UsersService {
    * for the legacy role exists, the user is assigned to that outlet as default.
    */
   async create(dto: CreateUserDto, auth: AuthUser) {
+    await this.limits?.assertCanAdd(auth.tenantId, 'users'); // Phase 11 S-C: 403 LIMIT_REACHED
     const roleName = dto.roleName ?? 'USER';
     const roleId = await this.roleIdOrThrow(roleName);
     const passwordHash = await bcrypt.hash(dto.password, 10);
