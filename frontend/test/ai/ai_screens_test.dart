@@ -129,10 +129,10 @@ void main() {
     expect(k('ai-skip-issues'), findsNothing);
 
     // nothing left to skip: Apply works and sends the flag
-    expect(find.text('Apply 185 changes'), findsOneWidget);
+    expect(find.text('Apply 186 changes'), findsOneWidget);
     await tapKey(tester, 'ai-apply');
     await aiLoad(tester);
-    expect(find.text('185 applied · 1 skipped · 0 failed'), findsOneWidget);
+    expect(find.text('186 applied · 0 skipped · 0 failed'), findsOneWidget);
     await waitToast(tester);
   });
 
