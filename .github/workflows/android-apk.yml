@@ -1,0 +1,52 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['frontend/**', '.github/workflows/android-apk.yml']
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'Default API address baked into the app (can be changed in the app under "Server address")'
+        required: false
+        default: 'http://localhost:3000/api/v1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Build release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: frontend
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Pub get + gen-l10n
+        run: flutter --version && flutter pub get && flutter gen-l10n
+      - name: Build APK
+        env:
+          API_BASE_URL: ${{ github.event.inputs.api_base_url || 'http://localhost:3000/api/v1' }}
+        run: flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL" --dart-define=APP_VERSION="${GITHUB_SHA:0:7}"
+      - name: Rename
+        run: cp build/app/outputs/flutter-apk/app-release.apk "build/pos-billing-${GITHUB_SHA:0:7}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pos-billing-apk
+          path: frontend/build/pos-billing-*.apk
+          retention-days: 30

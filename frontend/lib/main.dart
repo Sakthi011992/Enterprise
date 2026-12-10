@@ -3,6 +3,7 @@ import 'l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'core/config/app_config.dart';
 import 'core/diagnostics/saas_lifecycle.dart'; // phase 11 S-G
 import 'core/providers.dart';
 import 'core/router/app_router.dart';
@@ -14,6 +15,7 @@ import 'features/themes/domain/theme_admin_providers.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SessionStore.init();
+  await AppConfig.init();
   final session = SessionStore();
   final themeCacheBox = await Hive.openBox('theme_cache');
   final themeModeBox = await Hive.openBox('theme_mode');

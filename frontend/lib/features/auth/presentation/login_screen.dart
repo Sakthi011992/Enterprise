@@ -8,6 +8,7 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/ui.dart';
 import 'auth_scaffold.dart';
+import 'server_address_dialog.dart';
 
 /// Password sign-in. Navigation after success is done by the router redirect.
 class LoginScreen extends ConsumerStatefulWidget {
@@ -123,6 +124,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               onPressed: () => context.go('/pin'),
             ),
           ],
+          SizedBox(height: t.spacing.md),
+          Center(
+            child: TextButton.icon(
+              icon: const Icon(Icons.dns_outlined, size: 18),
+              label: const Text('Server address'),
+              onPressed: () => showServerAddressDialog(context),
+            ),
+          ),
         ],
       ),
     );
