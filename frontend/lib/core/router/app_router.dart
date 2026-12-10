@@ -31,6 +31,9 @@ import '../../features/online/presentation/online_board_screen.dart';
 import '../../features/online/presentation/online_settings_screen.dart';
 import '../../features/online/presentation/settlements_screen.dart';
 // end phase 10 N-F
+// phase 11 S-H
+import '../../features/ai/presentation/ai_screen.dart';
+// end phase 11 S-H
 import '../../features/inventory/presentation/inventory_screen.dart';
 import '../../features/inventory/presentation/stock_count_screen.dart';
 import '../../features/inventory/presentation/stock_item_editor_screen.dart';
@@ -86,6 +89,18 @@ import '../../features/themes/presentation/appearance_settings_page.dart';
 import '../../features/themes/presentation/theme_editor_page.dart';
 import '../../features/themes/presentation/themes_list_page.dart';
 import '../../features/users/presentation/users_screen.dart';
+// phase 11 S-G: entitlements, Subscription and Monitoring.
+import '../../features/monitoring/presentation/monitoring_screen.dart';
+import '../../features/subscription/presentation/subscription_screen.dart';
+import '../entitlements/entitlements_provider.dart';
+import '../entitlements/feature_nav.dart';
+import '../entitlements/locked_feature_screen.dart';
+// end phase 11 S-G
+// phase 11 S-F: Platform console.
+import '../../features/platform/data/platform_providers.dart';
+import '../../features/platform/data/platform_session_controller.dart';
+import '../../features/platform/platform_routes.dart';
+// end phase 11 S-F
 import '../auth/permission_keys.dart';
 import '../auth/permissions.dart';
 import '../auth/session_controller.dart';
@@ -131,6 +146,11 @@ final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.onDispose(refresh.dispose);
   ref.listen<SessionState>(sessionProvider, (_, __) => refresh.value++);
+  // phase 11 S-G: a plan change, a mode change or an outlet toggle re-runs the redirect.
+  ref.listen<String>(entitlementsProvider.select((e) => e.routingKey), (_, __) => refresh.value++);
+  // phase 11 S-F: the Platform console has its own session; its changes re-run the redirect too.
+  ref.listen<PlatformSessionState>(platformSessionProvider, (_, __) => refresh.value++);
+  // end phase 11 S-F
 
   bool _isForbidden(String path) {
     final session = ref.read(sessionProvider).session;
@@ -149,6 +169,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     if (isBookingPublicPath(path)) return null;
     // phase 10 N-G: own online ordering and tracking pages.
     if (isOrderPublicPath(path)) return null;
+    // phase 11 S-F: Platform console pages use their own session, not the venue one.
+    if (isPlatformPath(path)) {
+      final platform = ref.read(platformSessionProvider.notifier);
+      platform.ensureRestored();
+      return platformRedirect(path, ref.read(platformSessionProvider));
+    }
+    // end phase 11 S-F
 
     final legacy = _legacyRedirects[path];
     if (legacy != null) return legacy;
@@ -175,6 +202,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Avoid a redirect loop when the home route is itself not permitted.
       return path == home ? null : home;
     }
+    // phase 11 S-G: locked features and a suspended subscription.
+    final locked = entitlementRedirect(
+      path,
+      ref.read(entitlementsProvider),
+      admin: isSubscriptionAdmin(session),
+    );
+    if (locked != null) return locked;
     return null;
   }
 
@@ -196,6 +230,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/t/:qrToken',
         builder: (_, state) => GuestScreen(qrToken: state.pathParameters['qrToken']!),
       ),
+      // phase 11 S-F
+      ...platformRoutes(),
+      // end phase 11 S-F
       // Kiosk display: full screen, outside the shell.
       GoRoute(path: '/kiosk', builder: (_, __) => const KioskDisplayScreen()),
       // Walk-in queue (Phase 5, Q-E): public, outside the shell. `/queue/monitor`
@@ -234,6 +271,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, child) => AppShell(location: state.uri.path, child: child),
         routes: [
           GoRoute(path: '/dashboard', builder: (_, __) => const DashboardScreen()),
+          // phase 11 S-G
+          GoRoute(
+            path: '/locked',
+            builder: (_, state) => LockedFeatureScreen(
+              feature: state.uri.queryParameters['feature'],
+              reason: state.uri.queryParameters['reason'],
+            ),
+          ),
+          GoRoute(path: '/settings/subscription', builder: (_, __) => const SubscriptionScreen()),
+          GoRoute(path: '/settings/monitoring', builder: (_, __) => const MonitoringScreen()),
+          // end phase 11 S-G
           GoRoute(
             path: '/pos',
             builder: (_, state) => PosScreen(tableId: state.uri.queryParameters['tableId']),
@@ -329,6 +377,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/online/settlements', builder: (_, __) => const SettlementsScreen()),
           GoRoute(path: '/settings/online', builder: (_, __) => const OnlineSettingsScreen()),
           // end phase 10 N-F
+          // phase 11 S-H
+          GoRoute(path: '/ai', builder: (_, __) => const AiScreen()),
+          // end phase 11 S-H
           GoRoute(path: '/menu/availability', builder: (_, __) => const AvailabilityScreen()),
           // phase 9 M-E
           GoRoute(path: '/ho', builder: (_, __) => const HoScreen()),

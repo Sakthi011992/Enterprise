@@ -5772,5 +5772,1291 @@
         "type": "String"
       }
     }
+  },
+  "sub_err_generic": "Something went wrong. Try again.",
+  "sub_err_network": "Couldn’t reach the server. Check your connection.",
+  "sub_err_forbidden": "You don’t have permission to do this.",
+  "sub_err_dependency": "Other features need this one. Turn those off first.",
+  "sub_err_dependency_with": "These features need it: {names}. Turn them off first.",
+  "@sub_err_dependency_with": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_err_not_in_plan": "This feature is not in your plan.",
+  "sub_err_read_only": "Your subscription is read-only. Pay the open invoice to make changes.",
+  "sub_err_limit": "You have reached a limit of your plan.",
+  "sub_upgrade": "Upgrade",
+  "sub_upgrade_to": "Upgrade to {plan}",
+  "@sub_upgrade_to": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_cancel": "Cancel",
+  "sub_close": "Close",
+  "sub_no_access": "You don’t have access to this page.",
+  "sub_locked_title": "This feature is not in your plan",
+  "sub_locked_admin_body": "Upgrade your plan to use it. The platform team approves upgrade requests.",
+  "sub_locked_staff_body": "Ask an admin of your venue to upgrade the plan.",
+  "sub_locked_outlet_title": "Switched off at this outlet",
+  "sub_locked_outlet_body": "An admin can turn it on for this outlet in Settings, Subscription.",
+  "sub_locked_suspended_title": "Subscription suspended",
+  "sub_locked_suspended_body": "Only Subscription, invoices and data export are available. Your data is safe.",
+  "sub_locked_open_subscription": "Open Subscription",
+  "sub_banner_action": "Open Subscription",
+  "sub_banner_past_due": "Your subscription payment is past due.",
+  "sub_banner_grace": "Your subscription is in its grace period. Pay soon to avoid read-only mode.",
+  "sub_banner_read_only": "Your subscription is read-only: no new orders or edits. Open orders can still be settled.",
+  "sub_banner_suspended": "Your subscription is suspended. Only Subscription and data export are available.",
+  "sub_banner_generic": "Check your subscription.",
+  "sub_banner_due": "Due {date}.",
+  "@sub_banner_due": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_title": "Subscription & features",
+  "sub_breadcrumb": "Settings",
+  "sub_export_data": "Export my data",
+  "sub_export_started": "Export started. We will notify you when it is ready.",
+  "sub_pending_requests": "{count, plural, =1{1 change request is waiting for approval.} other{{count} change requests are waiting for approval.}}",
+  "@sub_pending_requests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sub_plan_title": "Plan",
+  "sub_cycle_monthly": "Monthly",
+  "sub_cycle_yearly": "Yearly",
+  "sub_billed_monthly": "Billed monthly",
+  "sub_billed_yearly": "Billed yearly",
+  "sub_renews_on": "renews {date}",
+  "@sub_renews_on": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_plan_current": "Current",
+  "sub_plan_downgrade": "Downgrade",
+  "sub_plan_talk_to_sales": "Talk to sales",
+  "sub_plan_custom_price": "Custom pricing",
+  "sub_plan_price": "{price} / {unit}",
+  "@sub_plan_price": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_per_month": "month",
+  "sub_per_year": "year",
+  "sub_unlimited": "Unlimited",
+  "sub_features_title": "Features",
+  "sub_outlet_label": "Outlet",
+  "sub_needs": "needs {names}",
+  "@sub_needs": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_status_included": "Included",
+  "sub_status_addon_active": "Add-on active",
+  "sub_status_override": "Enabled by support",
+  "sub_status_not_in_plan": "Not in plan",
+  "sub_usage_title": "Usage this month",
+  "sub_usage_users": "Users",
+  "sub_usage_screens": "Screens",
+  "sub_usage_outlets": "Outlets",
+  "sub_usage_whatsapp": "WhatsApp messages",
+  "sub_usage_ai": "AI credits",
+  "sub_usage_storage": "Storage",
+  "sub_limit_reached": "{name} limit reached. Add an add-on or upgrade to continue.",
+  "@sub_limit_reached": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_buy_addon": "Buy add-on",
+  "sub_invoices_title": "Invoices",
+  "sub_invoices_empty": "No invoices yet.",
+  "sub_invoice_paid": "Paid",
+  "sub_invoice_overdue": "Overdue",
+  "sub_invoice_void": "Void",
+  "sub_invoice_due": "Due",
+  "sub_invoice_due_on": "due {date}",
+  "@sub_invoice_due_on": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_invoice_pdf": "PDF",
+  "sub_pdf_saved": "Saved {name}",
+  "@sub_pdf_saved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_request_sent": "Request sent. The platform team will review it.",
+  "sub_request_title_upgrade": "Request upgrade to {plan}",
+  "@sub_request_title_upgrade": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_request_title_downgrade": "Request downgrade to {plan}",
+  "@sub_request_title_downgrade": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_request_title_sales": "Talk to sales",
+  "sub_request_title_addon": "Request an add-on",
+  "sub_request_title_remove_addon": "Remove an add-on",
+  "sub_request_title_cycle": "Change billing cycle",
+  "sub_request_hint": "The platform team approves requests. Billing follows, with the change prorated by days.",
+  "sub_request_hint_downgrade": "Downgrades take effect at your next renewal.",
+  "sub_request_no_addons": "Every add-on is already active.",
+  "sub_request_addon_label": "Add-on",
+  "sub_request_note_label": "Note (optional)",
+  "sub_request_send": "Send request",
+  "sub_mon_title": "Monitoring & support",
+  "sub_download_logs": "Download my logs",
+  "sub_logs_saved": "Logs saved.",
+  "sub_raise_ticket": "Raise a ticket with logs",
+  "sub_consent_title": "What can our support team see?",
+  "sub_consent_hint": "You can change or revoke this at any time. Every change is logged.",
+  "sub_consent_saved": "Support access updated.",
+  "sub_level_off": "Off",
+  "sub_level_off_body": "Nothing is sent",
+  "sub_level_errors": "Errors only",
+  "sub_level_errors_body": "Crashes and failed requests",
+  "sub_level_standard": "Standard",
+  "sub_level_standard_body": "Errors, speed and device health",
+  "sub_level_full": "Full diagnostic",
+  "sub_level_full_body": "Detailed logs for 24 hours",
+  "sub_level_live": "Live support session",
+  "sub_level_live_body": "Support views a device live, approved each time",
+  "sub_masking_note": "Always masked before it leaves your venue: names, phone numbers, emails, card details, PINs and passwords.",
+  "sub_health_title": "System health",
+  "sub_health_ok": "All systems normal",
+  "sub_health_warn": "Needs attention",
+  "sub_health_down": "Something is down",
+  "sub_tile_pos_sync": "POS sync",
+  "sub_tile_printers": "Printers",
+  "sub_tile_payments": "Payments",
+  "sub_tile_whatsapp": "WhatsApp",
+  "sub_tile_screens": "Screens",
+  "sub_tile_offline_queue": "Offline queue",
+  "sub_tile_online": "Online channels",
+  "sub_app_version": "App version {version}",
+  "@sub_app_version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_issues_title": "Recent issues",
+  "sub_issues_empty": "No issues in the last day.",
+  "sub_issue_open": "Open",
+  "sub_issue_auto_fixed": "Auto-fixed",
+  "sub_issue_sent": "Sent to support",
+  "sub_issue_resolved": "Resolved",
+  "sub_issue_restart": "Restart device",
+  "sub_issue_retry": "Retry",
+  "sub_issue_action_sent": "Done. It may take a minute to show.",
+  "sub_checks_title": "Automatic checks",
+  "sub_checks_every": "Every 10 minutes",
+  "sub_check_pass": "Pass",
+  "sub_check_fail": "Fail",
+  "sub_access_log_title": "Support access log",
+  "sub_access_log_empty": "Support has not accessed your data.",
+  "sub_end_all_button": "End all support access",
+  "sub_end_all_title": "End all support access?",
+  "sub_end_all_body": "This ends every live session and sets sharing to Errors only. You can turn it back on at any time.",
+  "sub_end_all_confirm": "End all access",
+  "sub_end_all_done": "All support access ended.",
+  "sub_tickets_title": "Support tickets",
+  "sub_tickets_empty": "No tickets yet.",
+  "sub_ticket_title": "Raise a ticket with logs",
+  "sub_ticket_hint": "We attach the last hour of masked events, system health and app versions.",
+  "sub_ticket_subject": "Subject",
+  "sub_ticket_details": "What happened?",
+  "sub_ticket_send": "Send ticket",
+  "sub_ticket_sent": "Ticket #{number} sent to support.",
+  "@sub_ticket_sent": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "sub_note_label": "Reply",
+  "sub_note_send": "Send reply",
+  "sub_note_you": "You",
+  "sub_note_support": "Support",
+  "sub_session_title": "Support wants to view your venue",
+  "sub_session_body": "{who} asked for a live support session. Everything they do is logged here.",
+  "@sub_session_body": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_session_support": "Support",
+  "sub_session_whole_venue": "Whole venue",
+  "sub_session_minutes": "How long?",
+  "sub_minutes": "{count} min",
+  "@sub_minutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sub_session_approve": "Approve",
+  "sub_session_decline": "Decline",
+  "sub_session_banner": "{who} is asking for a live support session.",
+  "@sub_session_banner": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_session_review": "Review",
+  "sub_session_chip": "Support session · {time}",
+  "@sub_session_chip": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sub_session_end": "End session",
+  "sub_scope_logs": "Logs",
+  "sub_scope_actions": "Actions",
+  "sub_scope_view_as": "View as venue (read-only)",
+  "ai_title": "AI Assistant",
+  "ai_breadcrumb": "Admin",
+  "ai_credits_chip": "AI credits {left} / {limit}",
+  "@ai_credits_chip": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_credits_unlimited": "AI credits · unlimited",
+  "ai_setup_checklist": "Setup checklist",
+  "ai_checklist_progress": "{done} / {total}",
+  "@ai_checklist_progress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_change_history": "Change history",
+  "ai_close": "Close",
+  "ai_dismiss": "Dismiss",
+  "ai_done": "Done",
+  "ai_thread_empty": "Tell me what to set up, or attach a menu or staff file.",
+  "ai_msg_hint": "Message the assistant",
+  "ai_send": "Send",
+  "ai_attach": "Attach file",
+  "ai_drop_hint": "Attach Excel, CSV, PDF or photos of menus",
+  "ai_remove_file": "Remove file",
+  "ai_file_rows": "{count, plural, =1{1 row} other{{count} rows}}",
+  "@ai_file_rows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_review_proposal": "Review changes",
+  "ai_qa_floor": "Create floor plan",
+  "ai_qa_theme": "Theme from logo",
+  "ai_qa_soon": "Coming soon",
+  "ai_qa_translate": "Translate menu to Tamil",
+  "ai_qa_translate_msg": "Translate my menu to Tamil",
+  "ai_qa_queue": "Set up queue display",
+  "ai_map_title": "Column mapping · {file}",
+  "@ai_map_title": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "ai_map_save": "Save mapping for next time",
+  "ai_map_saved": "Mapping saved",
+  "ai_map_col_file": "Column in your file",
+  "ai_map_col_target": "Maps to",
+  "ai_map_col_conf": "Confidence",
+  "ai_map_col_sample": "Sample",
+  "ai_map_build": "Build preview",
+  "ai_conf_high": "High",
+  "ai_conf_check": "Check",
+  "ai_conf_low": "Low",
+  "ai_kind_label": "Import type",
+  "ai_kind_menu": "Menu",
+  "ai_kind_staff": "Staff",
+  "ai_kind_inventory": "Inventory items",
+  "ai_kind_vendors": "Vendors",
+  "ai_kind_price_rule": "Price rule",
+  "ai_kind_translations": "Translations",
+  "ai_t_item_name": "Item name",
+  "ai_t_name": "Name",
+  "ai_t_category": "Category",
+  "ai_t_price": "Price",
+  "ai_t_tax_class": "Tax class",
+  "ai_t_food_type": "Food type",
+  "ai_t_description": "Description",
+  "ai_t_sku": "SKU",
+  "ai_t_username": "Username",
+  "ai_t_phone": "Phone",
+  "ai_t_email": "Email",
+  "ai_t_persona": "Persona",
+  "ai_t_outlet": "Outlet",
+  "ai_t_unit": "Unit",
+  "ai_t_cost": "Cost",
+  "ai_t_quantity": "Opening stock",
+  "ai_t_contact": "Contact person",
+  "ai_t_gstin": "GSTIN",
+  "ai_t_address": "Address",
+  "ai_t_ignore": "Ignore",
+  "ai_t_variant_price": "Variant price · {label}",
+  "@ai_t_variant_price": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "ai_prev_title": "Preview changes",
+  "ai_tab_new": "New",
+  "ai_tab_update": "Update",
+  "ai_tab_needs": "Needs input",
+  "ai_tab_all": "All",
+  "ai_tab_count": "{label} {count}",
+  "@ai_tab_count": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_col_row": "Row",
+  "ai_col_item": "Item",
+  "ai_col_category": "Category",
+  "ai_col_price": "Price",
+  "ai_col_30": "30 ml",
+  "ai_col_bottle": "Bottle",
+  "ai_col_tax": "Tax",
+  "ai_col_detail": "Detail",
+  "ai_col_result": "Result",
+  "ai_res_ready": "Ready",
+  "ai_res_update": "Will update",
+  "ai_res_skip": "Skipped",
+  "ai_issue_price_missing": "Price missing",
+  "ai_issue_duplicate": "Duplicate: update or skip?",
+  "ai_issue_unknown_category": "Unknown category",
+  "ai_issue_not_a_number": "Not a number",
+  "ai_issue_unknown_tax_class": "Unknown tax class",
+  "ai_issue_unknown_persona": "Unknown persona",
+  "ai_issue_over_limit": "Over your plan limit",
+  "ai_edit": "Edit",
+  "ai_edit_save": "Save row",
+  "ai_field_name": "Name",
+  "ai_field_category": "Category",
+  "ai_field_price": "Price",
+  "ai_row_update_existing": "Update existing",
+  "ai_row_skip": "Skip row",
+  "ai_create_cats": "Create missing categories",
+  "ai_skip_issues": "Skip rows with issues",
+  "ai_apply": "Apply {count, plural, =1{1 change} other{{count} changes}}",
+  "@ai_apply": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_apply_blocked": "{count, plural, =1{1 row needs} other{{count} rows need}} your input. Fix them or skip rows with issues.",
+  "@ai_apply_blocked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_over_limit": "{count, plural, =1{1 row is} other{{count} rows are}} over your plan limit and can’t be added yet. Upgrade your plan to add them.",
+  "@ai_over_limit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_nothing_changes": "Nothing changes until you apply. You can undo the whole import afterwards.",
+  "ai_show_more": "Show {count} more",
+  "@ai_show_more": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_rows_none": "No rows here.",
+  "ai_result_title": "Import applied",
+  "ai_result_title_partial": "Import partly applied",
+  "ai_result_title_undone": "Import undone",
+  "ai_result_summary": "{applied} applied · {skipped} skipped · {failed} failed",
+  "@ai_result_summary": {
+    "placeholders": {
+      "applied": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_result_undo": "Undo the whole import",
+  "ai_result_undone": "Undone. Everything this import created was removed.",
+  "ai_undo_title": "Undo this import?",
+  "ai_undo_message": "Everything it created is removed, and items it changed go back to how they were.",
+  "ai_undo_confirm": "Undo import",
+  "ai_invite_title": "Invite links",
+  "ai_invite_note": "Staff set their own password from the link. No passwords were imported.",
+  "ai_copy": "Copy",
+  "ai_copy_all": "Copy all links",
+  "ai_copied": "Copied",
+  "ai_hist_empty": "No changes yet.",
+  "ai_hist_applied": "Applied",
+  "ai_hist_partial": "Partly applied",
+  "ai_hist_undone": "Undone",
+  "ai_hist_discarded": "Discarded",
+  "ai_hist_draft": "Draft",
+  "ai_hist_counts": "{created} new · {update} updated · {needs} needing input",
+  "@ai_hist_counts": {
+    "placeholders": {
+      "created": {
+        "type": "int"
+      },
+      "update": {
+        "type": "int"
+      },
+      "needs": {
+        "type": "int"
+      }
+    }
+  },
+  "ai_hist_undo": "Undo",
+  "ai_hist_open": "Open",
+  "ai_cl_menu": "Menu",
+  "ai_cl_taxes": "Taxes",
+  "ai_cl_staff": "Staff",
+  "ai_cl_floor": "Floor plan",
+  "ai_cl_printers": "Printers",
+  "ai_cl_payments": "Payment methods",
+  "ai_cl_theme": "Theme & branding",
+  "ai_err_credits": "You’ve used all your AI credits for this month. Buy an AI credits add-on, or wait for the next cycle.",
+  "ai_err_not_configured": "The AI assistant isn’t set up on this server yet. Ask your platform admin to add an AI key.",
+  "ai_err_not_in_plan": "The AI Assistant isn’t part of your plan. Upgrade or buy the add-on to use it.",
+  "ai_err_issues": "Some rows still need your input.",
+  "ai_err_file_big": "That file is too large (10 MB at most).",
+  "ai_err_network": "Couldn’t reach the server. Check your connection.",
+  "ai_err_forbidden": "You don’t have access to this.",
+  "ai_err_generic": "Something went wrong. Try again.",
+  "ai_ins_yesterday": "Yesterday at a glance",
+  "ai_ins_by_ai": "Written by AI",
+  "ai_ins_forecast": "Next 7 days",
+  "ai_ins_day": "Day",
+  "ai_ins_net": "Sales",
+  "ai_ins_covers": "Covers",
+  "ai_ins_prep": "Top items to prep",
+  "ai_ins_qty": "{qty} expected",
+  "@ai_ins_qty": {
+    "placeholders": {
+      "qty": {
+        "type": "int"
+      }
+    }
+  },
+  "plt_dash": "—",
+  "plt_cancel": "Cancel",
+  "plt_close": "Close",
+  "plt_save": "Save",
+  "plt_add": "Add",
+  "plt_approve": "Approve",
+  "plt_reject": "Reject",
+  "plt_search": "Search",
+  "plt_search_hint": "Search name or city",
+  "plt_err_generic": "Something went wrong. Try again.",
+  "plt_err_network": "Couldn't reach the server. Check your connection.",
+  "plt_err_totp_invalid": "That code didn't work. Check your device's clock and try the new code.",
+  "plt_err_too_many": "Too many attempts. Try again in 15 minutes.",
+  "plt_err_credentials": "Wrong email or password.",
+  "plt_err_credentials_missing": "Enter your work email and password.",
+  "plt_err_challenge": "That sign-in expired. Start again.",
+  "plt_err_ip": "This network is not allowed. Connect to the company VPN.",
+  "plt_err_forbidden": "Only a Super Admin can do this.",
+  "plt_err_consent": "This tenant has not allowed log access. Ask for a live session.",
+  "plt_err_reason": "A reason is required.",
+  "plt_err_session_inactive": "The session is not active.",
+  "plt_err_code_format": "Enter the 6-digit code from your authenticator app.",
+  "plt_err_required": "Required",
+  "plt_err_trial_days": "Enter 0 to 90 days (0 = paid now).",
+  "plt_err_limit_number": "Limits must be whole numbers.",
+  "plt_err_price": "Enter both prices as numbers.",
+  "plt_err_flag_required": "Enter the feature flag to roll back.",
+  "plt_err_message_required": "Write a message to the customer first.",
+  "plt_err_date": "Use the date format yyyy-mm-dd.",
+  "plt_status_trial": "Trial",
+  "plt_status_trial_days": "Trial · {days} d left",
+  "@plt_status_trial_days": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "plt_status_active": "Active",
+  "plt_status_past_due": "Past due",
+  "plt_status_grace": "Grace",
+  "plt_status_read_only": "Read-only",
+  "plt_status_suspended": "Suspended",
+  "plt_status_cancelled": "Cancelled",
+  "plt_health_ok": "OK",
+  "plt_health_issues": "Issues",
+  "plt_health_incident": "Incident",
+  "plt_consent_off": "Off",
+  "plt_consent_errors": "Errors only",
+  "plt_consent_standard": "Standard",
+  "plt_consent_full": "Full diagnostic",
+  "plt_cycle_monthly": "Monthly",
+  "plt_cycle_yearly": "Yearly",
+  "plt_ago_now": "Now",
+  "plt_ago_minutes": "{n} min",
+  "@plt_ago_minutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "plt_ago_hours": "{n} h",
+  "@plt_ago_hours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "plt_ago_days": "{n} d",
+  "@plt_ago_days": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "plt_limit_users": "Users",
+  "plt_limit_screens": "Screens",
+  "plt_limit_outlets": "Outlets",
+  "plt_limit_whatsapp": "WhatsApp messages / month",
+  "plt_limit_ai": "AI credits / month",
+  "plt_limit_storage": "Storage (GB)",
+  "plt_stage_off": "Off",
+  "plt_stage_internal": "Internal",
+  "plt_stage_beta": "Beta",
+  "plt_stage_25": "25%",
+  "plt_stage_all": "All",
+  "plt_inv_paid": "Paid",
+  "plt_inv_overdue": "Overdue",
+  "plt_inv_void": "Void",
+  "plt_inv_draft": "Draft",
+  "plt_inv_issued": "Issued",
+  "plt_req_upgrade": "Upgrade to {plan}",
+  "@plt_req_upgrade": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_req_downgrade": "Downgrade to {plan}",
+  "@plt_req_downgrade": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_req_add_addon": "Add {addon}",
+  "@plt_req_add_addon": {
+    "placeholders": {
+      "addon": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_req_remove_addon": "Remove {addon}",
+  "@plt_req_remove_addon": {
+    "placeholders": {
+      "addon": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_req_cycle": "Change billing to {cycle}",
+  "@plt_req_cycle": {
+    "placeholders": {
+      "cycle": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_signin_kicker": "PLATFORM CONSOLE · STAFF ONLY",
+  "plt_signin_title": "Pub ERP platform",
+  "plt_signin_subtitle": "For Super Admins and Support agents. Venue staff sign in at the venue app.",
+  "plt_signin_footer": "Every platform sign-in is logged. Access needs company VPN or an approved IP.",
+  "plt_step_of": "Step {step} of {total}",
+  "@plt_step_of": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "plt_signin_heading": "Sign in",
+  "plt_email": "Work email",
+  "plt_password": "Password",
+  "plt_continue": "Continue",
+  "plt_signin_sso": "Single sign-on with your company account is also supported.",
+  "plt_enrol_heading": "Set up your authenticator",
+  "plt_enrol_hint": "Scan this QR code with an authenticator app, or type the secret in. Then enter the 6-digit code it shows.",
+  "plt_enrol_secret_label": "Secret key",
+  "plt_code_heading": "Enter your 6-digit code",
+  "plt_code_hint": "From your authenticator app. Codes change every 30 seconds.",
+  "plt_code_label": "6-digit code",
+  "plt_trust_browser": "Trust this browser for 12 hours",
+  "plt_verify": "Verify & sign in",
+  "plt_use_other_account": "Use a different account",
+  "plt_lost_device": "Lost your device? Another Super Admin must reset your 2FA.",
+  "plt_console_title": "Platform console",
+  "plt_tab_tenants": "Tenants",
+  "plt_tab_plans": "Plans & features",
+  "plt_tab_revenue": "Usage & revenue",
+  "plt_tab_support": "Support",
+  "plt_role_super_admin": "Super Admin",
+  "plt_role_support": "Support",
+  "plt_sign_out": "Sign out",
+  "plt_tenants_title": "Tenants",
+  "plt_tenants_title_count": "Tenants · {count}",
+  "@plt_tenants_title_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plt_new_tenant": "New tenant",
+  "plt_tenants_empty": "No tenants match these filters.",
+  "plt_requests_title": "Plan requests · {count}",
+  "@plt_requests_title": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plt_filter_plan": "Plan",
+  "plt_filter_status": "Status",
+  "plt_filter_all_plans": "All plans",
+  "plt_filter_all_statuses": "All statuses",
+  "plt_col_tenant": "Tenant",
+  "plt_col_plan": "Plan",
+  "plt_col_outlets": "Outlets",
+  "plt_col_mrr": "MRR",
+  "plt_col_health": "Health",
+  "plt_col_status": "Status",
+  "plt_col_last_active": "Last active",
+  "plt_addons_count": "{count, plural, =1{1 add-on} other{{count} add-ons}}",
+  "@plt_addons_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plt_plan_trial_suffix": "trial",
+  "plt_toast_tenant_created": "Tenant created.",
+  "plt_toast_request_approved": "Request approved.",
+  "plt_toast_request_rejected": "Request rejected.",
+  "plt_detail_plan": "Plan",
+  "plt_detail_billing": "Billing",
+  "plt_renews_on": "Renews {date}",
+  "@plt_renews_on": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_since": "{status} since {date}",
+  "@plt_since": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_addons_heading": "Add-ons",
+  "plt_effective": "Apply",
+  "plt_effective_now": "Now (prorated)",
+  "plt_effective_renewal": "At renewal",
+  "plt_apply_plan": "Apply plan change",
+  "plt_overrides_heading": "Overrides for this tenant",
+  "plt_overrides_none": "No feature overrides.",
+  "plt_override_until": "Pilot until {date}",
+  "@plt_override_until": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_add_override": "Add a feature override",
+  "plt_limits_heading": "Limit overrides",
+  "plt_plan_limit": "Plan: {limit}",
+  "@plt_plan_limit": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "plt_plan_limit_unlimited": "Plan: unlimited",
+  "plt_overrides_reason": "Reason for overrides",
+  "plt_flags_heading": "Beta and feature flags",
+  "plt_beta_tenant": "Beta tenant",
+  "plt_flag_follows_rollout": "Follows the rollout stage",
+  "plt_support_access": "Support access: {level} (set by the tenant). Viewing as the tenant needs their approval each time.",
+  "@plt_support_access": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_reactivate": "Reactivate",
+  "plt_suspend": "Suspend",
+  "plt_ask_view_as": "Ask to view as tenant",
+  "plt_save_overrides": "Save overrides",
+  "plt_suspend_title": "Suspend {name}?",
+  "@plt_suspend_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_suspend_message": "The tenant can sign in but only sees Subscription, invoices and data export. Data is never deleted.",
+  "plt_view_as_title": "Ask to view as {name}",
+  "@plt_view_as_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_view_as_message": "The tenant admin must approve each time. The session is read-only and logged.",
+  "plt_view_as_send": "Send request",
+  "plt_reason_label": "Reason",
+  "plt_toast_plan_saved": "Plan change applied.",
+  "plt_toast_overrides_saved": "Overrides saved.",
+  "plt_toast_suspended": "Tenant suspended.",
+  "plt_toast_reactivated": "Tenant reactivated.",
+  "plt_toast_view_as_sent": "Request sent to the tenant admin.",
+  "plt_nt_title": "New tenant",
+  "plt_nt_create": "Create tenant",
+  "plt_nt_name": "Tenant name",
+  "plt_nt_city": "City",
+  "plt_nt_state": "State code",
+  "plt_nt_gstin": "GSTIN (optional)",
+  "plt_nt_plan": "Plan",
+  "plt_nt_cycle": "Billing",
+  "plt_nt_trial_days": "Trial days",
+  "plt_nt_trial_hint": "0 = paid from today",
+  "plt_nt_admin_heading": "First admin",
+  "plt_nt_admin_name": "Admin name",
+  "plt_nt_admin_username": "Username",
+  "plt_nt_admin_email": "Email (optional)",
+  "plt_nt_admin_phone": "Phone (optional)",
+  "plt_nt_outlet_heading": "First outlet",
+  "plt_nt_outlet_name": "Outlet name",
+  "plt_nt_outlet_code": "Outlet code",
+  "plt_nt_timezone": "Time zone",
+  "plt_nt_created_title": "Tenant created",
+  "plt_nt_created_body": "{name} is ready. Send the admin this invite link; it works for 72 hours.",
+  "@plt_nt_created_body": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_nt_invite_label": "Invite link",
+  "plt_nt_invite_hint": "The admin sets a password from this link.",
+  "plt_plans_title": "Plans & features",
+  "plt_history": "Version history",
+  "plt_publish": "Publish plan changes",
+  "plt_plans_readonly": "You can read plans and rollouts. Only a Super Admin can change them.",
+  "plt_publish_title": "Publish plan changes?",
+  "plt_publish_message": "This publishes a new version of: {plans}. Existing customers keep their version until renewal and get 30 days notice.",
+  "@plt_publish_message": {
+    "placeholders": {
+      "plans": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_publish_confirm": "Publish",
+  "plt_toast_published": "Published. Latest version is {version}.",
+  "@plt_toast_published": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "plt_toast_addon_saved": "Add-on saved.",
+  "plt_custom": "Custom",
+  "plt_unlimited": "Unlimited",
+  "plt_col_feature_limit": "Feature / limit",
+  "plt_price_month": "Price per month",
+  "plt_price_year": "Price per year",
+  "plt_mode_included": "Included",
+  "plt_mode_addon": "Add-on",
+  "plt_mode_none": "—",
+  "plt_price_note": "Price changes apply to new subscriptions and renewals only. Existing customers get 30 days' notice by email.",
+  "plt_addons_card": "Add-ons",
+  "plt_per_month": "per month",
+  "plt_per_year": "per year",
+  "plt_history_title": "Version history",
+  "plt_version": "Version {number}",
+  "@plt_version": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "plt_rollout_title": "Feature rollout",
+  "plt_rollout_empty": "No feature flags yet.",
+  "plt_flag_label": "Feature",
+  "plt_stage_label": "Stage",
+  "plt_flag_killed": "Killed for everyone. Reason: {reason}",
+  "@plt_flag_killed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_beta_24h": "Last 24 h on beta",
+  "plt_beta_rates": "Error rate {error} (normal {normal}) · {events} events",
+  "@plt_beta_rates": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      },
+      "normal": {
+        "type": "String"
+      },
+      "events": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_beta_threshold": "Auto-rollback if errors go above {threshold}",
+  "@plt_beta_threshold": {
+    "placeholders": {
+      "threshold": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_unkill": "Switch back on",
+  "plt_kill_switch": "Kill switch",
+  "plt_move_to": "Move to {stage}",
+  "@plt_move_to": {
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_kill_title": "Kill {flag} for everyone?",
+  "@plt_kill_title": {
+    "placeholders": {
+      "flag": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_kill_message": "This turns the feature off for every tenant within 1 minute. It is logged and needs a reason.",
+  "plt_kill_confirm": "Kill feature",
+  "plt_kill_note": "The kill switch turns the feature off for every tenant within 1 minute. It's logged and needs a reason.",
+  "plt_toast_stage": "Moved to {stage}.",
+  "@plt_toast_stage": {
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_toast_killed": "Feature killed.",
+  "plt_toast_unkilled": "Feature switched back on.",
+  "plt_revenue_title": "Usage & revenue",
+  "plt_kpi_mrr": "MRR",
+  "plt_kpi_mrr_change": "{change} this month",
+  "@plt_kpi_mrr_change": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_kpi_paying": "Paying tenants",
+  "plt_kpi_paying_delta": "{delta} this month",
+  "@plt_kpi_paying_delta": {
+    "placeholders": {
+      "delta": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_kpi_trials": "Trials",
+  "plt_kpi_trials_convert": "{pct} convert",
+  "@plt_kpi_trials_convert": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_kpi_churn": "Churn (logo)",
+  "plt_kpi_churn_count": "{count} this month",
+  "@plt_kpi_churn_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plt_kpi_outlets": "Outlets live",
+  "plt_kpi_outlets_per": "{value} per tenant",
+  "@plt_kpi_outlets_per": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_mrr_by_month": "MRR by month",
+  "plt_mrr_chart_label": "MRR by month, one bar per month",
+  "plt_feature_use": "Feature use (share of tenants)",
+  "plt_pass_through": "Pass-through costs vs add-on revenue · this month",
+  "plt_pt_service": "Service",
+  "plt_pt_volume": "Volume",
+  "plt_pt_cost": "Our cost",
+  "plt_pt_billed": "Billed to tenants",
+  "plt_pt_margin": "Margin",
+  "plt_svc_whatsapp": "WhatsApp messages",
+  "plt_svc_ai": "AI Assistant credits",
+  "plt_svc_sms": "SMS fallback",
+  "plt_invoices_title": "SaaS invoices",
+  "plt_invoices_empty": "No invoices match this filter.",
+  "plt_inv_due": "Due {date}",
+  "@plt_inv_due": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_record_payment": "Record payment",
+  "plt_pdf": "PDF",
+  "plt_toast_payment_recorded": "Payment recorded for {number}.",
+  "@plt_toast_payment_recorded": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_toast_pdf": "PDF ready: {file}",
+  "@plt_toast_pdf": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_pay_title": "Record payment · {number}",
+  "@plt_pay_title": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_pay_amount": "Invoice total {amount}",
+  "@plt_pay_amount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_pay_date": "Paid on (yyyy-mm-dd)",
+  "plt_pay_method": "Method",
+  "plt_pay_reference": "Reference (UTR, cheque no.)",
+  "plt_pay_save": "Record payment",
+  "plt_method_bank": "Bank transfer",
+  "plt_method_upi": "UPI",
+  "plt_method_cheque": "Cheque",
+  "plt_method_other": "Other",
+  "plt_support_title": "Tenant health",
+  "plt_p1_incidents": "{count, plural, =1{1 P1 incident} other{{count} P1 incidents}}",
+  "@plt_p1_incidents": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plt_tickets_open": "{count, plural, =1{1 ticket open} other{{count} tickets open}}",
+  "@plt_tickets_open": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plt_support_search_hint": "Search tenant or ticket",
+  "plt_support_empty": "No tenants match.",
+  "plt_support_pick": "Pick a tenant to see its health.",
+  "plt_tickets_heading": "Ticket queue",
+  "plt_panel_title": "{name} · {city} · {outlets, plural, =1{1 outlet} other{{outlets} outlets}}",
+  "@plt_panel_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "city": {
+        "type": "String"
+      },
+      "outlets": {
+        "type": "int"
+      }
+    }
+  },
+  "plt_panel_subtitle": "Plan {plan} · app {version} · access level {level} (set by tenant)",
+  "@plt_panel_subtitle": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_request_session": "Request live session",
+  "plt_sig_error_rate": "Error rate",
+  "plt_sig_failed_payments": "Failed payments",
+  "plt_sig_devices": "Devices online",
+  "plt_sig_sync_backlog": "Sync backlog",
+  "plt_live_logs": "Live logs",
+  "plt_log_level": "Level",
+  "plt_log_warn_error": "Errors & warnings",
+  "plt_log_errors": "Errors only",
+  "plt_log_all": "Everything (info and up)",
+  "plt_log_filter": "Filter",
+  "plt_log_filter_hint": "Filter, e.g. payment",
+  "plt_logs_empty": "Nothing to show yet.",
+  "plt_logs_note": "Names, phone numbers and amounts are masked before they leave the venue. Card data never reaches logs.",
+  "plt_toast_session_requested": "Live session requested.",
+  "plt_session_title": "Live session for {name}",
+  "@plt_session_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_session_message": "The tenant admin approves each session. Say why you need it.",
+  "plt_session_minutes": "Length",
+  "plt_minutes": "{count} minutes",
+  "@plt_minutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plt_session_allow_actions": "Allow actions (restart, clear print queue, flags)",
+  "plt_session_send": "Send request",
+  "plt_session_page_title": "Live session · {name}",
+  "@plt_session_page_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_session_ticket_title": "Ticket #{number} · “{subject}”",
+  "@plt_session_ticket_title": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_act_refresh": "Refresh config",
+  "plt_act_refresh_hint": "Reload printer routing from the server",
+  "plt_act_clear_queue": "Clear print queue",
+  "plt_act_clear_queue_hint": "Remove stuck or duplicate print jobs",
+  "plt_act_restart": "Restart POS app",
+  "plt_act_restart_hint": "Open orders are saved first",
+  "plt_act_verbose": "Verbose logs for 1 hour",
+  "plt_act_verbose_hint": "Allowed by this session",
+  "plt_act_rollback": "Roll back feature flag",
+  "plt_act_rollback_hint": "Turns the flag off for this tenant only",
+  "plt_act_run": "Run",
+  "plt_act_turn_on": "Turn on",
+  "plt_act_roll_back": "Roll back",
+  "plt_act_confirm_title": "Run “{action}”?",
+  "@plt_act_confirm_title": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_act_confirm_message": "This runs on the tenant’s device and is visible in their access log.",
+  "plt_flag_key": "Feature flag",
+  "plt_toast_action_done": "{action}: done.",
+  "@plt_toast_action_done": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_what_happened": "What happened",
+  "plt_timeline_empty": "Nothing logged yet.",
+  "plt_note_label": "Add a note",
+  "plt_note_add": "Add note",
+  "plt_close_ticket_title": "Close the ticket",
+  "plt_resolution": "Resolution",
+  "plt_res_config": "Fixed by config / flag change",
+  "plt_res_restart": "Fixed by restart",
+  "plt_res_code": "Needs a code fix",
+  "plt_customer_message": "Message to the customer",
+  "plt_end_session_now": "End live session now",
+  "plt_keep_open": "Keep open",
+  "plt_close_notify": "Close ticket & notify",
+  "plt_close_note": "The customer sees this in Monitoring › Support access log.",
+  "plt_toast_ticket_closed": "Ticket closed. The customer was notified.",
+  "plt_end_title": "End the live session?",
+  "plt_end_message": "Access stops right away for you and the tenant sees it ended.",
+  "plt_end_session": "End session",
+  "plt_toast_session_ended": "Session ended.",
+  "plt_banner_waiting": "Waiting for {tenant} to approve this session…",
+  "@plt_banner_waiting": {
+    "placeholders": {
+      "tenant": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_banner_live": "Live session approved by {approver} · {device} · logs and actions",
+  "@plt_banner_live": {
+    "placeholders": {
+      "approver": {
+        "type": "String"
+      },
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "plt_banner_declined": "The tenant declined this session.",
+  "plt_banner_ended": "This session has ended.",
+  "plt_banner_ends_in": "Ends in {time} · everything is logged",
+  "@plt_banner_ends_in": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
   }
 }

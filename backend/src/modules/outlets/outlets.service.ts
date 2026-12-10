@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { OutletKind, OutletOwnership, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
@@ -6,6 +6,7 @@ import { apiError } from '../../common/filters/api-error';
 import { clearOutletOwnershipCache } from '../../common/guards/franchise-scope.guard';
 import { levelAtLeast } from '../../common/permissions/catalog';
 import { AuditTrailService } from '../approvals/audit-trail.service';
+import { LimitService } from '../entitlements/limit.service';
 import { buildClonePlan, CloneSetupPart, emptyClonePlan } from './clone-setup';
 import { CreateOutletDto, FranchiseTermsDto, UpdateOutletDto } from './dto/outlet.dto';
 import { normalizeGstin, parseDateOnly, resolveStateCode } from './outlet-rules';
@@ -99,6 +100,7 @@ export class OutletsService {
   constructor(
     private repo: OutletsRepository,
     private audit: AuditTrailService,
+    @Optional() private limits?: LimitService, // Phase 11 S-C
   ) {}
 
   /** admin.settings or admin.users VIEW sees every outlet in the tenant. Others see only their own. */
@@ -129,6 +131,7 @@ export class OutletsService {
   }
 
   async create(dto: CreateOutletDto, auth: AuthUser): Promise<{ outlet: OutletView; cloned: Record<string, number> }> {
+    await this.limits?.assertCanAdd(auth.tenantId, 'outlets'); // Phase 11 S-C: 403 LIMIT_REACHED
     await this.assertCodeFree(dto.code, auth);
     await this.assertPrefixFree(dto.invoicePrefix, auth);
     const gstin = normalizeGstin(dto.gstin);

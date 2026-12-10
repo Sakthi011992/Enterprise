@@ -7,11 +7,17 @@ import * as express from 'express';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { JsonLogger } from './common/logging/json-logger';
+import { requestLogMiddleware } from './common/logging/request-log.middleware';
+import { DiagnosticsService } from './modules/diagnostics/diagnostics.service';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 
 async function bootstrap() {
   // Raw body needed for Razorpay webhook signature verification — must come before JSON parser
-  const app = await NestFactory.create(AppModule, { rawBody: true });
+  const logger = new JsonLogger();
+  const app = await NestFactory.create(AppModule, { rawBody: true, logger });
+  app.useLogger(logger);
+  app.use(requestLogMiddleware(logger));
   const config = app.get(ConfigService);
 
   const apiPrefix = config.get<string>('API_PREFIX', 'api');
@@ -28,7 +34,7 @@ async function bootstrap() {
       transformOptions: { enableImplicitConversion: true },
     }),
   );
-  app.useGlobalFilters(new AllExceptionsFilter());
+  app.useGlobalFilters(new AllExceptionsFilter(app.get(DiagnosticsService, { strict: false })));
   app.useGlobalInterceptors(new LoggingInterceptor(), new TransformInterceptor());
 
   // Serve uploaded files

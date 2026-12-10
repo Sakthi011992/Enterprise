@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { Prisma, PrintJob } from '@prisma/client';
 import { apiError } from '../../common/filters/api-error';
+import { DiagnosticsService } from '../diagnostics/diagnostics.service';
 import { PrintingRepository } from './printing.repository';
 import { PrintPayload } from './print-renderer';
 import { PrintJobResultDto } from './dto/printing.dto';
@@ -56,7 +57,10 @@ export function assertPrintDevice(device: PrintDevice): void {
 
 @Injectable()
 export class PrintJobsService {
-  constructor(private repo: PrintingRepository) {}
+  constructor(
+    private repo: PrintingRepository,
+    @Optional() private diagnostics?: DiagnosticsService, // Phase 11 S-D
+  ) {}
 
   /** Claims up to PRINT_BATCH_SIZE queued jobs for the device's outlet and returns them for printing. */
   async next(device: PrintDevice): Promise<AgentJob[]> {
@@ -136,6 +140,7 @@ export class PrintJobsService {
       if (ticket) await this.repo.updateTicket(ticket.id, { status: 'FAILED' });
       const printer = await this.repo.findPrintersByIds([job.printerId]);
       const name = printer[0]?.name ?? 'Printer';
+      void this.diagnostics?.record({ tenantId: job.tenantId, outletId: job.outletId, source: 'PRINT', severity: 'ERROR', code: 'PRINT_JOB_FAILED', message: `${name} print job failed: ${error}` });
       await this.repo.createNotification({
         tenantId: job.tenantId,
         outletId: job.outletId,

@@ -1,5 +1,6 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import type { DiagnosticsService } from '../../modules/diagnostics/diagnostics.service';
 
 /** Fallback error code when a thrown error does not name one. */
 const DEFAULT_CODES: Record<number, string> = {
@@ -14,6 +15,9 @@ const DEFAULT_CODES: Record<number, string> = {
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('ExceptionFilter');
+
+  /** Phase 11: 5xx responses are also recorded as diagnostic events (under the tenant's consent). */
+  constructor(private readonly diagnostics?: DiagnosticsService) {}
 
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
@@ -55,6 +59,19 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (status >= 500) {
       this.logger.error(exception instanceof Error ? exception.stack : String(exception));
+      const user = request?.user as { tenantId?: string; outletId?: string } | undefined;
+      if (user?.tenantId) {
+        void this.diagnostics?.record({
+          tenantId: user.tenantId,
+          outletId: user.outletId ?? null,
+          source: 'API',
+          severity: 'ERROR',
+          code,
+          message: `${request?.method ?? ''} ${(request?.route?.path as string | undefined) ?? 'route'} failed: ${exception instanceof Error ? exception.message : String(exception)}`,
+          requestId: request?.requestId ?? null,
+          featureKey: request?.featureKey ?? null,
+        });
+      }
     }
 
     response.status(status).json({

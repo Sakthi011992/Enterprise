@@ -9,8 +9,11 @@ import '../../features/online/data/online_providers.dart' show onlineNavId;
 import '../../features/online/presentation/online_alert_banner.dart';
 import '../../features/queue/data/queue_providers.dart' show queueNavId;
 import '../../features/queue/presentation/queue_nav_badge.dart';
+import '../../features/monitoring/presentation/support_session_strip.dart'; // phase 11 S-G
 import '../auth/session.dart';
 import '../auth/session_controller.dart';
+import '../entitlements/sub_l10n.dart'; // phase 11 S-G
+import '../entitlements/subscription_banner.dart'; // phase 11 S-G
 import '../theme/theme_mode_toggle.dart';
 import '../ui/ui.dart';
 import 'command_palette.dart';
@@ -41,7 +44,9 @@ class AppShell extends ConsumerWidget {
     final session = ref.watch(sessionProvider).session;
     // Keeps the unread-count poll alive while the shell is mounted.
     ref.watch(notificationsProvider);
-    final visible = visibleNavItems(session);
+    // phase 11 S-G: plan and outlet entitlements hide or lock nav items.
+    final navView = ref.watch(entitledNavProvider);
+    final visible = navView.items;
     final density =
         location.startsWith('/pos') ? AppDensity.pos : AppDensity.comfortable;
 
@@ -77,6 +82,7 @@ class AppShell extends ConsumerWidget {
                         width: compact ? _railWidth : _sideNavWidth,
                         child: _SideNav(
                           items: visible,
+                          lockedIds: navView.lockedIds,
                           location: location,
                           compact: compact,
                           session: session,
@@ -108,6 +114,9 @@ class AppShell extends ConsumerWidget {
                             title: navItemForPath(location)?.label,
                             location: location,
                           ),
+                          // phase 11 S-G: subscription status and live support session.
+                          const SubscriptionBanner(),
+                          const SupportSessionStrip(),
                           // phase 10 N-F: new online orders ring on every screen.
                           const OnlineAlertBanner(),
                           Expanded(child: child),
@@ -385,12 +394,16 @@ class _SearchField extends StatelessWidget {
 class _SideNav extends ConsumerStatefulWidget {
   const _SideNav({
     required this.items,
+    this.lockedIds = const {},
     required this.location,
     required this.compact,
     required this.session,
   });
 
   final List<NavItem> items;
+
+  /// Ids of [items] that are not in the plan (admins see them with an Upgrade chip).
+  final Set<String> lockedIds;
   final String location;
   final bool compact;
   final Session? session;
@@ -431,6 +444,7 @@ class _SideNavState extends ConsumerState<_SideNav> {
           selected: _isSelected(item),
           pinned: true,
           compact: false,
+          locked: widget.lockedIds.contains(item.id),
           onTap: () => _go(item),
         ));
       }
@@ -457,6 +471,7 @@ class _SideNavState extends ConsumerState<_SideNav> {
             selected: _isSelected(item),
             pinned: pinned.contains(item.id),
             compact: compact,
+            locked: widget.lockedIds.contains(item.id),
             onTap: () => _go(item),
           ));
         }
@@ -609,6 +624,7 @@ class _NavTile extends ConsumerStatefulWidget {
     required this.selected,
     required this.pinned,
     required this.compact,
+    this.locked = false,
     required this.onTap,
   });
 
@@ -616,6 +632,7 @@ class _NavTile extends ConsumerStatefulWidget {
   final bool selected;
   final bool pinned;
   final bool compact;
+  final bool locked;
   final VoidCallback onTap;
 
   @override
@@ -642,7 +659,7 @@ class _NavTileState extends ConsumerState<_NavTile> {
 
     if (widget.compact) {
       return Tooltip(
-        message: item.label,
+        message: widget.locked ? '${item.label} · ${context.subL10n.sub_upgrade}' : item.label,
         child: Center(
           child: Container(
             margin: const EdgeInsets.symmetric(vertical: 2),
@@ -651,7 +668,7 @@ class _NavTileState extends ConsumerState<_NavTile> {
               borderRadius: BorderRadius.circular(t.radius.md),
             ),
             child: IconButton(
-              icon: Icon(item.icon, color: fg),
+              icon: Icon(widget.locked ? Icons.lock_outline : item.icon, color: fg),
               isSelected: widget.selected,
               onPressed: widget.onTap,
               selectedIcon: Icon(item.icon, color: ext.navAccent),
@@ -695,7 +712,9 @@ class _NavTileState extends ConsumerState<_NavTile> {
                 ),
               ),
               onTap: widget.onTap,
-              trailing: (_hover || widget.pinned)
+              trailing: widget.locked
+                  ? NavUpgradeChip(itemId: item.id)
+                  : (_hover || widget.pinned)
                   ? IconButton(
                       tooltip: widget.pinned ? 'Unpin' : 'Pin to top',
                       color: ext.navMuted,

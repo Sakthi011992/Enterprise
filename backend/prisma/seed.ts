@@ -35,6 +35,8 @@ import { leaveYearOf, mondayOf, shiftInstants, weekDates } from '../src/modules/
 import { DEFAULT_GUEST_CONFIG, DEFAULT_STATIC_OTP } from '../src/modules/guest-config/guest-config.types';
 import { adjustPrice } from '../src/modules/multi-outlet/multi-outlet-math';
 import { MULTI_OUTLET_DEFAULTS } from '../src/modules/multi-outlet/multi-outlet-config.types';
+import { DEFAULT_ADDONS, DEFAULT_PLANS, FEATURE_CATALOG, LIMIT_KEYS } from '../src/modules/saas/saas-catalog';
+import { financialYear, fingerprint, invoiceLines, invoiceSubtotal, periodFor, saasTax } from '../src/modules/saas/saas-math';
 
 // Plain client, no tenant extension: every write below passes tenantId explicitly.
 const prisma = new PrismaClient();
@@ -1569,6 +1571,328 @@ async function seedOnlineChannels(tenantId: string, outletId: string): Promise<v
   }
 }
 
+// ---------------------------------------------------------------------------
+// Phase 11 (docs/phase-11/PLAN.md 3, S-A): SaaS catalog, plans, platform users, demo tenants, flags, diagnostics.
+// Idempotent: upserts with `update: {}` (platform edits survive a re-seed) or "create when missing".
+// ---------------------------------------------------------------------------
+
+/** The platform's own GST state code (Tamil Nadu); SaaS invoices split CGST/SGST for tenants in the same state. */
+const PLATFORM_STATE_CODE = '33';
+const DAY_MS = 86_400_000;
+
+async function seedSaasCatalog(): Promise<Map<string, string>> {
+  for (const f of FEATURE_CATALOG) {
+    await prisma.feature.upsert({
+      where: { key: f.key },
+      update: {},
+      create: {
+        key: f.key, name: f.name, module: f.module, description: f.description, dependsOn: f.dependsOn,
+        core: f.core, status: f.status, sortOrder: f.sortOrder,
+      },
+    });
+  }
+
+  const planIdByKey = new Map<string, string>();
+  for (const p of DEFAULT_PLANS) {
+    const plan = await prisma.plan.upsert({
+      where: { key_version: { key: p.key, version: p.version } },
+      update: {},
+      create: {
+        key: p.key, version: p.version, name: p.name, priceMonthly: p.priceMonthly, priceYearly: p.priceYearly,
+        isPublic: true, publishedAt: new Date(),
+      },
+    });
+    planIdByKey.set(p.key, plan.id);
+    for (const f of p.features) {
+      await prisma.planFeature.upsert({
+        where: { planId_featureKey: { planId: plan.id, featureKey: f.key } },
+        update: {},
+        create: { planId: plan.id, featureKey: f.key, mode: f.mode },
+      });
+    }
+    for (const key of LIMIT_KEYS) {
+      await prisma.planLimit.upsert({
+        where: { planId_key: { planId: plan.id, key } },
+        update: {},
+        create: { planId: plan.id, key, value: p.limits[key] },
+      });
+    }
+  }
+
+  for (const a of DEFAULT_ADDONS) {
+    await prisma.addon.upsert({
+      where: { key: a.key },
+      update: {},
+      create: {
+        key: a.key, name: a.name, featureKeys: a.featureKeys,
+        limitDeltas: a.limitDeltas ? (a.limitDeltas as Prisma.InputJsonValue) : undefined,
+        priceMonthly: a.priceMonthly, priceYearly: a.priceYearly, stackable: a.stackable, isActive: true,
+      },
+    });
+  }
+  return planIdByKey;
+}
+
+async function seedPlatformUsers(): Promise<void> {
+  const users: { email: string; name: string; password: string; role: 'SUPER_ADMIN' | 'SUPPORT' }[] = [
+    { email: 'superadmin@platform.local', name: 'Super Admin', password: 'Platform@123', role: 'SUPER_ADMIN' },
+    { email: 'support@platform.local', name: 'Support', password: 'Support@123', role: 'SUPPORT' },
+  ];
+  for (const u of users) {
+    // TOTP is not enrolled: the first sign-in enrols it.
+    await prisma.platformUser.upsert({
+      where: { email: u.email },
+      update: {},
+      create: { email: u.email, name: u.name, passwordHash: await bcrypt.hash(u.password, 10), role: u.role },
+    });
+  }
+}
+
+interface SeedTenantDef {
+  slug: string;
+  name: string;
+  outletCode: string;
+  outletName: string;
+  city: string;
+  stateCode: string;
+  adminUsername: string;
+  adminEmail: string;
+  adminPassword: string;
+  adminDisplayName: string;
+}
+
+/** A tenant with one outlet, the default personas and an admin login, like the default tenant (no menu, no orders). */
+async function seedTenantBase(def: SeedTenantDef, adminRoleId: string): Promise<{ tenantId: string; outletId: string }> {
+  const tenant = await prisma.tenant.upsert({
+    where: { slug: def.slug },
+    update: {},
+    create: { name: def.name, slug: def.slug },
+  });
+  const tenantId = tenant.id;
+  const outlet = await prisma.outlet.upsert({
+    where: { tenantId_code: { tenantId, code: def.outletCode } },
+    update: {},
+    create: { tenantId, name: def.outletName, code: def.outletCode, stateCode: def.stateCode },
+  });
+
+  const personaIds = new Map<string, string>();
+  for (const persona of DEFAULT_PERSONAS) {
+    const row = await prisma.persona.upsert({
+      where: { tenantId_key: { tenantId, key: persona.key } },
+      update: {},
+      create: {
+        tenantId, key: persona.key, name: persona.name, homeRoute: persona.homeRoute,
+        loginMethod: persona.loginMethod, isSystem: persona.isSystem,
+      },
+    });
+    personaIds.set(persona.key, row.id);
+    for (const p of PERMISSION_CATALOG) {
+      const grant = persona.matrix[p.key];
+      if (!grant) continue;
+      await prisma.personaPermission.upsert({
+        where: { personaId_permissionKey: { personaId: row.id, permissionKey: p.key } },
+        update: {},
+        create: {
+          personaId: row.id, permissionKey: p.key, level: grant.level,
+          limitValue: grant.limit !== undefined ? new Prisma.Decimal(grant.limit) : null,
+        },
+      });
+    }
+  }
+
+  const admin = await prisma.user.upsert({
+    where: { username: def.adminUsername },
+    update: {},
+    create: {
+      tenantId, username: def.adminUsername, email: def.adminEmail, displayName: def.adminDisplayName,
+      passwordHash: await bcrypt.hash(def.adminPassword, 10), roleId: adminRoleId, isActive: true,
+    },
+  });
+  await prisma.userOutlet.upsert({
+    where: { userId_outletId: { userId: admin.id, outletId: outlet.id } },
+    update: {},
+    create: { userId: admin.id, outletId: outlet.id, personaId: requireId(personaIds, 'admin'), isDefault: true },
+  });
+
+  await prisma.tenantProfile.upsert({
+    where: { tenantId },
+    update: {},
+    create: { tenantId, city: def.city, stateCode: def.stateCode },
+  });
+  await prisma.diagnosticsConsent.upsert({ where: { tenantId }, update: {}, create: { tenantId, level: 'ERRORS_ONLY' } });
+  return { tenantId, outletId: outlet.id };
+}
+
+async function seedSubscription(
+  tenantId: string,
+  planId: string,
+  status: 'TRIAL' | 'ACTIVE' | 'PAST_DUE',
+  opts: { periodStart: string; trialEndsAt?: Date; customPrice?: string; statusChangedAt?: Date },
+): Promise<void> {
+  const period = periodFor('MONTHLY', opts.periodStart);
+  await prisma.subscription.upsert({
+    where: { tenantId },
+    update: {},
+    create: {
+      tenantId, planId, cycle: 'MONTHLY', status,
+      trialEndsAt: opts.trialEndsAt ?? null,
+      currentPeriodStart: toDateOnly(period.start),
+      currentPeriodEnd: toDateOnly(opts.trialEndsAt ? opts.trialEndsAt.toISOString().slice(0, 10) : period.end),
+      customPrice: opts.customPrice ?? null,
+      statusChangedAt: opts.statusChangedAt ?? new Date(),
+    },
+  });
+}
+
+async function seedSaas(tenantId: string, outletId: string, adminRoleId: string): Promise<void> {
+  const planId = await seedSaasCatalog();
+  await seedPlatformUsers();
+  const today = businessDateFor(new Date(), 'Asia/Kolkata', '00:00');
+  const monthStart = `${today.slice(0, 8)}01`;
+  const plan = (key: string): string => {
+    const id = planId.get(key);
+    if (!id) throw new Error(`Plan "${key}" was not seeded`);
+    return id;
+  };
+
+  // Release flags: qr_ordering.v2 at Beta (Hop House is the beta tenant), printing.retry_v2 for everyone.
+  await prisma.featureFlag.upsert({
+    where: { key: 'qr_ordering.v2' },
+    update: {},
+    create: { key: 'qr_ordering.v2', description: 'New QR ordering flow', stage: 'BETA', previousStage: 'INTERNAL', errorThresholdPct: '2.00', normalErrorPct: '0.40' },
+  });
+  await prisma.featureFlag.upsert({
+    where: { key: 'printing.retry_v2' },
+    update: {},
+    create: { key: 'printing.retry_v2', description: 'Smarter print retries', stage: 'ALL', previousStage: 'BETA', errorThresholdPct: '2.00', normalErrorPct: '0.30' },
+  });
+
+  // Demo tenant: Enterprise at price 0 (D-3), consent STANDARD (only moved up from the untouched default).
+  await seedSubscription(tenantId, plan('enterprise'), 'ACTIVE', { periodStart: monthStart, customPrice: '0.00' });
+  await prisma.tenantProfile.upsert({
+    where: { tenantId },
+    update: {},
+    create: { tenantId, city: 'Coimbatore', stateCode: '33' },
+  });
+  const consent = await prisma.diagnosticsConsent.findUnique({ where: { tenantId } });
+  if (!consent) {
+    await prisma.diagnosticsConsent.create({ data: { tenantId, level: 'STANDARD' } });
+  } else if (consent.level === 'ERRORS_ONLY' && consent.updatedById === null) {
+    await prisma.diagnosticsConsent.update({ where: { tenantId }, data: { level: 'STANDARD' } });
+  }
+
+  // Hop House: Pune, Growth, trial with 9 days left; the beta tenant of qr_ordering.v2.
+  const hop = await seedTenantBase(
+    {
+      slug: 'hop-house', name: 'Hop House', outletCode: 'HOP', outletName: 'Hop House', city: 'Pune', stateCode: '27',
+      adminUsername: 'hop', adminEmail: 'hop@demo', adminPassword: 'Hop@12345', adminDisplayName: 'Hop House admin',
+    },
+    adminRoleId,
+  );
+  await seedSubscription(hop.tenantId, plan('growth'), 'TRIAL', {
+    periodStart: today,
+    trialEndsAt: new Date(Date.now() + 9 * DAY_MS),
+  });
+  await prisma.betaTenant.upsert({ where: { tenantId: hop.tenantId }, update: {}, create: { tenantId: hop.tenantId } });
+
+  // Three more tenants for the platform console, minimal data (one outlet, one admin, no orders).
+  const pro = await seedTenantBase(
+    {
+      slug: 'tap-room', name: 'The Tap Room', outletCode: 'TAP', outletName: 'Tap Room', city: 'Bengaluru', stateCode: '29',
+      adminUsername: 'taproom', adminEmail: 'taproom@demo', adminPassword: 'Demo@12345', adminDisplayName: 'Tap Room admin',
+    },
+    adminRoleId,
+  );
+  await seedSubscription(pro.tenantId, plan('pro'), 'ACTIVE', { periodStart: monthStart });
+
+  const late = await seedTenantBase(
+    {
+      slug: 'dosa-corner', name: 'Dosa Corner', outletCode: 'DOSA', outletName: 'Dosa Corner', city: 'Chennai', stateCode: '33',
+      adminUsername: 'dosacorner', adminEmail: 'dosacorner@demo', adminPassword: 'Demo@12345', adminDisplayName: 'Dosa Corner admin',
+    },
+    adminRoleId,
+  );
+  await seedSubscription(late.tenantId, plan('growth'), 'PAST_DUE', {
+    periodStart: monthStart,
+    statusChangedAt: new Date(Date.now() - 2 * DAY_MS),
+  });
+  // An ISSUED invoice that fell due 3 days ago. The number is not numeric on purpose: it must not take a number from
+  // the real SAAS/<FY>/NNNN sequence (the exit test expects the first real invoice to be 0001).
+  const lines = invoiceLines({ name: 'Growth', price: '2999.00' }, [], null, 'MONTHLY');
+  const subtotal = invoiceSubtotal(lines);
+  const tax = saasTax(subtotal, PLATFORM_STATE_CODE, '33');
+  const prevMonthStart = new Date(`${monthStart}T00:00:00.000Z`);
+  prevMonthStart.setUTCMonth(prevMonthStart.getUTCMonth() - 1);
+  const prevPeriod = periodFor('MONTHLY', prevMonthStart.toISOString().slice(0, 10));
+  await prisma.saasInvoice.upsert({
+    where: { number: `SAAS/${financialYear(new Date())}/DEMO-PAST-DUE` },
+    update: {},
+    create: {
+      tenantId: late.tenantId,
+      number: `SAAS/${financialYear(new Date())}/DEMO-PAST-DUE`,
+      periodStart: toDateOnly(prevPeriod.start),
+      periodEnd: toDateOnly(prevPeriod.end),
+      lines: lines.map((l) => ({ kind: l.kind, description: l.description, amount: l.amount.toFixed(2) })),
+      subtotal, cgst: tax.cgst, sgst: tax.sgst, igst: tax.igst, total: tax.total,
+      status: 'ISSUED',
+      issuedAt: new Date(Date.now() - 10 * DAY_MS),
+      dueAt: new Date(Date.now() - 3 * DAY_MS),
+      tenantStateCode: '33',
+    },
+  });
+
+  const ent = await seedTenantBase(
+    {
+      slug: 'skyline-hospitality', name: 'Skyline Hospitality', outletCode: 'SKY', outletName: 'Skyline Rooftop', city: 'Mumbai', stateCode: '27',
+      adminUsername: 'skyline', adminEmail: 'skyline@demo', adminPassword: 'Demo@12345', adminDisplayName: 'Skyline admin',
+    },
+    adminRoleId,
+  );
+  await seedSubscription(ent.tenantId, plan('enterprise'), 'ACTIVE', { periodStart: monthStart });
+
+  await seedDiagnosticsDemo(tenantId, outletId);
+}
+
+/** A few masked diagnostic events and one round of automatic checks for the demo tenant (once). */
+async function seedDiagnosticsDemo(tenantId: string, outletId: string): Promise<void> {
+  const ago = (minutes: number): Date => new Date(Date.now() - minutes * 60_000);
+
+  let kds = await prisma.device.findFirst({ where: { outletId, name: 'Kitchen display 1', type: 'KDS' } });
+  if (!kds) {
+    kds = await prisma.device.create({
+      data: {
+        tenantId, outletId, name: 'Kitchen display 1', type: 'KDS', keyHash: hashToken(randomBytes(32).toString('base64url')),
+        lastSeenAt: ago(25), appVersion: '2026.12.1', mode: 'KDS',
+      },
+    });
+  }
+
+  if ((await prisma.diagEvent.count({ where: { tenantId } })) === 0) {
+    const defs: Omit<Prisma.DiagEventCreateManyInput, 'tenantId' | 'fingerprint'>[] = [
+      { outletId, source: 'PRINT', severity: 'ERROR', code: 'PRINT_FAILED', message: 'Kitchen printer unreachable after 3 retries', featureKey: 'printing', count: 3, createdAt: ago(42), lastSeenAt: ago(6) },
+      { outletId, source: 'PAYMENT', severity: 'ERROR', code: 'PAYMENT_FAILED', message: 'UPI payment failed for guest ••••7720', featureKey: 'pos', createdAt: ago(31), lastSeenAt: ago(31) },
+      { outletId, deviceId: kds.id, source: 'CLIENT', severity: 'ERROR', code: 'UNCAUGHT', message: 'Null check operator used on a null value', appVersion: '2026.12.1', flagKeys: ['printing.retry_v2'], createdAt: ago(18), lastSeenAt: ago(18) },
+      { outletId, deviceId: kds.id, source: 'DEVICE', severity: 'WARN', code: 'SLOW_FRAME', message: 'Slow frame 812 ms on the order screen', appVersion: '2026.12.1', durationMs: 812, createdAt: ago(12), lastSeenAt: ago(12) },
+      { outletId, source: 'API', severity: 'WARN', code: 'SLOW_REQUEST', message: 'GET /reports/dashboard took 1840 ms', featureKey: 'reports', durationMs: 1840, createdAt: ago(9), lastSeenAt: ago(9) },
+    ];
+    await prisma.diagEvent.createMany({
+      data: defs.map((d) => ({ ...d, tenantId, fingerprint: fingerprint(String(d.source), d.code ?? null, d.message) })),
+    });
+  }
+
+  if ((await prisma.healthCheckRun.count({ where: { tenantId } })) === 0) {
+    const checks: { check: string; ok: boolean; durationMs: number; detail?: string }[] = [
+      { check: 'db', ok: true, durationMs: 4 },
+      { check: 'workers', ok: true, durationMs: 2 },
+      { check: 'print_agent', ok: true, durationMs: 38 },
+      { check: 'whatsapp', ok: true, durationMs: 120 },
+      { check: 'outbox_backlog', ok: true, durationMs: 6, detail: '0 waiting' },
+      { check: `device_heartbeat:${kds.id}`, ok: false, durationMs: 3, detail: 'Kitchen display 1 last seen 25 min ago' },
+    ];
+    await prisma.healthCheckRun.createMany({ data: checks.map((c) => ({ ...c, tenantId, outletId, createdAt: ago(4) })) });
+  }
+}
+
 async function main() {
   // Roles (legacy, kept until Phase 2)
   const adminRole = await prisma.role.upsert({
@@ -1775,6 +2099,10 @@ async function main() {
   // Phase 10 online channels demo (docs/phase-10/PLAN.md 3, N-A): needs the demo menu above (Phase 2/3 products)
   await seedOnlineChannels(tenantId, outlet.id);
 
+  // Phase 11 SaaS platform, monitoring and AI demo (docs/phase-11/PLAN.md 3, S-A): plans, platform users, Hop House
+  // and three more platform-demo tenants, flags, diagnostics. Needs the personas above (adminRole is reused).
+  await seedSaas(tenantId, outlet.id, adminRole.id);
+
   // Global tax
   const taxPct = new Prisma.Decimal(process.env.SEED_GLOBAL_TAX || '18');
   const existingTax = await prisma.globalTaxSetting.findFirst({ where: { tenantId, isActive: true } });
@@ -1879,7 +2207,7 @@ async function main() {
   // Phase 4 guest QR ordering (docs/phase-4/PLAN.md 2.1, 2.2)
   await seedGuestOrdering(userRole.id);
 
-  console.log(`Seed complete. Admin login: ${username} / ${password}. Demo: bartender1 / Bartender@123, PIN 2580; manager1, cashier1, captain1, waiter1, chef1, storekeeper1, riya (accountant), kiosk1 (password <Persona>@123). Phase 9: karthik (storekeeper) / Store@123 PIN 7813 and selvi (chef) / Chef@123 PIN 7824 at CK; gopal (franchise admin, POL only) / Franchise@123 PIN 7835. Guest static OTP: ${DEFAULT_STATIC_OTP}.`);
+  console.log(`Seed complete. Admin login: ${username} / ${password}. Demo: bartender1 / Bartender@123, PIN 2580; manager1, cashier1, captain1, waiter1, chef1, storekeeper1, riya (accountant), kiosk1 (password <Persona>@123). Phase 9: karthik (storekeeper) / Store@123 PIN 7813 and selvi (chef) / Chef@123 PIN 7824 at CK; gopal (franchise admin, POL only) / Franchise@123 PIN 7835. Phase 11: platform superadmin@platform.local / Platform@123 and support@platform.local / Support@123 (TOTP enrols at first sign-in); Hop House admin hop / Hop@12345; platform-demo admins taproom, dosacorner, skyline / Demo@12345. Guest static OTP: ${DEFAULT_STATIC_OTP}.`);
 }
 
 main()

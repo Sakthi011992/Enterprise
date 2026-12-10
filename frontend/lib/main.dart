@@ -3,6 +3,7 @@ import 'l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'core/diagnostics/saas_lifecycle.dart'; // phase 11 S-G
 import 'core/providers.dart';
 import 'core/router/app_router.dart';
 import 'core/storage/session_store.dart';
@@ -43,6 +44,7 @@ class PosApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    ref.watch(saasLifecycleProvider); // phase 11 S-G: entitlements, client diagnostics, support commands
     final mode = ref.watch(themeModeProvider);
     return ThemeScope(
       builder: (context, light, dark) => MaterialApp.router(

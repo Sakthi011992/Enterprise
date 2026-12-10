@@ -1,8 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ChannelSyncJob, Prisma, SyncJobStatus } from '@prisma/client';
 import { AuthUser } from '../../../common/decorators/current-user.decorator';
 import { apiError } from '../../../common/filters/api-error';
 import { AuditTrailService } from '../../approvals/audit-trail.service';
+import { DiagnosticsService } from '../../diagnostics/diagnostics.service';
 import { RealtimeService } from '../../realtime/realtime.service';
 import { outletEvent } from '../../realtime/realtime.types';
 import { isAggregatorKind } from '../online-math';
@@ -30,6 +31,7 @@ export class ChannelSyncService {
     private repo: ChannelSyncRepository,
     private audit: AuditTrailService,
     private realtime: RealtimeService,
+    @Optional() private diagnostics?: DiagnosticsService, // Phase 11 S-D
   ) {}
 
   /** Adds a PENDING job. Tenant and outlet come from the channel unless the caller passes them. */
@@ -144,6 +146,7 @@ export class ChannelSyncService {
 
   /** A job ended FAILED: order timeline entry (if any), realtime `online.sync` and a notification. Never throws. */
   async notifyFailure(job: ChannelSyncJob, error: string): Promise<void> {
+    void this.diagnostics?.record({ tenantId: job.tenantId, outletId: job.outletId, source: 'CHANNEL', severity: 'ERROR', code: `SYNC_${job.kind}`, message: `Channel sync ${job.kind} failed: ${error}` });
     try {
       if (job.onlineOrderId) await this.repo.addOrderEvent(job.onlineOrderId, 'SYNC_FAILED', `${job.kind}: ${error}`.slice(0, 500));
       this.realtime.publish([

@@ -273,6 +273,9 @@ model Device {
   lastSeenAt DateTime?
   isActive   Boolean    @default(true)
   createdAt  DateTime   @default(now())
+  appVersion  String? // Phase 11: reported by the client heartbeat
+  mode        String? // Phase 11: device mode (POS | KDS | KIOSK | ...)
+  lastErrorAt DateTime? // Phase 11: last client error received
 
   @@index([tenantId])
   @@index([outletId])
@@ -3484,4 +3487,726 @@ model AggregatorSettlement {
   @@unique([tenantId, number])
   @@index([channelId, periodFrom])
   @@map("aggregator_settlements")
+}
+
+// ---------------------------------------------------------------------------
+// Phase 11: SaaS platform, monitoring & support, AI assistant (docs/phase-11/PLAN.md 2.1)
+// Platform models carry no tenant scope and are not in TENANT_MODELS. Tenant ids are plain columns (no FK to
+// tenants), as in Phase 10; only parent/child and plan relations are declared.
+// ---------------------------------------------------------------------------
+
+// ---------- Platform ----------
+
+enum PlatformRole {
+  SUPER_ADMIN
+  SUPPORT
+}
+
+model PlatformUser {
+  id            String                  @id @default(uuid())
+  email         String                  @unique
+  name          String
+  passwordHash  String
+  role          PlatformRole
+  totpSecretEnc String?
+  totpEnabled   Boolean                 @default(false)
+  isActive      Boolean                 @default(true)
+  lastLoginAt   DateTime?
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+  trustedDevices PlatformTrustedDevice[]
+
+  @@map("platform_users")
+}
+
+model PlatformTrustedDevice {
+  id             String       @id @default(uuid())
+  platformUserId String
+  platformUser   PlatformUser @relation(fields: [platformUserId], references: [id], onDelete: Cascade)
+  tokenHash      String       @unique
+  expiresAt      DateTime
+  userAgent      String?
+  ip             String?
+  createdAt      DateTime     @default(now())
+
+  @@index([platformUserId])
+  @@map("platform_trusted_devices")
+}
+
+model PlatformAuditLog {
+  id             String   @id @default(uuid())
+  platformUserId String?
+  tenantId       String?
+  action         String
+  entity         String?
+  entityId       String?
+  reason         String?
+  metadata       Json?
+  ip             String?
+  createdAt      DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([createdAt])
+  @@map("platform_audit_logs")
+}
+
+// ---------- Catalog, plans, subscriptions ----------
+
+enum FeatureStatus {
+  BETA
+  GA
+  DEPRECATED
+}
+
+model Feature {
+  key         String        @id
+  name        String
+  module      String
+  description String?
+  dependsOn   String[]      @default([])
+  core        Boolean       @default(false) // core = always on
+  status      FeatureStatus @default(GA)
+  sortOrder   Int           @default(0)
+
+  @@map("features")
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+}
+
+model Plan {
+  id            String         @id @default(uuid())
+  key           String
+  version       Int
+  name          String
+  priceMonthly  Decimal?       @db.Decimal(12, 2) // null = custom
+  priceYearly   Decimal?       @db.Decimal(12, 2)
+  isPublic      Boolean        @default(true)
+  publishedAt   DateTime?
+  publishedById String?
+  notes         String?
+  createdAt     DateTime       @default(now())
+  features      PlanFeature[]
+  limits        PlanLimit[]
+  subscriptions Subscription[]
+
+  @@unique([key, version])
+  @@map("plans")
+}
+
+enum PlanFeatureMode {
+  INCLUDED
+  ADDON
+}
+
+model PlanFeature {
+  planId     String
+  plan       Plan            @relation(fields: [planId], references: [id], onDelete: Cascade)
+  featureKey String
+  mode       PlanFeatureMode @default(INCLUDED)
+
+  @@id([planId, featureKey])
+  @@map("plan_features")
+}
+
+model PlanLimit {
+  planId String
+  plan   Plan   @relation(fields: [planId], references: [id], onDelete: Cascade)
+  key    String // users | screens | outlets | whatsapp_messages | ai_credits | storage_gb
+  value  Int? // null = unlimited
+
+  @@id([planId, key])
+  @@map("plan_limits")
+}
+
+model Addon {
+  id            String              @id @default(uuid())
+  key           String              @unique // signage | ai_assistant | whatsapp_pack | screen_pack | aggregators | campaigns
+  name          String
+  featureKeys   String[]            @default([])
+  limitDeltas   Json? // {"screens":5} or {"ai_credits":500}
+  priceMonthly  Decimal             @db.Decimal(12, 2)
+  priceYearly   Decimal             @db.Decimal(12, 2)
+  stackable     Boolean             @default(false)
+  isActive      Boolean             @default(true)
+  subscriptions SubscriptionAddon[]
+
+  @@map("addons")
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  GRACE
+  READ_ONLY
+  SUSPENDED
+  CANCELLED
+}
+
+model Subscription {
+  id                 String              @id @default(uuid())
+  tenantId           String              @unique
+  planId             String
+  plan               Plan                @relation(fields: [planId], references: [id])
+  cycle              BillingCycle        @default(MONTHLY)
+  status             SubscriptionStatus  @default(TRIAL)
+  trialEndsAt        DateTime?
+  currentPeriodStart DateTime            @db.Date
+  currentPeriodEnd   DateTime            @db.Date
+  customPrice        Decimal?            @db.Decimal(12, 2)
+  couponId           String?
+  couponCyclesLeft   Int?
+  pendingPlanId      String? // applied at renewal (downgrades, new plan versions)
+  pendingCycle       BillingCycle?
+  statusChangedAt    DateTime            @default(now())
+  cancelledAt        DateTime?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  addons             SubscriptionAddon[]
+
+  @@index([planId])
+  @@index([status])
+  @@map("subscriptions")
+}
+
+model SubscriptionAddon {
+  subscriptionId String
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  addonId        String
+  addon          Addon        @relation(fields: [addonId], references: [id])
+  quantity       Int          @default(1)
+  startedAt      DateTime     @default(now())
+
+  @@id([subscriptionId, addonId])
+  @@map("subscription_addons")
+}
+
+model TenantFeatureOverride {
+  tenantId   String
+  featureKey String
+  enabled    Boolean
+  until      DateTime?
+  reason     String?
+  setById    String?
+  createdAt  DateTime  @default(now())
+
+  @@id([tenantId, featureKey])
+  @@map("tenant_feature_overrides")
+}
+
+model TenantLimitOverride {
+  tenantId String
+  key      String
+  value    Int?
+  reason   String?
+
+  @@id([tenantId, key])
+  @@map("tenant_limit_overrides")
+}
+
+model OutletFeatureToggle {
+  outletId   String
+  featureKey String
+  tenantId   String
+  enabled    Boolean
+  updatedAt  DateTime @updatedAt
+
+  @@id([outletId, featureKey])
+  @@index([tenantId])
+  @@map("outlet_feature_toggles")
+}
+
+model UsageMeter {
+  tenantId String
+  key      String // whatsapp_messages | ai_credits
+  period   String // "2026-12"
+  used     Int    @default(0)
+
+  @@id([tenantId, key, period])
+  @@map("usage_meters")
+}
+
+enum PlanRequestKind {
+  UPGRADE
+  DOWNGRADE
+  ADD_ADDON
+  REMOVE_ADDON
+  CHANGE_CYCLE
+}
+
+enum PlanRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model PlanChangeRequest {
+  id            String            @id @default(uuid())
+  tenantId      String
+  kind          PlanRequestKind
+  planKey       String?
+  addonKey      String?
+  cycle         BillingCycle?
+  note          String?
+  status        PlanRequestStatus @default(PENDING)
+  requestedById String
+  decidedById   String?
+  decidedAt     DateTime?
+  decisionNote  String?
+  createdAt     DateTime          @default(now())
+
+  @@index([status])
+  @@index([tenantId])
+  @@map("plan_change_requests")
+}
+
+model Coupon {
+  id         String    @id @default(uuid())
+  code       String    @unique
+  percentOff Decimal?  @db.Decimal(5, 2)
+  amountOff  Decimal?  @db.Decimal(12, 2)
+  cycles     Int       @default(1)
+  validUntil DateTime?
+  isActive   Boolean   @default(true)
+
+  @@map("coupons")
+}
+
+enum SaasInvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  OVERDUE
+  VOID
+}
+
+model SaasInvoice {
+  id             String            @id @default(uuid())
+  tenantId       String
+  number         String            @unique // SAAS/2026-27/0001
+  periodStart    DateTime          @db.Date
+  periodEnd      DateTime          @db.Date
+  lines          Json // [{ kind: PLAN|ADDON|PRORATION_CREDIT|PRORATION_CHARGE|COUPON, description, amount }]
+  subtotal       Decimal           @db.Decimal(12, 2)
+  cgst           Decimal           @default(0) @db.Decimal(12, 2)
+  sgst           Decimal           @default(0) @db.Decimal(12, 2)
+  igst           Decimal           @default(0) @db.Decimal(12, 2)
+  total          Decimal           @db.Decimal(12, 2)
+  status         SaasInvoiceStatus @default(ISSUED)
+  issuedAt       DateTime          @default(now())
+  dueAt          DateTime
+  paidAt         DateTime?
+  paymentRef     String?
+  paymentMethod  String?
+  recordedById   String?
+  tenantGstin    String?
+  tenantStateCode String?
+
+  @@index([tenantId, issuedAt])
+  @@index([status, dueAt])
+  @@map("saas_invoices")
+}
+
+model TenantProfile {
+  tenantId     String  @id
+  city         String?
+  stateCode    String?
+  gstin        String?
+  billingEmail String?
+  billingPhone String?
+
+  @@map("tenant_profiles")
+}
+
+// ---------- Feature flags ----------
+
+enum FlagStage {
+  OFF
+  INTERNAL
+  BETA
+  PERCENT_25
+  ALL
+}
+
+model FeatureFlag {
+  key               String     @id
+  description       String?
+  stage             FlagStage  @default(INTERNAL)
+  previousStage     FlagStage?
+  killed            Boolean    @default(false)
+  killedReason      String?
+  errorThresholdPct Decimal    @default(2) @db.Decimal(5, 2)
+  normalErrorPct    Decimal?   @db.Decimal(5, 2)
+  updatedAt         DateTime   @updatedAt
+
+  @@map("feature_flags")
+}
+
+model TenantFlag {
+  tenantId  String
+  flagKey   String
+  enabled   Boolean
+  reason    String?
+  setById   String?
+  createdAt DateTime @default(now())
+
+  @@id([tenantId, flagKey])
+  @@map("tenant_flags")
+}
+
+model BetaTenant {
+  tenantId String   @id
+  addedAt  DateTime @default(now())
+
+  @@map("beta_tenants")
+}
+
+// ---------- Monitoring & support ----------
+
+enum DiagLevel {
+  OFF
+  ERRORS_ONLY
+  STANDARD
+  FULL_DIAGNOSTIC
+}
+
+model DiagnosticsConsent {
+  tenantId    String    @id
+  level       DiagLevel @default(ERRORS_ONLY)
+  fullUntil   DateTime?
+  updatedById String?
+  updatedAt   DateTime  @updatedAt
+
+  @@map("diagnostics_consents")
+}
+
+enum DiagSeverity {
+  DEBUG
+  INFO
+  WARN
+  ERROR
+}
+
+enum DiagSource {
+  API
+  CLIENT
+  DEVICE
+  PRINT
+  PAYMENT
+  WHATSAPP
+  CHANNEL
+  CHECK
+}
+
+model DiagEvent {
+  id          String       @id @default(uuid())
+  tenantId    String
+  outletId    String?
+  deviceId    String?
+  source      DiagSource
+  severity    DiagSeverity
+  code        String?
+  message     String // masked
+  featureKey  String?
+  flagKeys    String[]     @default([])
+  requestId   String?
+  traceId     String?
+  appVersion  String?
+  durationMs  Int?
+  context     Json? // masked
+  fingerprint String?
+  count       Int          @default(1)
+  status      String       @default("OPEN") // OPEN | AUTO_FIXED | SENT_TO_SUPPORT | RESOLVED
+  createdAt   DateTime     @default(now())
+  lastSeenAt  DateTime     @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, fingerprint])
+  @@index([createdAt])
+  @@map("diag_events")
+}
+
+model HealthCheckRun {
+  id         String   @id @default(uuid())
+  tenantId   String?
+  outletId   String?
+  check      String // db | workers | print_agent | whatsapp | outbox_backlog | sync_backlog | device_heartbeat:<deviceId>
+  ok         Boolean
+  durationMs Int
+  detail     String?
+  createdAt  DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@map("health_check_runs")
+}
+
+enum TicketPriority {
+  P1
+  P2
+  P3
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+model SupportTicket {
+  id              String              @id @default(uuid())
+  tenantId        String
+  number          Int // #4821, global sequence
+  outletId        String?
+  deviceId        String?
+  subject         String
+  description     String?
+  priority        TicketPriority      @default(P3)
+  status          SupportTicketStatus @default(OPEN)
+  source          String              @default("TENANT") // TENANT | AUTO_INCIDENT | PLATFORM
+  attachments     Json? // masked events snapshot, health, versions
+  createdById     String?
+  assignedToId    String? // PlatformUser
+  resolution      String?
+  customerMessage String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  closedAt        DateTime?
+  notes           SupportTicketNote[]
+
+  @@unique([number])
+  @@index([tenantId, status])
+  @@index([status, priority])
+  @@map("support_tickets")
+}
+
+model SupportTicketNote {
+  id         String        @id @default(uuid())
+  ticketId   String
+  ticket     SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorKind String // TENANT | PLATFORM | SYSTEM
+  authorId   String?
+  body       String
+  createdAt  DateTime      @default(now())
+
+  @@index([ticketId])
+  @@map("support_ticket_notes")
+}
+
+enum SupportSessionStatus {
+  REQUESTED
+  APPROVED
+  DECLINED
+  ACTIVE
+  ENDED
+  EXPIRED
+}
+
+model SupportSession {
+  id            String               @id @default(uuid())
+  tenantId      String
+  ticketId      String?
+  deviceId      String?
+  requestedById String // PlatformUser
+  reason        String
+  scope         String[]             @default(["LOGS"]) // LOGS | ACTIONS | VIEW_AS
+  minutes       Int                  @default(30)
+  status        SupportSessionStatus @default(REQUESTED)
+  approvedById  String?
+  approvedAt    DateTime?
+  endsAt        DateTime?
+  endedAt       DateTime?
+  endedBy       String?
+  createdAt     DateTime             @default(now())
+
+  @@index([tenantId, status])
+  @@map("support_sessions")
+}
+
+model SupportAction {
+  id             String   @id @default(uuid())
+  sessionId      String
+  tenantId       String
+  action         String // REFRESH_CONFIG | CLEAR_PRINT_QUEUE | RESTART_APP | VERBOSE_LOGS | ROLLBACK_FLAG | VIEW_AS
+  target         String?
+  result         String?
+  platformUserId String
+  createdAt      DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@map("support_actions")
+}
+
+model PlatformAlert {
+  id             String         @id @default(uuid())
+  tenantId       String?
+  kind           String // INCIDENT | CHECK_FAILED | FLAG_ROLLBACK | DUNNING
+  severity       TicketPriority
+  title          String
+  detail         String?
+  acknowledgedAt DateTime?
+  sentAt         DateTime?
+  createdAt      DateTime       @default(now())
+
+  @@index([createdAt])
+  @@map("platform_alerts")
+}
+
+// ---------- AI ----------
+
+enum AiMessageRole {
+  USER
+  ASSISTANT
+  TOOL
+}
+
+model AiSession {
+  id        String      @id @default(uuid())
+  tenantId  String
+  outletId  String?
+  userId    String
+  title     String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  messages  AiMessage[]
+
+  @@index([tenantId, userId])
+  @@map("ai_sessions")
+}
+
+model AiMessage {
+  id          String        @id @default(uuid())
+  sessionId   String
+  session     AiSession     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role        AiMessageRole
+  content     String
+  attachments Json? // [{fileId, name, kind, size}]
+  changeSetId String?
+  credits     Int           @default(0)
+  createdAt   DateTime      @default(now())
+
+  @@index([sessionId, createdAt])
+  @@map("ai_messages")
+}
+
+model AiFile {
+  id         String   @id @default(uuid())
+  tenantId   String
+  userId     String
+  name       String
+  mime       String
+  size       Int
+  storageKey String
+  sheets     Json? // parsed preview: [{name, headers, rows (first 50), rowCount}]
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([tenantId])
+  @@index([expiresAt])
+  @@map("ai_files")
+}
+
+enum ChangeSetKind {
+  MENU
+  STAFF
+  INVENTORY_ITEMS
+  VENDORS
+  PRICE_RULE
+  TRANSLATIONS
+}
+
+enum ChangeSetStatus {
+  DRAFT
+  APPLIED
+  PARTIALLY_APPLIED
+  UNDONE
+  DISCARDED
+}
+
+model ChangeSet {
+  id          String          @id @default(uuid())
+  tenantId    String
+  outletId    String?
+  sessionId   String?
+  kind        ChangeSetKind
+  title       String
+  status      ChangeSetStatus @default(DRAFT)
+  summary     Json? // {new, update, needsInput}
+  createdById String
+  appliedById String?
+  appliedAt   DateTime?
+  undoneById  String?
+  undoneAt    DateTime?
+  createdAt   DateTime        @default(now())
+  items       ChangeSetItem[]
+
+  @@index([tenantId, createdAt])
+  @@map("change_sets")
+}
+
+enum ChangeItemAction {
+  CREATE
+  UPDATE
+  SKIP
+}
+
+enum ChangeItemState {
+  READY
+  NEEDS_INPUT
+  APPLIED
+  SKIPPED
+  FAILED
+  UNDONE
+}
+
+model ChangeSetItem {
+  id          String           @id @default(uuid())
+  changeSetId String
+  changeSet   ChangeSet        @relation(fields: [changeSetId], references: [id], onDelete: Cascade)
+  row         Int?
+  entity      String // product | category | variant | user | stockItem | vendor | priceRule | translation
+  action      ChangeItemAction
+  targetId    String?
+  data        Json // proposed DTO
+  before      Json? // snapshot for undo
+  issues      String[]         @default([]) // PRICE_MISSING | DUPLICATE | UNKNOWN_CATEGORY | NOT_A_NUMBER | OVER_LIMIT | ...
+  state       ChangeItemState  @default(READY)
+  createdId   String?
+  error       String?
+
+  @@index([changeSetId])
+  @@map("change_set_items")
+}
+
+model ColumnMappingProfile {
+  id              String        @id @default(uuid())
+  tenantId        String
+  kind            ChangeSetKind
+  name            String
+  headerSignature String
+  mapping         Json
+  createdAt       DateTime      @default(now())
+
+  @@unique([tenantId, kind, headerSignature])
+  @@map("column_mapping_profiles")
+}
+
+model AiInsight {
+  id        String   @id @default(uuid())
+  tenantId  String
+  outletId  String
+  date      DateTime @db.Date
+  kind      String // DAILY_SUMMARY
+  text      String
+  facts     Json
+  byAi      Boolean
+  createdAt DateTime @default(now())
+
+  @@unique([outletId, date, kind])
+  @@map("ai_insights")
 }
