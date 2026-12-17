@@ -114,13 +114,26 @@ class ThemeController extends StateNotifier<ThemeState> {
     }
   }
 
+  bool _previewing = false;
+
+  /// Background refresh (sign-in, app resume). Skipped while the admin editor
+  /// is previewing unsaved tokens, so the preview isn't swapped out under them.
+  Future<void> refreshUnlessPreviewing() async {
+    if (_previewing) return;
+    await refresh();
+  }
+
   /// Called by the admin editor to preview unsaved tokens without persisting.
   void previewOverride(AppThemeTokens preview) {
+    _previewing = true;
     state = state.copyWith(tokens: preview);
   }
 
   /// Drops any preview and re-pulls the assigned theme.
-  Future<void> cancelPreview() => refresh();
+  Future<void> cancelPreview() {
+    _previewing = false;
+    return refresh();
+  }
 }
 
 final themeControllerProvider =
