@@ -101,7 +101,6 @@ class PosChoiceChip extends StatelessWidget {
             child: Container(
               constraints: BoxConstraints(minHeight: minHeight),
               padding: EdgeInsets.symmetric(horizontal: t.spacing.md),
-              alignment: Alignment.center,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(t.radius.pill),
                 border: Border.all(
@@ -109,9 +108,14 @@ class PosChoiceChip extends StatelessWidget {
                   width: t.borderWidth.hairline,
                 ),
               ),
-              child: Text(
-                label,
-                style: TextStyle(color: foreground, fontWeight: FontWeight.w600),
+              // widthFactor 1: the chip is as wide as its label. A plain
+              // `alignment:` here made every chip stretch to the full row.
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  label,
+                  style: TextStyle(color: foreground, fontWeight: FontWeight.w600),
+                ),
               ),
             ),
           ),

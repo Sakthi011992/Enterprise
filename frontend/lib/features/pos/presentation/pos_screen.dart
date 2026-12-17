@@ -225,15 +225,15 @@ class _QuickStartState extends ConsumerState<_QuickStart> {
           ),
           SizedBox(height: t.spacing.sm),
           const _SyncBanner(offline: false),
-          Wrap(
-            spacing: t.spacing.sm,
-            runSpacing: t.spacing.sm,
-            children: [
+          AppSegmentedBar(
+            key: const ValueKey('pos-order-types'),
+            segments: [
               for (final type in OrderTypes.all)
-                PosChoiceChip(
+                AppSegment(
+                  key: ValueKey('pos-order-type-$type'),
                   label: OrderTypes.label(type),
+                  icon: orderTypeIcon(type),
                   selected: _type == type,
-                  minHeight: 52,
                   onTap: _busy ? null : () => setState(() => _type = type),
                 ),
             ],
@@ -970,13 +970,13 @@ class _TopBar extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           AppIconButton(icon: Icons.arrow_back, tooltip: 'Back to tables', onPressed: onBack),
-          for (final type in OrderTypes.all)
-            PosChoiceChip(
-              label: OrderTypes.label(type),
-              selected: order.type == type,
-              minHeight: 44,
-              onTap: null,
-            ),
+          // Read-only: the order's type, one compact pill.
+          PosChoiceChip(
+            label: OrderTypes.label(order.type),
+            selected: true,
+            minHeight: 44,
+            onTap: null,
+          ),
           if (happy.isNotEmpty)
             BrassBadge(
               label: endsAt == null
@@ -1136,3 +1136,12 @@ class _ProductArea extends StatelessWidget {
     );
   }
 }
+
+/// Icon for an order type in the order-type bar.
+IconData orderTypeIcon(String type) => switch (type) {
+      OrderTypes.dineIn => Icons.restaurant,
+      OrderTypes.barCounter => Icons.local_bar,
+      OrderTypes.takeaway => Icons.shopping_bag_outlined,
+      OrderTypes.delivery => Icons.delivery_dining,
+      _ => Icons.receipt_long,
+    };
