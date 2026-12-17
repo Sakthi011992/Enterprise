@@ -2185,6 +2185,7 @@ async function main() {
     { file: 'pegs-and-bottles.json', name: 'Pegs & Bottles', description: 'Default theme: bottle-green header and sidebar, lacquer-red accent; a green room with brass accents in dark mode.' },
     { file: 'ink-emerald.json', name: 'Ink & Emerald', description: 'Ink navigation, white cards, one emerald accent.' },
     { file: 'copper-bar.json', name: 'Copper Bar', description: 'Latte page, espresso header and sidebar, copper accent.' },
+    { file: 'frosted-glass.json', name: 'Frosted Glass', description: 'See-through frosted panels over a soft indigo, violet and teal glow; translucent top bar and sidebar.' },
   ];
   const themeIds: string[] = [];
   for (const t of themes) {

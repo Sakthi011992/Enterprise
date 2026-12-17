@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/glass.dart';
 import '../../../../core/theme/theme_tokens.dart';
 import '../../domain/theme_draft.dart';
 
@@ -38,19 +39,22 @@ class ThemePreviewPane extends StatelessWidget {
         child: TokenTheme(
           tokens: tokens,
           child: Builder(
-            builder: (inner) => Container(
-              color: tokens.color.background.canvas,
-              child: ListView(
-                padding: EdgeInsets.all(tokens.spacing.lg),
-                children: [
-                  Text('Preview', style: themeData.textTheme.labelMedium),
-                  SizedBox(height: tokens.spacing.sm),
-                  const _BillPreview(),
-                  SizedBox(height: tokens.spacing.lg),
-                  const _FormPreview(),
-                  SizedBox(height: tokens.spacing.lg),
-                  const _StatusPreview(),
-                ],
+            builder: (inner) => GlassBackdrop(
+              tokens: tokens,
+              child: Container(
+                color: tokens.color.background.canvas,
+                child: ListView(
+                  padding: EdgeInsets.all(tokens.spacing.lg),
+                  children: [
+                    Text('Preview', style: themeData.textTheme.labelMedium),
+                    SizedBox(height: tokens.spacing.sm),
+                    const _BillPreview(),
+                    SizedBox(height: tokens.spacing.lg),
+                    const _FormPreview(),
+                    SizedBox(height: tokens.spacing.lg),
+                    const _StatusPreview(),
+                  ],
+                ),
               ),
             ),
           ),

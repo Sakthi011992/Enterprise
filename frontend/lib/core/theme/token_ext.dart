@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
+import 'glass.dart';
 import 'theme_tokens.dart';
 
 /// Density of a region of the UI. Sets the default control height.
@@ -216,8 +217,9 @@ class ExtTokens {
     final surface = bg.surface;
     Color mix(Color a, Color b, double t) => Color.lerp(a, b, t)!;
 
-    final navBg = dark ? bg.canvas : bg.inverse;
-    final navDark = navBg.computeLuminance() < 0.4;
+    // Glass themes put the sidebar on the same frosted pane as the top bar.
+    final navBg = tokens.isGlass ? bg.header : (dark ? bg.canvas : bg.inverse);
+    final navDark = tokens.solid(navBg).computeLuminance() < 0.4;
     final onNav = navDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
     final accentHsl = HSLColor.fromColor(accent);
     final navAccent = navDark && accentHsl.lightness < 0.5

@@ -3,6 +3,7 @@ import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'glass.dart';
 import 'theme_tokens.dart';
 
 /// Loads theme font families (Manrope, Inter, …) from Google Fonts by name. Turned off in
@@ -64,6 +65,10 @@ extension TokenContext on BuildContext {
 /// `context.tokens` directly.
 abstract final class AppTheme {
   static ThemeData from(ThemeTokens t, Brightness brightness) {
+    // Glass themes (see glass.dart): pages are see-through so the backdrop shows,
+    // but anything that floats over content (dialogs, menus, sheets, drawers) is solid.
+    final solidSurface = t.solid(t.color.background.surface);
+    final solidRaised = t.solid(t.color.background.raised);
     final colorScheme = ColorScheme(
       brightness: brightness,
       primary: t.color.background.accent,
@@ -74,6 +79,11 @@ abstract final class AppTheme {
       onError: t.color.content.onAccent,
       surface: t.color.background.surface,
       onSurface: t.color.content.primary,
+      surfaceContainerLowest: t.isGlass ? solidSurface : null,
+      surfaceContainerLow: t.isGlass ? solidSurface : null,
+      surfaceContainer: t.isGlass ? solidSurface : null,
+      surfaceContainerHigh: t.isGlass ? solidRaised : null,
+      surfaceContainerHighest: t.isGlass ? solidRaised : null,
     );
 
     TextStyle style(TypeStyleToken s, String family, Color color) => AppFonts.apply(
@@ -116,7 +126,7 @@ abstract final class AppTheme {
       brightness: brightness,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: t.color.background.canvas,
-      canvasColor: t.color.background.canvas,
+      canvasColor: t.isGlass ? t.glassBase : t.color.background.canvas,
       dividerColor: t.color.border.subtle,
       fontFamily: AppFonts.family(typo.bodyFamily),
       textTheme: textTheme,
@@ -150,7 +160,7 @@ abstract final class AppTheme {
       ),
 
       dialogTheme: DialogThemeData(
-        backgroundColor: t.color.background.raised,
+        backgroundColor: solidRaised,
         surfaceTintColor: Colors.transparent,
         elevation: t.elevation.lg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(t.radius.lg)),
@@ -158,7 +168,7 @@ abstract final class AppTheme {
       ),
 
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: t.color.background.raised,
+        backgroundColor: solidRaised,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(t.radius.lg)),
@@ -166,7 +176,7 @@ abstract final class AppTheme {
       ),
 
       popupMenuTheme: PopupMenuThemeData(
-        color: t.color.background.raised,
+        color: solidRaised,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(t.radius.md),
