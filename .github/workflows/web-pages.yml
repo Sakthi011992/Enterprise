@@ -1,0 +1,64 @@
+name: Web app (GitHub Pages)
+
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['frontend/**', '.github/workflows/web-pages.yml']
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'API address baked into the web app (can still be changed on the sign-in screen under "Server address")'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Flutter web
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Pub get + gen-l10n
+        run: flutter --version && flutter pub get && flutter gen-l10n
+      - name: Build web
+        env:
+          # Manual input, then repo variable DEMO_API_BASE_URL, then the Render demo from render.yaml.
+          API_BASE_URL: ${{ github.event.inputs.api_base_url || vars.DEMO_API_BASE_URL || 'https://enterprise-pos-demo.onrender.com/api/v1' }}
+        run: |
+          flutter build web --release \
+            --base-href "/${GITHUB_REPOSITORY#*/}/" \
+            --dart-define=API_BASE_URL="$API_BASE_URL" \
+            --dart-define=APP_VERSION="${GITHUB_SHA:0:7}"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/build/web
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: build
+    # Pages only accepts deploys from the default branch; other branches just check the build.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
