@@ -8,7 +8,6 @@ import '../../../core/auth/session_controller.dart';
 import '../../../core/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../outlets/data/outlets_models.dart' show OutletKind, OutletOwnership;
-import '../../pos/presentation/dialogs/dialog_frame.dart' show PosChoiceChip;
 import '../data/ho_models.dart';
 import '../data/ho_providers.dart';
 import '../data/ho_repository.dart';
@@ -289,12 +288,10 @@ class _HoScreenState extends ConsumerState<HoScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: t.spacing.sm,
-          runSpacing: t.spacing.sm,
-          children: [
+        AppSegmentedBar(
+          segments: [
             for (final e in labels.entries)
-              PosChoiceChip(
+              AppSegment(
                 key: ValueKey('mo-ho-period-${e.key.name}'),
                 label: e.value,
                 selected: period.preset == e.key,
@@ -341,18 +338,16 @@ class _HoScreenState extends ConsumerState<HoScreen> {
           ],
         ],
         SizedBox(height: t.spacing.sm),
-        Wrap(
-          spacing: t.spacing.sm,
-          runSpacing: t.spacing.sm,
-          children: [
-            PosChoiceChip(
+        AppSegmentedBar(
+          segments: [
+            AppSegment(
               key: const ValueKey('mo-ho-outlet-all'),
               label: l.mo_ho_outlets_all,
               selected: selected.isEmpty,
               onTap: () => ref.read(hoOutletFilterProvider.notifier).state = const {},
             ),
             for (final o in outlets.valueOrNull ?? const <HoOutletLive>[])
-              PosChoiceChip(
+              AppSegment(
                 key: ValueKey('mo-ho-outlet-${o.id}'),
                 label: o.name,
                 selected: selected.contains(o.id),

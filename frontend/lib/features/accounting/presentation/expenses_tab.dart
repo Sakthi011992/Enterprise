@@ -5,7 +5,6 @@ import '../../../core/auth/permission_keys.dart';
 import '../../../core/auth/permissions.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/ui/ui.dart';
-import '../../pos/presentation/dialogs/dialog_frame.dart' show PosChoiceChip;
 import '../data/accounting_models.dart';
 import '../data/accounting_providers.dart';
 import '../data/accounting_repository.dart';
@@ -153,23 +152,19 @@ class _ExpensesPanelState extends ConsumerState<ExpensesPanel> {
             ],
           ),
           SizedBox(height: t.spacing.sm),
-          Wrap(
-            spacing: t.spacing.sm,
-            runSpacing: t.spacing.sm,
-            children: [
-              PosChoiceChip(
+          AppSegmentedBar(
+            segments: [
+              AppSegment(
                 key: const ValueKey('acc-exp-cat-all'),
                 label: l.acc_exp_all_categories,
                 selected: _category.isEmpty,
-                minHeight: 40,
                 onTap: () => setState(() => _category = ''),
               ),
               for (final c in basics.categories)
-                PosChoiceChip(
+                AppSegment(
                   key: ValueKey('acc-exp-cat-${c.key}'),
                   label: c.name,
                   selected: _category == c.key,
-                  minHeight: 40,
                   onTap: () => setState(() => _category = _category == c.key ? '' : c.key),
                 ),
             ],

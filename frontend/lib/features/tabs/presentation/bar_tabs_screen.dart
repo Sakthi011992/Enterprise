@@ -382,18 +382,23 @@ class _OpenTabsPane extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          AppSegmentedBar(
+            segments: [
+              for (final f in _TabFilter.values)
+                AppSegment(
+                  key: ValueKey('tabs-filter-${f.name}'),
+                  label: filterLabel(f),
+                  selected: filter == f,
+                  onTap: () => onFilter(f),
+                ),
+            ],
+          ),
+          SizedBox(height: t.spacing.sm),
           Wrap(
             spacing: t.spacing.sm,
             runSpacing: t.spacing.sm,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              for (final f in _TabFilter.values)
-                PosChoiceChip(
-                  label: filterLabel(f),
-                  selected: filter == f,
-                  minHeight: 44,
-                  onTap: () => onFilter(f),
-                ),
               SizedBox(
                 width: 240,
                 child: AppSelect<String?>(

@@ -8,6 +8,7 @@ export 'app_button.dart';
 export 'app_card.dart';
 export 'app_data_table.dart';
 export 'app_icon_button.dart';
+export 'app_segmented_bar.dart';
 export 'app_select.dart';
 export 'app_text_field.dart';
 export 'app_toast.dart';

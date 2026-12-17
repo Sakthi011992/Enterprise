@@ -54,12 +54,10 @@ class _AiPreviewCardState extends ConsumerState<AiPreviewCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: t.spacing.sm,
-            runSpacing: t.spacing.sm,
-            children: [
+          AppSegmentedBar(
+            segments: [
               for (final (tab, label, n) in tabs)
-                PosChoiceChip(
+                AppSegment(
                   key: ValueKey(tabKeys[tab]!),
                   label: l.ai_tab_count(label, n),
                   selected: flow.tab == tab,

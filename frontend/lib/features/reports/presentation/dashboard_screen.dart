@@ -15,7 +15,6 @@ import '../../ho/data/ho_models.dart';
 import '../../ho/data/ho_providers.dart';
 import '../../ho/presentation/mo_l10n.dart';
 import '../../online/presentation/channels_report_card.dart';
-import '../../pos/presentation/dialogs/dialog_frame.dart' show PosChoiceChip;
 
 /// Phase 9 (M-E): true while the owner dashboard's "All" chip is selected.
 final dashboardAllProvider = StateProvider.autoDispose<bool>((ref) => false);
@@ -258,13 +257,11 @@ class _OutletChips extends ConsumerWidget {
     final all = ref.watch(dashboardAllProvider);
     return Padding(
       padding: EdgeInsets.fromLTRB(t.spacing.lg, 0, t.spacing.lg, t.spacing.sm),
-      child: Wrap(
+      child: AppSegmentedBar(
         key: const ValueKey('mo-dash-chips'),
-        spacing: t.spacing.sm,
-        runSpacing: t.spacing.sm,
-        children: [
+        segments: [
           for (final o in outlets)
-            PosChoiceChip(
+            AppSegment(
               key: ValueKey('mo-dash-chip-${o.id}'),
               label: o.name,
               selected: !all && o.id == session?.outlet.id,
@@ -280,7 +277,7 @@ class _OutletChips extends ConsumerWidget {
               },
             ),
           if (canAll)
-            PosChoiceChip(
+            AppSegment(
               key: const ValueKey('mo-dash-chip-all'),
               label: l.mo_dash_all,
               selected: all,
