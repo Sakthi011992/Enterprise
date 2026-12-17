@@ -35,7 +35,8 @@ class ThemePreviewCard extends ConsumerWidget {
           }
 
           final swatches = [
-            light.color.background.canvas,
+            // Opaque, so a glass theme's see-through page colour still shows as a swatch.
+            light.color.background.canvas.withValues(alpha: 1),
             light.color.background.surface,
             light.color.background.accent,
             light.color.content.primary,

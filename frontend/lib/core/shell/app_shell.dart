@@ -15,6 +15,7 @@ import '../auth/session_controller.dart';
 import '../entitlements/sub_l10n.dart'; // phase 11 S-G
 import '../entitlements/subscription_banner.dart'; // phase 11 S-G
 import '../theme/theme_mode_toggle.dart';
+import '../theme/glass.dart';
 import '../ui/ui.dart';
 import 'command_palette.dart';
 import 'mobile_nav.dart';
@@ -187,136 +188,138 @@ class _TopBar extends ConsumerWidget {
     final onHeader = t.color.content.onHeader;
     final plainHeader = header == t.color.background.surface;
 
-    return Container(
-      height: 56,
-      padding: EdgeInsets.symmetric(horizontal: t.spacing.sm),
-      decoration: BoxDecoration(
-        color: header,
-        border: Border(
-          bottom:
-              BorderSide(color: plainHeader ? t.color.border.standard : header),
+    return GlassBlur(
+      child: Container(
+        height: 56,
+        padding: EdgeInsets.symmetric(horizontal: t.spacing.sm),
+        decoration: BoxDecoration(
+          color: header,
+          border: Border(
+            bottom:
+                BorderSide(color: plainHeader ? t.color.border.standard : header),
+          ),
         ),
-      ),
-      child: IconButtonTheme(
-        data: IconButtonThemeData(
-            style: IconButton.styleFrom(foregroundColor: onHeader)),
-        child: IconTheme.merge(
-          data: IconThemeData(color: onHeader),
-          child: DefaultTextStyle.merge(
-            style: TextStyle(color: onHeader),
-            child: Row(
-              children: [
-                if (narrow) ...[
-                  const _BrandMark(),
-                  SizedBox(width: t.spacing.sm),
-                  Expanded(
-                    child: Text(
-                      title ?? s?.tenant.name ?? 'POS Billing',
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
-                          ?.copyWith(color: onHeader),
+        child: IconButtonTheme(
+          data: IconButtonThemeData(
+              style: IconButton.styleFrom(foregroundColor: onHeader)),
+          child: IconTheme.merge(
+            data: IconThemeData(color: onHeader),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(color: onHeader),
+              child: Row(
+                children: [
+                  if (narrow) ...[
+                    const _BrandMark(),
+                    SizedBox(width: t.spacing.sm),
+                    Expanded(
+                      child: Text(
+                        title ?? s?.tenant.name ?? 'POS Billing',
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(color: onHeader),
+                      ),
                     ),
-                  ),
-                ] else
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: _SearchField(
-                          onTap: () => showCommandPalette(context, visible)),
+                  ] else
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: _SearchField(
+                            onTap: () => showCommandPalette(context, visible)),
+                      ),
                     ),
+                  OutletSwitcher(
+                    session: s,
+                    narrow: narrow,
+                    headOfficeActive: location == '/ho' || location.startsWith('/ho/'),
                   ),
-                OutletSwitcher(
-                  session: s,
-                  narrow: narrow,
-                  headOfficeActive: location == '/ho' || location.startsWith('/ho/'),
-                ),
-                if (!narrow)
-                  PopupMenuButton<String>(
-                    tooltip: 'Language',
-                    icon: const Icon(Icons.translate),
-                    onSelected: (_) {},
-                    itemBuilder: (_) => const [
-                      PopupMenuItem<String>(
-                          value: 'en', child: Text('English')),
-                      PopupMenuItem<String>(
-                          enabled: false,
-                          value: 'ta',
-                          child: Text('Tamil (coming soon)')),
-                      PopupMenuItem<String>(
-                          enabled: false,
-                          value: 'hi',
-                          child: Text('Hindi (coming soon)')),
-                    ],
-                  ),
-                if (!narrow) const ThemeModeToggle(),
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    AppIconButton(
-                      icon: Icons.notifications_none,
-                      tooltip: 'Notifications',
-                      badgeCount: unread == 0 ? null : unread,
-                      onPressed: () => showNotificationsPanel(context),
+                  if (!narrow)
+                    PopupMenuButton<String>(
+                      tooltip: 'Language',
+                      icon: const Icon(Icons.translate),
+                      onSelected: (_) {},
+                      itemBuilder: (_) => const [
+                        PopupMenuItem<String>(
+                            value: 'en', child: Text('English')),
+                        PopupMenuItem<String>(
+                            enabled: false,
+                            value: 'ta',
+                            child: Text('Tamil (coming soon)')),
+                        PopupMenuItem<String>(
+                            enabled: false,
+                            value: 'hi',
+                            child: Text('Hindi (coming soon)')),
+                      ],
                     ),
-                    if (unread > 0)
-                      Positioned(
-                        top: 8,
-                        right: 8,
-                        child: IgnorePointer(
-                          child: Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: ext.statusRed,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: header, width: 1.5),
+                  if (!narrow) const ThemeModeToggle(),
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      AppIconButton(
+                        icon: Icons.notifications_none,
+                        tooltip: 'Notifications',
+                        badgeCount: unread == 0 ? null : unread,
+                        onPressed: () => showNotificationsPanel(context),
+                      ),
+                      if (unread > 0)
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: IgnorePointer(
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: ext.statusRed,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: header, width: 1.5),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-                if (!narrow)
-                  PopupMenuButton<String>(
-                    tooltip: 'Account',
-                    onSelected: (v) {
-                      if (v == 'signout') _signOut(context, ref);
-                    },
-                    itemBuilder: (_) => [
-                      PopupMenuItem<String>(
-                        enabled: false,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(s?.user.label ?? '',
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w600)),
-                            Text(s?.persona.name ?? ''),
-                          ],
-                        ),
-                      ),
-                      const PopupMenuDivider(),
-                      const PopupMenuItem<String>(
-                        value: 'signout',
-                        child: Row(children: [
-                          Icon(Icons.logout, size: 18),
-                          SizedBox(width: 8),
-                          Text('Sign out')
-                        ]),
-                      ),
                     ],
-                    child: CircleAvatar(
-                      radius: 16,
-                      backgroundColor: ext.neutralSubtle,
-                      foregroundColor: ext.onNeutralSubtle,
-                      child: Text(initial,
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
-                    ),
                   ),
-              ],
+                  if (!narrow)
+                    PopupMenuButton<String>(
+                      tooltip: 'Account',
+                      onSelected: (v) {
+                        if (v == 'signout') _signOut(context, ref);
+                      },
+                      itemBuilder: (_) => [
+                        PopupMenuItem<String>(
+                          enabled: false,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(s?.user.label ?? '',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w600)),
+                              Text(s?.persona.name ?? ''),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuDivider(),
+                        const PopupMenuItem<String>(
+                          value: 'signout',
+                          child: Row(children: [
+                            Icon(Icons.logout, size: 18),
+                            SizedBox(width: 8),
+                            Text('Sign out')
+                          ]),
+                        ),
+                      ],
+                      child: CircleAvatar(
+                        radius: 16,
+                        backgroundColor: ext.neutralSubtle,
+                        foregroundColor: ext.onNeutralSubtle,
+                        child: Text(initial,
+                            style: const TextStyle(fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -483,94 +486,96 @@ class _SideNavState extends ConsumerState<_SideNav> {
     final name = s?.user.label ?? '';
     final initial = name.isEmpty ? '?' : name.substring(0, 1).toUpperCase();
 
-    return Container(
-      color: ext.navBackground,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            height: 56,
-            padding:
-                EdgeInsets.symmetric(horizontal: compact ? 0 : t.spacing.md),
-            alignment: compact ? Alignment.center : Alignment.centerLeft,
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: ext.navDivider)),
-            ),
-            child: Row(
-              mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
-              children: [
-                const _BrandMark(),
-                if (!compact) ...[
-                  SizedBox(width: t.spacing.sm),
-                  Expanded(
-                    child: Text(
-                      s?.tenant.name ?? 'POS Billing',
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleSmall
-                          ?.copyWith(color: ext.navForegroundActive),
+    return GlassBlur(
+      child: Container(
+        color: ext.navBackground,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              height: 56,
+              padding:
+                  EdgeInsets.symmetric(horizontal: compact ? 0 : t.spacing.md),
+              alignment: compact ? Alignment.center : Alignment.centerLeft,
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: ext.navDivider)),
+              ),
+              child: Row(
+                mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
+                children: [
+                  const _BrandMark(),
+                  if (!compact) ...[
+                    SizedBox(width: t.spacing.sm),
+                    Expanded(
+                      child: Text(
+                        s?.tenant.name ?? 'POS Billing',
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleSmall
+                            ?.copyWith(color: ext.navForegroundActive),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          Expanded(
-            child: ListView(
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.symmetric(
+                    vertical: t.spacing.sm, horizontal: t.spacing.xs),
+                children: children,
+              ),
+            ),
+            Container(
               padding: EdgeInsets.symmetric(
-                  vertical: t.spacing.sm, horizontal: t.spacing.xs),
-              children: children,
-            ),
-          ),
-          Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: compact ? 0 : t.spacing.md,
-              vertical: t.spacing.sm,
-            ),
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: ext.navDivider)),
-            ),
-            child: Row(
-              mainAxisAlignment:
-                  compact ? MainAxisAlignment.center : MainAxisAlignment.start,
-              children: [
-                CircleAvatar(
-                  radius: 16,
-                  backgroundColor: ext.navActive,
-                  foregroundColor: ext.navForegroundActive,
-                  child: Text(initial,
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
-                ),
-                if (!compact) ...[
-                  SizedBox(width: t.spacing.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          name,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: ext.navForegroundActive,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(
-                          s?.persona.name ?? '',
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: ext.navMuted, fontSize: 12),
-                        ),
-                      ],
-                    ),
+                horizontal: compact ? 0 : t.spacing.md,
+                vertical: t.spacing.sm,
+              ),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: ext.navDivider)),
+              ),
+              child: Row(
+                mainAxisAlignment:
+                    compact ? MainAxisAlignment.center : MainAxisAlignment.start,
+                children: [
+                  CircleAvatar(
+                    radius: 16,
+                    backgroundColor: ext.navActive,
+                    foregroundColor: ext.navForegroundActive,
+                    child: Text(initial,
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
                   ),
+                  if (!compact) ...[
+                    SizedBox(width: t.spacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            name,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: ext.navForegroundActive,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            s?.persona.name ?? '',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: ext.navMuted, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

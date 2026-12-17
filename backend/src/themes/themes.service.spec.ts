@@ -177,3 +177,23 @@ describe('ThemesService', () => {
     expect(await service.findActiveForPlatform(Platform.ANDROID)).toBeNull();
   });
 });
+
+describe('seeded theme files', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { readdirSync, readFileSync } = require('fs') as typeof import('fs');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { join } = require('path') as typeof import('path');
+  const dir = join(__dirname, '..', '..', 'prisma', 'themes');
+
+  it.each(readdirSync(dir).filter((f) => f.endsWith('.json')))('%s passes the token contract', (file) => {
+    const tokens = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+    expect(() => validateTokenPayload(tokens)).not.toThrow();
+  });
+
+  it('Frosted Glass has a see-through page colour in both modes (that is what turns glass on in the app)', () => {
+    const tokens = JSON.parse(readFileSync(join(dir, 'frosted-glass.json'), 'utf8'));
+    for (const m of ['light', 'dark']) {
+      expect(tokens.modes[m].color.background.canvas).toMatch(/^#00[0-9A-F]{6}$/i);
+    }
+  });
+});

@@ -8,6 +8,7 @@ import 'core/diagnostics/saas_lifecycle.dart'; // phase 11 S-G
 import 'core/providers.dart';
 import 'core/router/app_router.dart';
 import 'core/storage/session_store.dart';
+import 'core/theme/glass.dart';
 import 'core/theme/theme_providers.dart';
 import 'features/themes/data/theme_repository.dart';
 import 'features/themes/domain/theme_admin_providers.dart';
@@ -56,6 +57,8 @@ class PosApp extends ConsumerWidget {
         darkTheme: dark,
         themeMode: mode,
         routerConfig: router,
+        // Glass themes paint a colour field behind every screen; no-op otherwise.
+        builder: (context, child) => GlassBackdrop(child: child ?? const SizedBox.shrink()),
         localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,
