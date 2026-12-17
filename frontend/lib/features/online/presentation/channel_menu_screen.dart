@@ -300,12 +300,10 @@ class _TabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Wrap(
-      spacing: t.spacing.sm,
-      children: [
+    return AppSegmentedBar(
+      segments: [
         for (final tab in _MenuTab.values)
-          PosChoiceChip(
+          AppSegment(
             key: ValueKey('onl-menu-tab-${tab.name}'),
             label: labels[tab]!,
             selected: tab == selected,

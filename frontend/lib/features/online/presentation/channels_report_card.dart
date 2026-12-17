@@ -7,7 +7,6 @@ import '../../../core/auth/session.dart';
 import '../../../core/theme/theme_tokens.dart';
 import '../../../core/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../pos/presentation/dialogs/dialog_frame.dart' show PosChoiceChip;
 import '../../pos/presentation/pos_format.dart';
 import '../data/online_models.dart';
 import '../data/online_providers.dart';
@@ -45,12 +44,10 @@ class _ChannelsReportCardState extends ConsumerState<ChannelsReportCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Wrap(
-            spacing: t.spacing.sm,
-            runSpacing: t.spacing.sm,
-            children: [
+          AppSegmentedBar(
+            segments: [
               for (final (days, label) in [(1, l.onl_report_today), (7, l.onl_report_7d), (30, l.onl_report_30d)])
-                PosChoiceChip(
+                AppSegment(
                   key: ValueKey('onl-report-range-$days'),
                   label: label,
                   selected: _days == days,

@@ -87,12 +87,10 @@ class _LeaveTabState extends ConsumerState<LeaveTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Wrap(
-                spacing: t.spacing.sm,
-                runSpacing: t.spacing.sm,
-                children: [
+              AppSegmentedBar(
+                segments: [
                   for (final (value, label) in filters)
-                    PosChoiceChip(
+                    AppSegment(
                       key: ValueKey('hr-leave-filter-${value.isEmpty ? 'all' : value.toLowerCase()}'),
                       label: label,
                       selected: _status == value,
