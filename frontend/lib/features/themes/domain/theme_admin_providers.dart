@@ -130,7 +130,9 @@ final themeAdminServiceProvider = Provider<ThemeAdminService>((ref) {
   );
 });
 
-final themeListProvider = FutureProvider<List<ThemeSummary>>(
+// autoDispose: re-fetch each time a themes screen opens, so a theme added on the
+// server (e.g. by a migration on redeploy) shows without restarting the app.
+final themeListProvider = FutureProvider.autoDispose<List<ThemeSummary>>(
   (ref) => ref.watch(themeAdminServiceProvider).list(),
 );
 
@@ -139,7 +141,7 @@ final themeDetailProvider = FutureProvider.family<ThemeDetail, String>(
 );
 
 final themeAssignmentsProvider =
-    FutureProvider<Map<ClientPlatform, ThemeAssignmentInfo>>(
+    FutureProvider.autoDispose<Map<ClientPlatform, ThemeAssignmentInfo>>(
   (ref) => ref.watch(themeAdminServiceProvider).assignments(),
 );
 
