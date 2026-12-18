@@ -30,7 +30,11 @@ note or the plan does not say, it **asks** (see "When to ask").
    `docs/ERD.md`.
 3. The latest `docs/phase-*/INTEGRATION.md` "Known gaps" lists, so a gap is not
    built over or made worse.
-4. The existing code around the change: same module, same patterns. Reuse
+4. The module notes in `.claude/skills/` (auth, common-backend, invoice,
+   orders, payments, products, reports, tax, uploads, users) for any backend
+   module the change touches. Some may be out of date; trust the code and fix
+   the note in the same PR if it is wrong.
+5. The existing code around the change: same module, same patterns. Reuse
    before adding (see "Where things already live").
 
 Restate the task in a few lines (what, who uses it, which screens and
@@ -206,6 +210,7 @@ Keys go in environment variables, never in the repo.
 | Server logging / metrics | `backend/src/common/logging/`, `backend/src/modules/diagnostics/` |
 | Tenancy / permissions | `backend/src/common/tenancy/`, `backend/src/common/permissions/`, `backend/src/common/guards/` |
 | Pricing helpers | `backend/src/common/pricing/` |
+| Backend module notes | `.claude/skills/*.md` |
 
 ## Suggested first backlog
 
