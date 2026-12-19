@@ -48,6 +48,6 @@ void main() {
         onPressed: () {},
       ),
     ));
-    expect(tester.getSize(find.byType(FilledButton)).height, 52);
+    expect(tester.getSize(find.byType(FilledButton)).height, 56);
   });
 }

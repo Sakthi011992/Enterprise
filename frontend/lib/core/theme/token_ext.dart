@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
 import 'glass.dart';
+import 'pos_tokens.dart';
 import 'theme_tokens.dart';
 
 /// Density of a region of the UI. Sets the default control height.
@@ -162,6 +163,7 @@ class ExtTokens {
               offset: Offset(0, 8),
               spreadRadius: -8),
         ],
+        controlLg: _controlLgFor(density),
         density: density,
       );
     }
@@ -198,9 +200,15 @@ class ExtTokens {
             offset: Offset(0, 8),
             spreadRadius: -8),
       ],
+      controlLg: _controlLgFor(density),
       density: density,
     );
   }
+
+  /// Till screens (POS density) get 56 px primary actions, the till touch-target
+  /// rule from the Dec 2026 redesign; everywhere else stays at 52 px.
+  static double _controlLgFor(AppDensity density) =>
+      density == AppDensity.pos ? PosTokens.tillTarget : 52;
 
   /// Same as [forBrightness], but the accent tints, neutral fills, shadows and navigation
   /// colours follow [tokens], so every stored theme looks like itself and not like emerald.

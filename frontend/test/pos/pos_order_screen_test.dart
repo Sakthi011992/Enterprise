@@ -1,0 +1,234 @@
+// Widget tests for the redesigned POS order screen (Dec 2026,
+// agents/designer/designs/pos-order-screen/HANDOFF.md): tiles, variant sheet,
+// qty row, ticket grouping, line panel, the one-row actions and the phone bar.
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pos_billing/core/auth/permission_keys.dart';
+import 'package:pos_billing/core/auth/session.dart';
+import 'package:pos_billing/core/realtime/realtime_client.dart';
+import 'package:pos_billing/features/pos/data/offline_queue.dart';
+import 'package:pos_billing/features/pos/data/pos_models.dart';
+import 'package:pos_billing/features/pos/data/pos_repository.dart';
+import 'package:pos_billing/features/pos/data/product_usage.dart';
+import 'package:pos_billing/features/pos/presentation/pos_screen.dart';
+import 'package:pos_billing/features/pos/presentation/pos_ticket_panel.dart';
+
+import '../crm/crm_test_helpers.dart';
+import '../guest_requests/guest_test_helpers.dart';
+
+Map<String, dynamic> _item(String id, String name, {int qty = 1, int? seat, String status = 'NEW', String? variantId, String? variantName, String total = '100.00'}) => {
+      'id': id,
+      'productId': 'p-$id',
+      'name': name,
+      'variantId': variantId,
+      'variantName': variantName,
+      'seat': seat,
+      'quantity': qty,
+      'status': status,
+      'unitPrice': total,
+      'gross': total,
+      'discount': '0.00',
+      'net': total,
+      'tax': '0.00',
+      'total': total,
+    };
+
+/// One dine-in order at table R1 with four guests, and a small menu.
+class _FakePos extends PosRepository {
+  _FakePos({this.items = const []}) : super(Dio());
+
+  final List<Map<String, dynamic>> items;
+  final added = <AddItem>[];
+
+  OrderView view() => OrderView.fromJson({
+        'id': 'o-1',
+        'orderNumber': 'A-7',
+        'type': 'DINE_IN',
+        'status': 'OPEN',
+        'covers': 4,
+        'table': {'id': 't-1', 'name': 'R1'},
+        'waiter': {'id': 'w-1', 'name': 'Ravi'},
+        'openedAt': DateTime.now().subtract(const Duration(minutes: 18)).toIso8601String(),
+        'items': items,
+        'totals': {'subtotal': '2110.00', 'taxTotal': '105.50', 'roundOff': '0.50', 'grandTotal': '2216.00', 'due': '2216.00', 'paid': '0.00'},
+      });
+
+  @override
+  Future<OrderView> order(String id) async => view();
+
+  @override
+  Future<PosMenu> menu() async => PosMenu.fromJson({
+        'categories': [
+          {'id': 'c-spirits', 'name': 'Spirits', 'color': '#8B5CF6'},
+          {'id': 'c-mains', 'name': 'Mains', 'color': '#3B82F6'},
+        ],
+        'products': [
+          {'id': 'p-biryani', 'name': 'Chicken Biryani', 'categoryId': 'c-mains', 'price': '380.00', 'foodType': 'NON_VEG'},
+          {'id': 'p-paneer', 'name': 'Paneer Tikka', 'categoryId': 'c-mains', 'price': '320.00', 'foodType': 'VEG'},
+          {'id': 'p-brownie', 'name': 'Chocolate Brownie', 'categoryId': 'c-mains', 'price': '220.00', 'is86': true},
+          {
+            'id': 'p-whisky',
+            'name': 'House Whisky',
+            'categoryId': 'c-spirits',
+            'price': '180.00',
+            'variants': [
+              {'id': 'v-30', 'name': '30 ml', 'price': '180.00', 'isDefault': true},
+              {'id': 'v-60', 'name': '60 ml', 'price': '340.00'},
+              {'id': 'v-btl', 'name': 'Bottle', 'price': '2400.00'},
+            ],
+          },
+        ],
+      });
+
+  @override
+  Future<OrderView> addItems(String orderId, List<AddItem> items) async {
+    added.addAll(items);
+    return view();
+  }
+}
+
+Future<_FakePos> _pump(WidgetTester tester, {Size size = const Size(1180, 820), List<Map<String, dynamic>> items = const []}) async {
+  final pos = _FakePos(items: items);
+  useSurface(tester, size);
+  await tester.pumpWidget(crmTestApp(
+    repo: demoCrm(),
+    // A captain-manager: takes orders and payments, gives discounts, voids.
+    session: crmSession(permissions: {
+      Perm.crmCustomers: grant(AccessLevel.view),
+      Perm.salesOrdersTake: grant(AccessLevel.edit),
+      Perm.salesPaymentsTake: grant(AccessLevel.edit),
+      Perm.salesDiscountGive: grant(AccessLevel.edit),
+      Perm.salesVoid: grant(AccessLevel.edit),
+    }),
+    overrides: [
+      posRepositoryProvider.overrideWithValue(pos),
+      // No Hive in widget tests: no favourites, so Favourites shows the first 12.
+      productUsageProvider.overrideWith((ref) => Future<ProductUsage>.error('no hive')),
+      offlinePendingCountProvider.overrideWith((ref) => Stream.value(0)),
+      realtimeEventProvider.overrideWith((ref, event) => const Stream<RealtimeEvent>.empty()),
+    ],
+    child: const PosScreen(orderId: 'o-1'),
+  ));
+  await tester.pumpAndSettle();
+  return pos;
+}
+
+void main() {
+  testWidgets('tablet: small tiles, sizes tag, 86 tag and the one-row actions', (tester) async {
+    await _pump(tester, items: [_item('i1', 'Chicken Wings (8 pc)')]);
+
+    expect(find.text('Chicken Biryani'), findsOneWidget);
+    expect(find.text('from ₹180'), findsOneWidget);
+    expect(find.text('3 sizes ›'), findsOneWidget);
+    expect(find.text('86'), findsOneWidget);
+    // Tiles are 96 px high (till rule).
+    expect(tester.getSize(find.byKey(const ValueKey('pos-product-p-paneer'))).height, 96);
+
+    // Ticket header: table, guests, minutes open, order number, waiter.
+    expect(find.text('Table R1'), findsOneWidget);
+    expect(find.text('4 guests'), findsOneWidget);
+    expect(find.text('18 min'), findsOneWidget);
+    expect(find.text('Order A-7'), findsOneWidget);
+
+    // One row: Print, Send (n), Pay ₹… — all 56 px.
+    expect(find.text('Send (1)'), findsOneWidget);
+    expect(find.text('Pay ₹2,216'), findsOneWidget);
+    expect(tester.getSize(find.byKey(const ValueKey('pos-pay'))).height, 56);
+    expect(tester.getSize(find.byKey(const ValueKey('pos-print-bill'))).height, 56);
+
+    // Hold and friends live in the ⋯ menu.
+    expect(find.text('Hold'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('pos-ticket-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hold'), findsOneWidget);
+    expect(find.text('Transfer'), findsOneWidget);
+  });
+
+  testWidgets('a product with sizes opens the variant sheet and adds the chosen size', (tester) async {
+    final pos = await _pump(tester);
+    await tester.tap(find.text('House Whisky'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add 1 × 30 ml · ₹180'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('pos-size-v-60')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pos-stepper-more')).last);
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pos-seat-2')));
+    await tester.pump();
+    expect(find.text('Add 2 × 60 ml · ₹680'), findsOneWidget);
+    // Size tiles are 72 px (till rule).
+    expect(tester.getSize(find.byKey(const ValueKey('pos-size-v-60'))).height, 72);
+
+    await tester.tap(find.byKey(const ValueKey('pos-variant-add')));
+    await tester.pumpAndSettle();
+    expect(pos.added.single.toJson(), {'productId': 'p-whisky', 'variantId': 'v-60', 'quantity': 2, 'seat': 2, 'modifierOptionIds': <String>[]});
+  });
+
+  testWidgets('the qty row adds that many on the next tap, then goes back to 1', (tester) async {
+    final pos = await _pump(tester);
+    await tester.tap(find.byKey(const ValueKey('pos-qty-3')));
+    await tester.pump();
+    await tester.tap(find.text('Paneer Tikka'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Paneer Tikka'));
+    await tester.pumpAndSettle();
+    expect(pos.added.map((a) => a.quantity), [3, 1]);
+  });
+
+  testWidgets("an 86'd tile cannot be tapped", (tester) async {
+    final pos = await _pump(tester);
+    await tester.tap(find.text('Chocolate Brownie'));
+    await tester.pumpAndSettle();
+    expect(pos.added, isEmpty);
+  });
+
+  testWidgets('lines group by seat; tapping a line opens the panel and Repeat adds it again', (tester) async {
+    final pos = await _pump(tester, items: [
+      _item('i1', 'House Whisky', qty: 2, seat: 1, variantId: 'v-60', variantName: '60 ml', total: '680.00'),
+      _item('i2', 'Chicken Biryani', seat: 3, status: 'SENT', total: '380.00'),
+    ]);
+    expect(find.text('SEAT 1'), findsOneWidget);
+    expect(find.text('SEAT 3'), findsOneWidget);
+    expect(find.text('KOT sent'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('pos-line-i1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Quantity'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pos-line-remove')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('pos-line-repeat')));
+    await tester.pumpAndSettle();
+    expect(pos.added.single.toJson(), {'productId': 'p-i1', 'variantId': 'v-60', 'quantity': 2, 'seat': 1, 'modifierOptionIds': <String>[]});
+
+    // A sent line cannot be edited, only voided.
+    await tester.tap(find.byKey(const ValueKey('pos-line-i2')));
+    await tester.pumpAndSettle();
+    expect(find.text('Quantity'), findsNothing);
+    expect(find.byKey(const ValueKey('pos-line-void')), findsOneWidget);
+  });
+
+  testWidgets('phone: categories in one scrolling bar, Send and Pay in the bottom bar', (tester) async {
+    await _pump(tester, size: const Size(390, 844), items: [_item('i1', 'Paneer Tikka')]);
+    expect(find.byKey(const ValueKey('pos-category-bar')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pos-phone-send')), findsOneWidget);
+    expect(find.text('₹2,216'), findsOneWidget);
+    expect(tester.getSize(find.byKey(const ValueKey('pos-phone-pay'))).height, 56);
+    // Two tile columns on a phone.
+    final a = tester.getTopLeft(find.byKey(const ValueKey('pos-product-p-biryani')));
+    final b = tester.getTopLeft(find.byKey(const ValueKey('pos-product-p-paneer')));
+    expect(a.dy, b.dy);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('groupLinesBySeat: seats in order, unseated lines last as Shared', () {
+    OrderItemView line(String id, int? seat) => OrderItemView.fromJson(_item(id, id, seat: seat));
+    final groups = groupLinesBySeat([line('a', 2), line('b', null), line('c', 1), line('d', 2)]);
+    expect(groups.map((g) => g.heading), ['Seat 1', 'Seat 2', 'Shared']);
+    expect(groups[1].items.map((i) => i.id), ['a', 'd']);
+    // No seats at all: one group, no heading.
+    final flat = groupLinesBySeat([line('a', null), line('b', null)]);
+    expect(flat.single.heading, isNull);
+  });
+}
