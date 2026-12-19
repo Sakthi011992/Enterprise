@@ -173,7 +173,7 @@ Outlet-scoped routes use the caller's outlet. Menu catalogue routes are tenant-w
 | PATCH / DELETE | `/price-rules/:id` | `menu.edit` EDIT | DELETE is soft |
 | GET / POST | `/tax-classes` | `admin.settings` VIEW / EDIT | `{ name, code, rate, components: [{ name, rate }], inclusive?, isLiquor? }`. Components must add up to `rate` (400 `TAX_COMPONENTS_MISMATCH`). 409 `TAX_CODE_TAKEN` |
 | PATCH / DELETE | `/tax-classes/:id` | `admin.settings` EDIT | DELETE is soft. 409 `TAX_CLASS_IN_USE` (`details.products`, `details.categories`) |
-| GET / PUT | `/outlet-settings` | `admin.settings` VIEW / EDIT | `{ serviceChargePercent, serviceChargeTypes, roundingMode, orderPrefix, invoicePrefix, countryCode? }` |
+| GET / PUT | `/outlet-settings` | `admin.settings` VIEW / EDIT | `{ serviceChargePercent, serviceChargeTypes, roundingMode, orderPrefix, invoicePrefix, countryCode?, upiId?, upiPayeeName? }`. `upiId` is a UPI ID (`name@bank`) for the Pay screen QR; left out keeps it, null or blank clears it. Both also come back in `GET /menu/pos` `settings` |
 
 **Floor**
 | Method | Path | Permission | Notes |

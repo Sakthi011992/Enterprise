@@ -392,11 +392,19 @@ class PosSettings {
     this.serviceChargePercent = '0.00',
     this.serviceChargeTypes = const [],
     this.roundingMode = 'NEAREST_1',
+    this.upiId,
+    this.upiPayeeName,
   });
 
   final String serviceChargePercent;
   final List<String> serviceChargeTypes;
   final String roundingMode;
+
+  /// The outlet's UPI ID (VPA) for the Pay screen QR; null = no QR.
+  final String? upiId;
+
+  /// Name the guest's UPI app shows; falls back to the outlet name.
+  final String? upiPayeeName;
 
   num get serviceChargePercentValue => moneyValue(serviceChargePercent);
 
@@ -404,6 +412,8 @@ class PosSettings {
         serviceChargePercent: readMoney(j, 'serviceChargePercent', '0.00'),
         serviceChargeTypes: asStrings(j['serviceChargeTypes']),
         roundingMode: readString(j, 'roundingMode', 'NEAREST_1'),
+        upiId: readStringOrNull(j, 'upiId'),
+        upiPayeeName: readStringOrNull(j, 'upiPayeeName'),
       );
 }
 

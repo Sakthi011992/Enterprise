@@ -1,6 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsIn, IsNumber, IsOptional, IsString, Length, Matches, Max, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsNumber, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
+
+/** A UPI ID (VPA): handle@bank, e.g. venue@okhdfcbank. */
+export const UPI_ID_PATTERN = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,63}$/;
 
 export const ORDER_TYPES = ['DINE_IN', 'BAR_COUNTER', 'TAKEAWAY', 'DELIVERY'] as const;
 export const ROUNDING_MODES = ['NONE', 'NEAREST_1'] as const;
@@ -36,4 +39,17 @@ export class UpdateOutletSettingsDto {
   @IsString()
   @Length(2, 2)
   countryCode?: string;
+
+  @ApiPropertyOptional({ example: 'venue@okhdfcbank', nullable: true, description: 'UPI ID for the Pay screen QR; null clears it' })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @Matches(UPI_ID_PATTERN, { message: 'upiId: a UPI ID like name@bank' })
+  upiId?: string | null;
+
+  @ApiPropertyOptional({ example: 'The Hop House', nullable: true, description: 'Name shown in the payer\'s UPI app' })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsString()
+  @MaxLength(50)
+  upiPayeeName?: string | null;
 }

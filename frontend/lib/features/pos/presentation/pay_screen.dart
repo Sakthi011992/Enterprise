@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/auth/api_error.dart';
 import '../../../core/auth/permission_keys.dart';
@@ -18,17 +19,25 @@ import '../../accounting/presentation/accounting_l10n.dart';
 import '../../accounting/presentation/pay_house_option.dart';
 import '../data/pos_models.dart';
 import '../data/pos_repository.dart';
-import 'dialogs/dialog_frame.dart';
 import 'pay_math.dart';
 import 'pos_format.dart';
 import 'pos_order_controller.dart';
 import 'pos_ticket_panel.dart' show nextSeat;
+import 'pos_widgets.dart';
 
 /// Split modes from the POSPay board.
 enum PayMode { oneBill, equal, bySeat, byItem }
 
+/// How the guest pays the rest of the share (Dec 2026 redesign: UPI first).
+enum PayTender { upi, cash, card }
+
 /// Pay screen (`/pos/:orderId/pay`). Splits the bill, takes tenders, and completes
 /// a share or the whole bill. Payments are online only.
+///
+/// Dec 2026 redesign (agents/designer/designs/pay-screen/HANDOFF.md, option A):
+/// split modes in one AppSegmentedBar, three tender tiles (UPI, Cash, Card), a
+/// UPI QR with the amount from the outlet's UPI ID, the cash keypad only when
+/// Cash is picked, and the bill on the left on tablet and web.
 class PayScreen extends ConsumerStatefulWidget {
   const PayScreen({super.key, required this.orderId});
 
@@ -52,12 +61,16 @@ class _PayScreenState extends ConsumerState<PayScreen> {
   String _tipChoice = 'none';
   final _customTip = TextEditingController();
 
-  /// Cash keypad, rupees as typed. Empty means no cash.
+  /// Cash keypad, rupees as typed. Empty means no cash. Cash typed under the
+  /// Cash tile stays when staff switch to UPI or Card, which then cover the rest
+  /// (part cash, part UPI).
   String _cash = '';
-  bool _useUpi = false;
-  final _upiAmount = TextEditingController();
+
+  /// Null until the menu (with the outlet's UPI ID) has loaded: then UPI when
+  /// the outlet has a UPI ID, otherwise Cash.
+  PayTender? _tender;
   final _upiRef = TextEditingController();
-  bool _useCard = false;
+  bool _showUpiRef = false;
 
   // Phase 6 (R-D): points redeemed and a reservation deposit, taken off the
   // share before the cash, UPI and card tenders.
@@ -83,7 +96,6 @@ class _PayScreenState extends ConsumerState<PayScreen> {
   @override
   void dispose() {
     _customTip.dispose();
-    _upiAmount.dispose();
     _upiRef.dispose();
     _pointsText.dispose();
     _houseAmount.dispose();
@@ -165,10 +177,8 @@ class _PayScreenState extends ConsumerState<PayScreen> {
 
   void _resetTenders() {
     _cash = '';
-    _useUpi = false;
-    _useCard = false;
-    _upiAmount.clear();
     _upiRef.clear();
+    _showUpiRef = false;
     _tipChoice = 'none';
     _customTip.clear();
     _loyaltyOn = false;
@@ -227,14 +237,22 @@ class _PayScreenState extends ConsumerState<PayScreen> {
       tipChoice: _tipChoice,
       customTip: parseRupeeInput(_customTip.text),
       cash: parseRupeeInput(_cash),
-      useUpi: _useUpi,
-      upi: parseRupeeInput(_upiAmount.text),
-      useCard: _useCard,
+      // UPI and Card each cover whatever cash leaves; only one is picked at a time.
+      useUpi: _effectiveTender == PayTender.upi,
+      upi: _effectiveTender == PayTender.upi ? double.maxFinite : 0,
+      useCard: _effectiveTender == PayTender.card,
     );
   }
 
+  PayTender get _effectiveTender => _tender ?? PayTender.cash;
+
   /// Button text for the current share. Seat modes say "Complete seat N".
+  /// UPI says "Paid by UPI · ₹…": until the gateway callback exists (phase 2),
+  /// the cashier confirms the guest's success screen, so the words must be explicit.
   String _completeLabel(SplitShare? share) {
+    if (_effectiveTender == PayTender.upi && _plan.upiApplied > 0) {
+      return 'Paid by UPI · ${formatRupees(nonCashAmount(_plan.upiApplied, _plan, parseRupeeInput(_cash)), alwaysPaise: true)}';
+    }
     if (share == null || _mode == PayMode.oneBill) return 'Complete payment';
     return 'Complete ${_lowerFirst(share.label)}';
   }
@@ -369,6 +387,13 @@ class _PayScreenState extends ConsumerState<PayScreen> {
     if (customerId != null) ref.watch(customerHouseAccountProvider(customerId));
     final order = state.order;
     final canPay = can(ref, Perm.salesPaymentsTake, AccessLevel.edit);
+    // The outlet's UPI ID comes with the POS menu settings. Until it loads (or
+    // when it fails) the screen works without a QR.
+    final settings = ref.watch(posMenuProvider).valueOrNull?.settings;
+    if (_tender == null && settings != null) {
+      _tender = (settings.upiId?.isNotEmpty ?? false) ? PayTender.upi : PayTender.cash;
+    }
+    final t = context.tokens;
     return DensityScope(
       density: AppDensity.pos,
       child: Scaffold(
@@ -376,146 +401,304 @@ class _PayScreenState extends ConsumerState<PayScreen> {
           child: order == null
               ? (state.error != null
                   ? Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: EdgeInsets.all(t.spacing.md),
                       child: ErrorState(message: state.error!),
                     )
                   : const Center(child: CircularProgressIndicator()))
               : !canPay
                   ? const Center(child: Text('You do not have permission to take payments.'))
-                  : _body(order, state),
+                  : _body(order, state, settings ?? const PosSettings()),
         ),
       ),
     );
   }
 
-  Widget _body(OrderView order, PosOrderState state) {
+  Widget _body(OrderView order, PosOrderState state, PosSettings settings) {
     final t = context.tokens;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 900;
-        final left = _SharesPane(
+    final plan = _plan;
+    final share = _share;
+    final tender = _effectiveTender;
+
+    final header = _PayHeader(order: order, onBack: () => context.go('/pos/${widget.orderId}'));
+    final split = _SplitSection(
+      order: order,
+      mode: _mode,
+      parts: _parts,
+      shares: _shares,
+      selected: _selected,
+      loading: _loadingShares,
+      error: _shareError,
+      itemSeat: _itemSeat,
+      onMode: _setMode,
+      onParts: (p) {
+        setState(() => _parts = p);
+        _loadShares();
+      },
+      onSelect: (i) => setState(() {
+        _selected = i;
+        _resetTenders();
+      }),
+      onItemSeat: (item) {
+        setState(() => _itemSeat[item.id] = nextSeat(_itemSeat[item.id], order.covers));
+        _loadShares();
+      },
+    );
+    final tip = _TipBar(
+      choice: _tipChoice,
+      customTip: _customTip,
+      onTip: (c) => setState(() => _tipChoice = c),
+      onChanged: () => setState(() => _payError = null),
+    );
+    final toPay = _ToPayBox(order: order, share: share, mode: _mode, plan: plan);
+
+    final crm = PayCrmExtras(
+      due: share?.dueValue.toDouble() ?? 0,
+      loyalty: ref.read(orderLoyaltyProvider(widget.orderId)).valueOrNull,
+      deposit: ref.read(reservationDepositProvider(widget.orderId)).valueOrNull,
+      loyaltyOn: _loyaltyOn,
+      pointsController: _pointsText,
+      depositOn: _depositOn,
+      extras: _extras,
+      onLoyalty: () => setState(() {
+        _loyaltyOn = !_loyaltyOn;
+        _pointsText.clear();
+        _payError = null;
+      }),
+      onDeposit: () => setState(() {
+        _depositOn = !_depositOn;
+        _payError = null;
+      }),
+      onPointsChanged: () => setState(() => _payError = null),
+    );
+    final house = PayHouseOption(
+      info: _houseInfo,
+      due: roundPaise((share?.dueValue.toDouble() ?? 0) - _extras.loyaltyAmount - _extras.depositAmount),
+      on: _houseOn,
+      amountController: _houseAmount,
+      applied: _houseApplied,
+      onToggle: () => setState(() {
+        _houseOn = !_houseOn;
+        _houseAmount.clear();
+        _payError = null;
+      }),
+      onAmountChanged: () => setState(() => _payError = null),
+    );
+
+    final tenderPanel = switch (tender) {
+      PayTender.upi => _UpiPanel(
+          settings: settings,
           order: order,
-          mode: _mode,
-          parts: _parts,
-          shares: _shares,
-          selected: _selected,
-          loading: _loadingShares,
-          error: _shareError,
-          itemSeat: _itemSeat,
-          onBack: () => context.go('/pos/${widget.orderId}'),
-          onMode: _setMode,
-          onParts: (p) {
-            setState(() => _parts = p);
-            _loadShares();
-          },
-          onSelect: (i) => setState(() {
-            _selected = i;
-            _resetTenders();
-          }),
-          onItemSeat: (item) {
-            setState(() => _itemSeat[item.id] = nextSeat(_itemSeat[item.id], order.covers));
-            _loadShares();
-          },
-        );
-        final right = _TenderPane(
-          order: order,
-          share: _share,
-          plan: _plan,
-          offline: state.offline,
-          paying: _paying,
-          payError: _payError,
-          completeLabel: _completeLabel(_share),
+          amount: nonCashAmount(plan.upiApplied, plan, parseRupeeInput(_cash)),
+          showRef: _showUpiRef,
+          refController: _upiRef,
+          onShowRef: () => setState(() => _showUpiRef = true),
+        ),
+      PayTender.cash => _CashPanel(
           cash: _cash,
-          useUpi: _useUpi,
-          upiAmount: _upiAmount,
-          upiRef: _upiRef,
-          useCard: _useCard,
-          tipChoice: _tipChoice,
-          customTip: _customTip,
+          plan: plan,
           onKey: _key,
           onQuick: (amount) => setState(() {
             _cash = '$amount';
             _payError = null;
           }),
           onExact: () => setState(() {
-            final total = _plan.due -
-                _plan.loyaltyApplied -
-                _plan.depositApplied -
-                _plan.houseApplied +
-                _plan.tip;
-            _cash = total == total.roundToDouble()
-                ? total.toStringAsFixed(0)
-                : total.toStringAsFixed(2);
+            final total = plan.due - plan.loyaltyApplied - plan.depositApplied - plan.houseApplied + plan.tip;
+            _cash = total == total.roundToDouble() ? total.toStringAsFixed(0) : total.toStringAsFixed(2);
             _payError = null;
           }),
-          onUpi: () => setState(() => _useUpi = !_useUpi),
-          onCard: () => setState(() => _useCard = !_useCard),
-          onTip: (choice) => setState(() => _tipChoice = choice),
-          onChanged: () => setState(() => _payError = null),
-          onComplete: _complete,
-          crmExtras: PayCrmExtras(
-            due: _share?.dueValue.toDouble() ?? 0,
-            loyalty: ref.read(orderLoyaltyProvider(widget.orderId)).valueOrNull,
-            deposit: ref.read(reservationDepositProvider(widget.orderId)).valueOrNull,
-            loyaltyOn: _loyaltyOn,
-            pointsController: _pointsText,
-            depositOn: _depositOn,
-            extras: _extras,
-            onLoyalty: () => setState(() {
-              _loyaltyOn = !_loyaltyOn;
-              _pointsText.clear();
-              _payError = null;
-            }),
-            onDeposit: () => setState(() {
-              _depositOn = !_depositOn;
-              _payError = null;
-            }),
-            onPointsChanged: () => setState(() => _payError = null),
+        ),
+      PayTender.card => _CardPanel(amount: nonCashAmount(plan.cardApplied, plan, parseRupeeInput(_cash))),
+    };
+    final canComplete = share != null && !share.isSettled && plan.isCovered && !state.offline && !_paying;
+
+    final tenderColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _TenderTiles(
+          selected: tender,
+          offline: state.offline,
+          onSelect: (next) => setState(() {
+            _tender = next;
+            _payError = null;
+          }),
+        ),
+        SizedBox(height: t.spacing.md),
+        tenderPanel,
+        SizedBox(height: t.spacing.md),
+        // Phase 6 / 7 options: points, a reservation deposit, the house account.
+        crm,
+        house,
+        if (state.offline)
+          const InlineAlert(
+            message: "Payments can't be taken offline. Reconnect to complete.",
+            tone: StatusTone.warning,
           ),
-          houseExtras: PayHouseOption(
-            info: _houseInfo,
-            due: roundPaise((_share?.dueValue.toDouble() ?? 0) - _extras.loyaltyAmount - _extras.depositAmount),
-            on: _houseOn,
-            amountController: _houseAmount,
-            applied: _houseApplied,
-            onToggle: () => setState(() {
-              _houseOn = !_houseOn;
-              _houseAmount.clear();
-              _payError = null;
-            }),
-            onAmountChanged: () => setState(() => _payError = null),
-          ),
-        );
+        if (_payError != null) InlineAlert(message: _payError!),
+      ],
+    );
+    final completeBlock = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppButton(
+          key: const ValueKey('pay-complete'),
+          label: _completeLabel(share),
+          variant: AppButtonVariant.primary,
+          loading: _paying,
+          onPressed: canComplete ? _complete : null,
+        ),
+        SizedBox(height: t.spacing.xs),
+        Text(
+          tender == PayTender.cash ? 'The cash drawer opens on Complete.' : 'Check the guest\'s screen before you confirm.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= PosTokens.wideBreakpoint;
         if (wide) {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: Padding(padding: EdgeInsets.all(t.spacing.md), child: left)),
-              SizedBox(
-                width: 420,
-                child: Container(
-                  color: t.color.background.surface,
+              Expanded(
+                child: SingleChildScrollView(
                   padding: EdgeInsets.all(t.spacing.md),
-                  child: SingleChildScrollView(child: right),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      header,
+                      SizedBox(height: t.spacing.md),
+                      split,
+                      SizedBox(height: t.spacing.md),
+                      _PayCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _BillLines(order: order),
+                            SizedBox(height: t.spacing.md),
+                            toPay,
+                            SizedBox(height: t.spacing.md),
+                            tip,
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: PosTokens.sidePanelWidth + PosTokens.tillTarget,
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(0, t.spacing.md, t.spacing.md, t.spacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [tenderColumn, SizedBox(height: t.spacing.sm), completeBlock],
+                  ),
                 ),
               ),
             ],
           );
         }
-        return SingleChildScrollView(
-          padding: EdgeInsets.all(t.spacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [left, SizedBox(height: t.spacing.lg), right],
-          ),
+        // Phone: the confirm button stays pinned at the bottom, in thumb reach.
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(t.spacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    header,
+                    SizedBox(height: t.spacing.md),
+                    split,
+                    SizedBox(height: t.spacing.md),
+                    _PayCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [toPay, SizedBox(height: t.spacing.md), tip],
+                      ),
+                    ),
+                    SizedBox(height: t.spacing.md),
+                    tenderColumn,
+                  ],
+                ),
+              ),
+            ),
+            Container(
+              color: context.pos.card,
+              padding: EdgeInsets.all(t.spacing.sm),
+              child: completeBlock,
+            ),
+          ],
         );
       },
     );
   }
 }
 
-class _SharesPane extends StatelessWidget {
-  const _SharesPane({
+/// A solid card (glass stays on the app chrome only).
+class _PayCard extends StatelessWidget {
+  const _PayCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final pos = context.pos;
+    return Container(
+      padding: EdgeInsets.all(t.spacing.md),
+      decoration: BoxDecoration(
+        color: pos.card,
+        borderRadius: BorderRadius.circular(t.radius.lg),
+        border: Border.all(color: pos.cardBorder, width: t.borderWidth.hairline),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _PayHeader extends StatelessWidget {
+  const _PayHeader({required this.order, required this.onBack});
+
+  final OrderView order;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    final where = order.table == null ? OrderTypes.label(order.type) : 'Table ${order.table!.name}';
+    final facts = [
+      'Order ${order.orderNumber}',
+      if (order.table != null) order.covers == 1 ? '1 guest' : '${order.covers} guests',
+      if (order.waiter != null) order.waiter!.name,
+    ];
+    return Row(
+      children: [
+        AppIconButton(icon: Icons.arrow_back, tooltip: 'Back to order', onPressed: onBack),
+        SizedBox(width: t.spacing.xs),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Pay · $where', style: text.titleLarge, overflow: TextOverflow.ellipsis),
+              Text(facts.join(' · '), style: text.bodySmall),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One bill / Equally / By seat / By item, plus the parts stepper, the by-item
+/// seat list and the share cards for the split modes.
+class _SplitSection extends StatelessWidget {
+  const _SplitSection({
     required this.order,
     required this.mode,
     required this.parts,
@@ -524,7 +707,6 @@ class _SharesPane extends StatelessWidget {
     required this.loading,
     required this.error,
     required this.itemSeat,
-    required this.onBack,
     required this.onMode,
     required this.onParts,
     required this.onSelect,
@@ -539,135 +721,113 @@ class _SharesPane extends StatelessWidget {
   final bool loading;
   final String? error;
   final Map<String, int> itemSeat;
-  final VoidCallback onBack;
   final ValueChanged<PayMode> onMode;
   final ValueChanged<int> onParts;
   final ValueChanged<int> onSelect;
   final ValueChanged<OrderItemView> onItemSeat;
 
+  static const _modes = [
+    (PayMode.oneBill, 'One bill', Icons.receipt_long_outlined),
+    (PayMode.equal, 'Equally', Icons.call_split),
+    (PayMode.bySeat, 'By seat', Icons.event_seat_outlined),
+    (PayMode.byItem, 'By item', Icons.checklist),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final theme = Theme.of(context);
+    final pos = context.pos;
+    final text = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            AppIconButton(icon: Icons.arrow_back, tooltip: 'Back to order', onPressed: onBack),
-            Expanded(
-              child: Text(
-                'Pay · Order ${order.orderNumber}${order.table == null ? '' : ' · ${order.table!.name}'}',
-                style: theme.textTheme.titleLarge,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-        Text(
-          '${formatWire(order.totals.grandTotal)} incl. tax'
-          '${order.totals.serviceCharge != '0.00' ? ' and service' : ''}',
-          style: TextStyle(color: t.color.content.secondary),
-        ),
-        SizedBox(height: t.spacing.md),
-        Wrap(
-          spacing: t.spacing.sm,
-          runSpacing: t.spacing.sm,
-          children: [
-            for (final entry in const {
-              PayMode.oneBill: 'One bill',
-              PayMode.equal: 'Split equally',
-              PayMode.bySeat: 'By seat',
-              PayMode.byItem: 'By item',
-            }.entries)
-              PosChoiceChip(
-                label: entry.value,
-                selected: mode == entry.key,
-                minHeight: 52,
-                onTap: () => onMode(entry.key),
+        AppSegmentedBar(
+          key: const ValueKey('pay-split-bar'),
+          maxWidth: double.infinity,
+          segments: [
+            for (final (m, label, icon) in _modes)
+              AppSegment(
+                key: ValueKey('pay-mode-${m.name}'),
+                label: label,
+                icon: icon,
+                selected: mode == m,
+                onTap: () => onMode(m),
               ),
           ],
         ),
-        SizedBox(height: t.spacing.md),
-        if (mode == PayMode.equal)
+        if (mode == PayMode.equal) ...[
+          SizedBox(height: t.spacing.md),
           Row(
             children: [
-              Text('Parts', style: TextStyle(color: t.color.content.secondary)),
-              SizedBox(width: t.spacing.sm),
-              IconButton.outlined(
-                tooltip: 'Fewer parts',
-                icon: const Icon(Icons.remove),
-                onPressed: parts > 2 ? () => onParts(parts - 1) : null,
-              ),
-              SizedBox(
-                width: 40,
-                child: Text('$parts', textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
-              ),
-              IconButton.outlined(
-                tooltip: 'More parts',
-                icon: const Icon(Icons.add),
-                onPressed: parts < 8 ? () => onParts(parts + 1) : null,
+              Expanded(child: Text('Split between', style: text.labelLarge)),
+              PosStepper(
+                value: parts,
+                min: 2,
+                max: 8,
+                lessTooltip: 'Fewer parts',
+                moreTooltip: 'More parts',
+                onChanged: onParts,
               ),
             ],
           ),
+        ],
         if (mode == PayMode.byItem) ...[
-          Text(
-            'Tap an item to move it to the next seat.',
-            style: TextStyle(color: t.color.content.secondary),
-          ),
+          SizedBox(height: t.spacing.md),
+          Text('Tap an item to move it to the next seat.', style: text.bodySmall),
           SizedBox(height: t.spacing.sm),
           for (final item in order.liveItems)
             Padding(
               padding: EdgeInsets.only(bottom: t.spacing.xs),
               child: Material(
-                color: t.color.background.raised,
+                color: pos.card,
                 borderRadius: BorderRadius.circular(t.radius.md),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(t.radius.md),
                   onTap: () => onItemSeat(item),
                   child: Container(
-                    constraints: const BoxConstraints(minHeight: 52),
+                    constraints: BoxConstraints(minHeight: PosTokens.tillTarget),
                     padding: EdgeInsets.symmetric(horizontal: t.spacing.md),
                     child: Row(
                       children: [
-                        Expanded(child: Text(item.name)),
-                        StatusBadge(
-                          label: 'Seat ${itemSeat[item.id] ?? 1}',
-                          tone: StatusTone.neutral,
-                        ),
+                        Expanded(child: Text(item.name, style: text.bodyMedium)),
+                        StatusBadge(label: 'Seat ${itemSeat[item.id] ?? 1}', tone: StatusTone.neutral),
                         SizedBox(width: t.spacing.sm),
-                        Text(formatWire(item.total)),
+                        Text(formatWire(item.total, alwaysPaise: true), style: text.labelLarge),
                       ],
                     ),
                   ),
                 ),
               ),
             ),
-          SizedBox(height: t.spacing.md),
         ],
-        if (loading)
-          const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()))
-        else if (error != null)
-          InlineAlert(message: error!)
-        else if (shares.isEmpty)
-          const EmptyState(title: 'Nothing to pay', message: 'The bill is already settled.')
-        else
-          for (var i = 0; i < shares.length; i++)
-            Padding(
-              padding: EdgeInsets.only(bottom: t.spacing.sm),
-              child: _ShareCard(
-                share: shares[i],
-                selected: i == selected,
-                onTap: () => onSelect(i),
-              ),
+        if (mode != PayMode.oneBill) ...[
+          SizedBox(height: t.spacing.md),
+          if (loading)
+            Center(
+              child: Padding(padding: EdgeInsets.all(t.spacing.md), child: const CircularProgressIndicator()),
+            )
+          else if (error != null)
+            InlineAlert(message: error!)
+          else if (shares.isEmpty)
+            const EmptyState(title: 'Nothing to pay', message: 'The bill is already settled.')
+          else
+            Wrap(
+              spacing: t.spacing.sm,
+              runSpacing: t.spacing.sm,
+              children: [
+                for (var i = 0; i < shares.length; i++)
+                  _ShareChip(share: shares[i], selected: i == selected, onTap: () => onSelect(i)),
+              ],
             ),
+        ],
       ],
     );
   }
 }
 
-class _ShareCard extends StatelessWidget {
-  const _ShareCard({required this.share, required this.selected, required this.onTap});
+/// One share of a split bill: label, due, and Paid / Due with an icon.
+class _ShareChip extends StatelessWidget {
+  const _ShareChip({required this.share, required this.selected, required this.onTap});
 
   final SplitShare share;
   final bool selected;
@@ -676,50 +836,42 @@ class _ShareCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final ext = context.ext;
+    final pos = context.pos;
+    final text = Theme.of(context).textTheme;
     final settled = share.isSettled;
     return Semantics(
       button: true,
       selected: selected,
       label: '${share.label}, due ${formatWire(share.due)}${settled ? ', paid' : ''}',
+      excludeSemantics: true,
       child: Material(
-        color: t.color.background.raised,
-        borderRadius: BorderRadius.circular(t.radius.lg),
+        color: selected ? ext.accentSubtle : pos.card,
+        borderRadius: BorderRadius.circular(t.radius.md),
         child: InkWell(
-          borderRadius: BorderRadius.circular(t.radius.lg),
+          borderRadius: BorderRadius.circular(t.radius.md),
           onTap: onTap,
           child: Container(
-            padding: EdgeInsets.all(t.spacing.md),
+            constraints: BoxConstraints(minHeight: PosTokens.tillTarget, minWidth: PosTokens.tillTarget * 2.5),
+            padding: EdgeInsets.symmetric(horizontal: t.spacing.md, vertical: t.spacing.sm),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(t.radius.lg),
+              borderRadius: BorderRadius.circular(t.radius.md),
               border: Border.all(
-                color: selected ? t.color.border.focus : t.color.border.standard,
+                color: selected ? t.color.border.accent : pos.cardBorder,
                 width: selected ? t.borderWidth.thick : t.borderWidth.hairline,
               ),
             ),
-            child: Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        share.label,
-                        style: TextStyle(fontWeight: FontWeight.w700, color: t.color.content.primary),
-                      ),
-                      Text(
-                        'Paid ${formatWire(share.paid)}',
-                        style: TextStyle(color: t.color.content.secondary, fontSize: 13),
-                      ),
-                    ],
-                  ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                Text(share.label, style: text.labelLarge),
+                SizedBox(height: t.spacing.xs / 2),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      formatWire(share.due),
-                      style: TextStyle(fontWeight: FontWeight.w700, color: t.color.content.primary),
-                    ),
+                    Text(formatWire(share.due), style: text.bodyMedium),
+                    SizedBox(width: t.spacing.sm),
                     settled
                         ? const StatusBadge(label: 'Paid', tone: StatusTone.success)
                         : const StatusBadge(label: 'Due', tone: StatusTone.warning),
@@ -734,284 +886,243 @@ class _ShareCard extends StatelessWidget {
   }
 }
 
-class _TenderPane extends StatelessWidget {
-  const _TenderPane({
-    required this.order,
-    required this.share,
-    required this.plan,
-    required this.offline,
-    required this.paying,
-    required this.payError,
-    required this.completeLabel,
-    required this.cash,
-    required this.useUpi,
-    required this.upiAmount,
-    required this.upiRef,
-    required this.useCard,
-    required this.tipChoice,
-    required this.customTip,
-    required this.onKey,
-    required this.onQuick,
-    required this.onExact,
-    required this.onUpi,
-    required this.onCard,
-    required this.onTip,
-    required this.onChanged,
-    required this.onComplete,
-    this.crmExtras,
-    this.houseExtras,
-  });
-
-  /// Phase 6: Redeem points and Reservation deposit chips.
-  final Widget? crmExtras;
-
-  /// Phase 7: the House account option.
-  final Widget? houseExtras;
+/// The bill's lines (tablet and web, left column).
+class _BillLines extends StatelessWidget {
+  const _BillLines({required this.order});
 
   final OrderView order;
-  final SplitShare? share;
-  final TenderPlan plan;
-  final bool offline;
-  final bool paying;
-  final String? payError;
-  final String completeLabel;
-  final String cash;
-  final bool useUpi;
-  final TextEditingController upiAmount;
-  final TextEditingController upiRef;
-  final bool useCard;
-  final String tipChoice;
-  final TextEditingController customTip;
-  final ValueChanged<String> onKey;
-  final ValueChanged<int> onQuick;
-  final VoidCallback onExact;
-  final VoidCallback onUpi;
-  final VoidCallback onCard;
-  final ValueChanged<String> onTip;
-  final VoidCallback onChanged;
-  final VoidCallback onComplete;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final theme = Theme.of(context);
-    final s = share;
-    final tipsSource = s?.dueValue.toDouble() ?? 0;
-    final tip5 = roundPaise(tipsSource * 0.05);
-    final tip10 = roundPaise(tipsSource * 0.10);
-    final seatLabel = s == null ? '' : s.label;
-    final canComplete = s != null && !s.isSettled && plan.isCovered && !offline && !paying;
-
+    final text = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          seatLabel.isEmpty ? 'Nothing to pay' : seatLabel,
-          style: theme.textTheme.titleMedium,
-        ),
+        Text('Bill', style: text.labelLarge),
         SizedBox(height: t.spacing.sm),
-        _Line(label: 'Due', value: formatRupees(plan.due, alwaysPaise: true)),
-        if (plan.tip > 0) _Line(label: 'Tip', value: formatRupees(plan.tip, alwaysPaise: true)),
-        _Line(
-          label: 'Total for this share',
-          value: formatRupees(plan.due + plan.tip, alwaysPaise: true),
-          strong: true,
-        ),
-        SizedBox(height: t.spacing.md),
-        Text('Tip', style: TextStyle(color: t.color.content.secondary)),
-        SizedBox(height: t.spacing.xs),
-        Wrap(
-          spacing: t.spacing.sm,
-          runSpacing: t.spacing.sm,
+        for (final item in order.liveItems)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: t.spacing.xs / 2),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    [
+                      '${item.quantity} × ${item.name}',
+                      if (item.variantName != null && item.variantName!.isNotEmpty) item.variantName!,
+                    ].join(' · '),
+                    style: text.bodyMedium,
+                  ),
+                ),
+                Text(formatWire(item.total, alwaysPaise: true), style: text.labelLarge),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Subtotal, tax and the big "To pay" for the selected share, in a sunk box.
+class _ToPayBox extends StatelessWidget {
+  const _ToPayBox({required this.order, required this.share, required this.mode, required this.plan});
+
+  final OrderView order;
+  final SplitShare? share;
+  final PayMode mode;
+  final TenderPlan plan;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final pos = context.pos;
+    final text = Theme.of(context).textTheme;
+    final totals = order.totals;
+    final taxNames = {for (final line in totals.taxBreakdown) line.name}.join(' · ');
+    Widget row(String label, String value, {bool strong = false}) => Padding(
+          padding: EdgeInsets.symmetric(vertical: t.spacing.xs / 2),
+          child: Row(
+            children: [
+              Expanded(child: Text(label, style: strong ? text.titleLarge : text.bodySmall)),
+              Text(value, style: strong ? text.titleLarge : text.bodySmall),
+            ],
+          ),
+        );
+    final s = share;
+    return Container(
+      padding: EdgeInsets.all(t.spacing.md),
+      decoration: BoxDecoration(color: pos.sunk, borderRadius: BorderRadius.circular(t.radius.md)),
+      child: Column(
+        children: [
+          if (mode == PayMode.oneBill) ...[
+            row('Subtotal', formatWire(totals.subtotal, alwaysPaise: true)),
+            if (totals.discountTotal != '0.00') row('Discount', '−${formatWire(totals.discountTotal, alwaysPaise: true)}'),
+            if (totals.serviceCharge != '0.00') row('Service charge', formatWire(totals.serviceCharge, alwaysPaise: true)),
+            row(taxNames.isEmpty ? 'Tax' : taxNames, formatWire(totals.taxTotal, alwaysPaise: true)),
+            if (totals.paidValue > 0) row('Paid so far', formatWire(totals.paid, alwaysPaise: true)),
+          ] else if (s != null)
+            row('${s.label} · paid so far', formatWire(s.paid, alwaysPaise: true)),
+          if (plan.tip > 0) row('Tip', formatRupees(plan.tip, alwaysPaise: true)),
+          SizedBox(height: t.spacing.xs),
+          row(
+            s == null ? 'Nothing to pay' : 'To pay',
+            formatRupees(plan.due + plan.tip, alwaysPaise: true),
+            strong: true,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// None / 5% / 10% / ✎ as one bar; ✎ shows the amount field.
+class _TipBar extends StatelessWidget {
+  const _TipBar({required this.choice, required this.customTip, required this.onTip, required this.onChanged});
+
+  final String choice;
+  final TextEditingController customTip;
+  final ValueChanged<String> onTip;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            PosChoiceChip(
-              label: 'None',
-              selected: tipChoice == 'none',
-              minHeight: 48,
-              onTap: () => onTip('none'),
-            ),
-            PosChoiceChip(
-              label: '5% · ${formatRupees(tip5)}',
-              selected: tipChoice == '5',
-              minHeight: 48,
-              onTap: () => onTip('5'),
-            ),
-            PosChoiceChip(
-              label: '10% · ${formatRupees(tip10)}',
-              selected: tipChoice == '10',
-              minHeight: 48,
-              onTap: () => onTip('10'),
-            ),
-            PosChoiceChip(
-              label: 'Custom',
-              selected: tipChoice == 'custom',
-              minHeight: 48,
-              onTap: () => onTip('custom'),
+            Text('Tip', style: text.labelLarge),
+            SizedBox(width: t.spacing.md),
+            Expanded(
+              child: AppSegmentedBar(
+                key: const ValueKey('pay-tip-bar'),
+                minSegmentWidth: PosTokens.tillTarget,
+                segments: [
+                  AppSegment(key: const ValueKey('pay-tip-none'), label: 'None', selected: choice == 'none', onTap: () => onTip('none')),
+                  AppSegment(key: const ValueKey('pay-tip-5'), label: '5%', selected: choice == '5', onTap: () => onTip('5')),
+                  AppSegment(key: const ValueKey('pay-tip-10'), label: '10%', selected: choice == '10', onTap: () => onTip('10')),
+                  AppSegment(
+                    key: const ValueKey('pay-tip-custom'),
+                    label: 'Other',
+                    icon: Icons.edit_outlined,
+                    selected: choice == 'custom',
+                    onTap: () => onTip('custom'),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
-        if (tipChoice == 'custom') ...[
+        if (choice == 'custom') ...[
           SizedBox(height: t.spacing.sm),
           AppTextField(
+            key: const ValueKey('pay-tip-amount'),
             label: 'Tip amount (₹)',
             controller: customTip,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             onChanged: (_) => onChanged(),
           ),
         ],
-        SizedBox(height: t.spacing.lg),
-        if (crmExtras != null) crmExtras!,
-        if (houseExtras != null) houseExtras!,
-        Text('Payments', style: TextStyle(color: t.color.content.secondary)),
-        SizedBox(height: t.spacing.xs),
-        _TenderRow(
-          label: 'Cash',
-          detail: cash.isEmpty ? 'Use the keypad' : 'Received ${formatRupees(parseRupeeInput(cash))}',
-          selected: cash.isNotEmpty,
-          onTap: null,
-        ),
-        _TenderRow(
-          label: 'UPI',
-          detail: useUpi ? 'Reference below' : 'Off',
-          selected: useUpi,
-          onTap: onUpi,
-        ),
-        if (useUpi) ...[
-          Row(
-            children: [
-              Expanded(
-                child: AppTextField(
-                  label: 'UPI amount (₹)',
-                  controller: upiAmount,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  onChanged: (_) => onChanged(),
-                ),
-              ),
-              SizedBox(width: t.spacing.sm),
-              Expanded(
-                child: AppTextField(label: 'UPI reference', controller: upiRef),
-              ),
-            ],
-          ),
-        ],
-        _TenderRow(
-          label: 'Card terminal',
-          detail: useCard ? 'Ready' : 'Off',
-          selected: useCard,
-          onTap: onCard,
-        ),
-        SizedBox(height: t.spacing.md),
-        if (plan.changeToGive > 0)
-          _Line(
-            label: 'Change to give',
-            value: formatRupees(plan.changeToGive, alwaysPaise: true),
-            strong: true,
-          ),
-        if (!plan.isCovered && plan.due > 0)
-          _Line(
-            label: 'Still to pay',
-            value: formatRupees(plan.remaining, alwaysPaise: true),
-          ),
-        SizedBox(height: t.spacing.md),
-        _Keypad(
-          quick: quickCashAmounts,
-          onKey: onKey,
-          onQuick: onQuick,
-          onExact: onExact,
-        ),
-        SizedBox(height: t.spacing.md),
-        if (offline)
-          const InlineAlert(
-            message: "Payments can't be taken offline. Reconnect to complete.",
-            tone: StatusTone.warning,
-          ),
-        if (payError != null) InlineAlert(message: payError!),
-        SizedBox(height: t.spacing.sm),
-        AppButton(
-          label: completeLabel,
-          variant: AppButtonVariant.primary,
-          loading: paying,
-          onPressed: canComplete ? onComplete : null,
-        ),
-        SizedBox(height: t.spacing.xs),
-        Text(
-          'The cash drawer opens on Complete.',
-          style: TextStyle(color: t.color.content.muted, fontSize: 12),
-        ),
       ],
     );
   }
 }
 
-class _Line extends StatelessWidget {
-  const _Line({required this.label, required this.value, this.strong = false});
+/// UPI, Cash, Card as three 76 px tiles. UPI first (India: most bills).
+class _TenderTiles extends StatelessWidget {
+  const _TenderTiles({required this.selected, required this.offline, required this.onSelect});
 
-  final String label;
-  final String value;
-  final bool strong;
+  final PayTender selected;
+  final bool offline;
+  final ValueChanged<PayTender> onSelect;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final style = TextStyle(
-      fontSize: strong ? 17 : 14,
-      fontWeight: strong ? FontWeight.w700 : FontWeight.w400,
-      color: strong ? t.color.content.primary : t.color.content.secondary,
-    );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: style)),
-          Text(value, style: style),
+    const tiles = [
+      (PayTender.upi, 'UPI', Icons.qr_code_2),
+      (PayTender.cash, 'Cash', Icons.payments_outlined),
+      (PayTender.card, 'Card', Icons.credit_card),
+    ];
+    return Row(
+      children: [
+        for (var i = 0; i < tiles.length; i++) ...[
+          if (i > 0) SizedBox(width: t.spacing.sm),
+          Expanded(
+            child: _TenderTile(
+              key: ValueKey('pay-tender-${tiles[i].$1.name}'),
+              label: tiles[i].$2,
+              icon: tiles[i].$3,
+              selected: selected == tiles[i].$1,
+              // UPI needs the internet to confirm; cash still works offline.
+              note: offline && tiles[i].$1 == PayTender.upi ? 'Needs internet' : null,
+              onTap: offline && tiles[i].$1 == PayTender.upi ? null : () => onSelect(tiles[i].$1),
+            ),
+          ),
         ],
-      ),
+      ],
     );
   }
 }
 
-class _TenderRow extends StatelessWidget {
-  const _TenderRow({required this.label, required this.detail, required this.selected, this.onTap});
+class _TenderTile extends StatelessWidget {
+  const _TenderTile({super.key, required this.label, required this.icon, required this.selected, this.note, this.onTap});
 
   final String label;
-  final String detail;
+  final IconData icon;
   final bool selected;
+  final String? note;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return Padding(
-      padding: EdgeInsets.only(bottom: t.spacing.xs),
-      child: Material(
-        color: selected ? t.color.background.surface : t.color.background.raised,
-        borderRadius: BorderRadius.circular(t.radius.md),
-        child: InkWell(
+    final ext = context.ext;
+    final pos = context.pos;
+    final text = Theme.of(context).textTheme;
+    final fg = selected ? ext.onAccentSubtle : t.color.content.primary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: onTap != null,
+      label: note == null ? label : '$label, $note',
+      excludeSemantics: true,
+      child: Opacity(
+        opacity: onTap == null ? 0.5 : 1,
+        child: Material(
+          color: selected ? ext.accentSubtle : pos.card,
           borderRadius: BorderRadius.circular(t.radius.md),
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 52),
-            padding: EdgeInsets.symmetric(horizontal: t.spacing.md),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(t.radius.md),
-              border: Border.all(
-                color: selected ? t.color.border.accent : t.color.border.standard,
-                width: t.borderWidth.hairline,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(t.radius.md),
+            onTap: onTap,
+            child: Container(
+              height: PosTokens.tenderTile,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(t.radius.md),
+                border: Border.all(
+                  color: selected ? t.color.border.accent : pos.cardBorder,
+                  width: selected ? t.borderWidth.thick : t.borderWidth.hairline,
+                ),
               ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  selected ? Icons.check_circle : Icons.radio_button_unchecked,
-                  size: 20,
-                  color: selected ? t.color.content.primary : t.color.content.muted,
-                ),
-                SizedBox(width: t.spacing.sm),
-                Expanded(
-                  child: Text(label, style: TextStyle(fontWeight: FontWeight.w600, color: t.color.content.primary)),
-                ),
-                Text(detail, style: TextStyle(color: t.color.content.secondary, fontSize: 13)),
-              ],
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(icon, color: fg, size: t.typography.title.size + t.spacing.xs),
+                      SizedBox(width: t.spacing.sm),
+                      Flexible(
+                        child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.titleLarge?.copyWith(color: fg)),
+                      ),
+                    ],
+                  ),
+                  if (note != null) Text(note!, style: text.labelSmall),
+                ],
+              ),
             ),
           ),
         ),
@@ -1020,10 +1131,152 @@ class _TenderRow extends StatelessWidget {
   }
 }
 
-class _Keypad extends StatelessWidget {
-  const _Keypad({required this.quick, required this.onKey, required this.onQuick, required this.onExact});
+/// The UPI QR with the amount, payee and UPI ID, and the hand-typed reference
+/// fallback. Phase 1 (static UPI ID): the cashier confirms after seeing the
+/// guest's success screen. Phase 2 (gateway) will complete on the callback.
+class _UpiPanel extends StatelessWidget {
+  const _UpiPanel({
+    required this.settings,
+    required this.order,
+    required this.amount,
+    required this.showRef,
+    required this.refController,
+    required this.onShowRef,
+  });
 
-  final List<int> quick;
+  final PosSettings settings;
+  final OrderView order;
+  final double amount;
+  final bool showRef;
+  final TextEditingController refController;
+  final VoidCallback onShowRef;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    final upiId = settings.upiId;
+    final payee = settings.upiPayeeName;
+    final refField = showRef
+        ? Padding(
+            padding: EdgeInsets.only(top: t.spacing.sm),
+            child: AppTextField(key: const ValueKey('pay-upi-ref'), label: 'UPI reference (optional)', controller: refController),
+          )
+        : Align(
+            alignment: Alignment.centerLeft,
+            child: AppButton(
+              key: const ValueKey('pay-upi-ref-toggle'),
+              label: 'Enter UPI reference by hand',
+              icon: Icons.edit_note,
+              variant: AppButtonVariant.ghost,
+              onPressed: onShowRef,
+            ),
+          );
+
+    if (upiId == null || upiId.isEmpty) {
+      return _PayCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(formatRupees(amount, alwaysPaise: true), style: PosTokens.heroAmount(t)),
+            SizedBox(height: t.spacing.sm),
+            const InlineAlert(
+              message: 'No UPI ID set for this outlet, so there is no QR. '
+                  'A manager can add it in Settings → Tax, invoice & payments → Invoice & UPI.',
+              tone: StatusTone.info,
+            ),
+            refField,
+          ],
+        ),
+      );
+    }
+
+    final uri = upiPayUri(
+      upiId: upiId,
+      payeeName: payee,
+      amount: amount,
+      note: 'Order ${order.orderNumber}',
+    );
+    final qr = Container(
+      key: const ValueKey('pay-upi-qr'),
+      // QR on white with a quiet zone in dark mode too, or phone cameras miss it.
+      // White is the QR standard, not a theme colour.
+      color: const Color(0xFFFFFFFF),
+      padding: EdgeInsets.all(t.spacing.sm),
+      child: QrImageView(
+        data: uri,
+        size: PosTokens.qrSize - t.spacing.sm * 2,
+        backgroundColor: const Color(0xFFFFFFFF),
+        semanticsLabel: 'UPI QR for ${formatRupees(amount, alwaysPaise: true)}',
+      ),
+    );
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Scan with any UPI app', style: text.bodySmall),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(formatRupees(amount, alwaysPaise: true), style: PosTokens.heroAmount(t)),
+        ),
+        Text([if (payee != null && payee.isNotEmpty) payee, 'UPI ID $upiId'].join(' · '), style: text.bodySmall),
+        SizedBox(height: t.spacing.sm),
+        Row(
+          children: [
+            SizedBox.square(
+              dimension: t.typography.body.size,
+              child: CircularProgressIndicator(strokeWidth: t.borderWidth.thick),
+            ),
+            SizedBox(width: t.spacing.sm),
+            Expanded(
+              child: Text(
+                'Waiting for the guest. Confirm when their app shows success.',
+                style: text.bodyMedium,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+    return _PayCard(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final side = constraints.maxWidth >= PosTokens.qrSize * 2;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (side)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [qr, SizedBox(width: t.spacing.md), Expanded(child: details)],
+                )
+              else ...[
+                Center(child: qr),
+                SizedBox(height: t.spacing.md),
+                details,
+              ],
+              SizedBox(height: t.spacing.sm),
+              refField,
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Quick notes (₹500, ₹1,000, ₹2,000, Exact), the keypad and the change to give.
+class _CashPanel extends StatelessWidget {
+  const _CashPanel({
+    required this.cash,
+    required this.plan,
+    required this.onKey,
+    required this.onQuick,
+    required this.onExact,
+  });
+
+  final String cash;
+  final TenderPlan plan;
   final ValueChanged<String> onKey;
   final ValueChanged<int> onQuick;
   final VoidCallback onExact;
@@ -1031,51 +1284,81 @@ class _Keypad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final pos = context.pos;
+    final text = Theme.of(context).textTheme;
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Wrap(
-          spacing: t.spacing.sm,
-          runSpacing: t.spacing.sm,
+    Widget amountRow(String label, String value, {bool strong = false}) => Row(
           children: [
-            for (final q in quick)
-              PosChoiceChip(
-                label: formatRupees(q),
-                selected: false,
-                minHeight: 48,
-                onTap: () => onQuick(q),
-              ),
-            PosChoiceChip(label: 'Exact', selected: false, minHeight: 48, onTap: onExact),
+            Expanded(child: Text(label, style: strong ? text.titleLarge : text.bodyMedium)),
+            Text(value, style: strong ? text.titleLarge : text.bodyMedium),
           ],
-        ),
-        SizedBox(height: t.spacing.sm),
-        GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: t.spacing.sm,
-          crossAxisSpacing: t.spacing.sm,
-          childAspectRatio: 2.2,
-          children: [
-            for (final k in keys)
-              Material(
-                color: t.color.background.surface,
-                borderRadius: BorderRadius.circular(t.radius.md),
-                child: InkWell(
+        );
+    return _PayCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          amountRow('Received', cash.isEmpty ? '—' : formatRupees(parseRupeeInput(cash), alwaysPaise: true), strong: true),
+          if (plan.changeToGive > 0) amountRow('Change to give', formatRupees(plan.changeToGive, alwaysPaise: true), strong: true),
+          if (!plan.isCovered && plan.due > 0) amountRow('Still to pay', formatRupees(plan.remaining, alwaysPaise: true)),
+          SizedBox(height: t.spacing.md),
+          Row(
+            children: [
+              for (final q in quickCashAmounts) ...[
+                Expanded(
+                  child: AppButton(label: formatRupees(q), onPressed: () => onQuick(q)),
+                ),
+                SizedBox(width: t.spacing.sm),
+              ],
+              Expanded(child: AppButton(label: 'Exact', variant: AppButtonVariant.soft, onPressed: onExact)),
+            ],
+          ),
+          SizedBox(height: t.spacing.sm),
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: t.spacing.sm,
+            crossAxisSpacing: t.spacing.sm,
+            childAspectRatio: 2.2,
+            children: [
+              for (final k in keys)
+                Material(
+                  color: pos.sunk,
                   borderRadius: BorderRadius.circular(t.radius.md),
-                  onTap: () => onKey(k),
-                  child: Center(
-                    child: Text(
-                      k,
-                      style: TextStyle(fontSize: 20, color: t.color.content.primary),
-                    ),
+                  child: InkWell(
+                    key: ValueKey('pay-key-$k'),
+                    borderRadius: BorderRadius.circular(t.radius.md),
+                    onTap: () => onKey(k),
+                    child: Center(child: Text(k, style: text.titleLarge)),
                   ),
                 ),
-              ),
-          ],
-        ),
-      ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CardPanel extends StatelessWidget {
+  const _CardPanel({required this.amount});
+
+  final double amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    return _PayCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Charge on the card terminal', style: text.bodySmall),
+          Text(formatRupees(amount, alwaysPaise: true), style: PosTokens.heroAmount(t)),
+          SizedBox(height: t.spacing.xs),
+          Text('Complete here once the terminal shows approved.', style: text.bodyMedium),
+        ],
+      ),
     );
   }
 }
