@@ -71,6 +71,12 @@ change, revise the brief instead of starting the designs.
   open questions.
 - Open a pull request with the handoff note so it is reviewed like code.
 
+### Screen audits
+When the owner asks for a review of existing screens, write a research brief
+per screen group under `audits/<date>-<scope>/` (what works, what is behind
+the market, 2 or 3 options, recommendation, priority). Same rule: build
+nothing until the owner picks.
+
 ## Design rules
 
 1. **No stacked full-width option buttons.** Top-of-screen choices use the
