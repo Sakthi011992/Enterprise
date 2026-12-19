@@ -13,15 +13,14 @@ priority, but sign-in is the first screen a buyer sees in a demo.
 server address option; outlet picker with "All outlets (head office)".
 
 **Behind the market**
-- Plain form on the glass backdrop. Toast, Square and Petpooja sign-in pages
-  carry the brand on one side (photo or product shot) and the form on the
-  other on web; centred card on phone.
+- Web already uses a split layout (brand panel with a headline, form card on
+  the right), which matches the market. The brand panel shows "POS Billing";
+  it should show the venue's or product's brand once branding is set.
 - No phone number + OTP sign-in, which Indian owners expect (Petpooja,
   Zomato partner app); WhatsApp OTP is common.
 - Outlet picker should be a searchable list with the last-used outlet first.
 
-**Options:** A. Split layout on web (brand panel + form), centred card on
-phone, OTP as a second tab on an `AppSegmentedBar` (Password | Mobile OTP)
+**Options:** A. Keep the split layout, OTP as a second tab on an `AppSegmentedBar` (Password | Mobile OTP)
 (recommended). B. Keep layout, polish spacing and logo. **Recommendation:** A,
 OTP only once the backend supports it.
 
