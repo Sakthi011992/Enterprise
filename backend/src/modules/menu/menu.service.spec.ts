@@ -98,7 +98,7 @@ describe('GET /menu/pos (MenuService.pos)', () => {
   it('uses default settings when the outlet has no settings row', async () => {
     const { service } = setup();
     const menu = await service.pos(auth, NOW);
-    expect(menu.settings).toEqual({ serviceChargePercent: 0, serviceChargeTypes: ['DINE_IN'], roundingMode: 'NEAREST_1' });
+    expect(menu.settings).toEqual({ serviceChargePercent: 0, serviceChargeTypes: ['DINE_IN'], roundingMode: 'NEAREST_1', upiId: null, upiPayeeName: null });
   });
 });
 

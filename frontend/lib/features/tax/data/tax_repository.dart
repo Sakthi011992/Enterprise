@@ -67,6 +67,8 @@ class OutletSettings {
     this.orderPrefix = 'ORD',
     this.invoicePrefix = 'INV',
     this.countryCode = 'IN',
+    this.upiId,
+    this.upiPayeeName,
   });
 
   final double serviceChargePercent;
@@ -76,6 +78,10 @@ class OutletSettings {
   final String invoicePrefix;
   final String countryCode;
 
+  /// UPI ID and payee name for the Pay screen QR (Dec 2026); null = none.
+  final String? upiId;
+  final String? upiPayeeName;
+
   OutletSettings copyWith({
     double? serviceChargePercent,
     List<String>? serviceChargeTypes,
@@ -83,6 +89,8 @@ class OutletSettings {
     String? orderPrefix,
     String? invoicePrefix,
     String? countryCode,
+    String? upiId,
+    String? upiPayeeName,
   }) =>
       OutletSettings(
         serviceChargePercent: serviceChargePercent ?? this.serviceChargePercent,
@@ -91,6 +99,8 @@ class OutletSettings {
         orderPrefix: orderPrefix ?? this.orderPrefix,
         invoicePrefix: invoicePrefix ?? this.invoicePrefix,
         countryCode: countryCode ?? this.countryCode,
+        upiId: upiId ?? this.upiId,
+        upiPayeeName: upiPayeeName ?? this.upiPayeeName,
       );
 
   factory OutletSettings.fromJson(Map j) => OutletSettings(
@@ -102,6 +112,8 @@ class OutletSettings {
         orderPrefix: j['orderPrefix'] as String? ?? 'ORD',
         invoicePrefix: j['invoicePrefix'] as String? ?? 'INV',
         countryCode: j['countryCode'] as String? ?? 'IN',
+        upiId: j['upiId'] as String?,
+        upiPayeeName: j['upiPayeeName'] as String?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -111,6 +123,9 @@ class OutletSettings {
         'orderPrefix': orderPrefix,
         'invoicePrefix': invoicePrefix,
         'countryCode': countryCode,
+        // Sent as is: null (or blank) clears it on the server.
+        'upiId': upiId,
+        'upiPayeeName': upiPayeeName,
       };
 }
 

@@ -21,6 +21,8 @@ export class OutletSettingsService {
       orderPrefix: row?.orderPrefix ?? 'A',
       invoicePrefix: row?.invoicePrefix ?? 'INV',
       countryCode: row?.countryCode ?? 'IN',
+      upiId: row?.upiId ?? null,
+      upiPayeeName: row?.upiPayeeName ?? null,
     };
   }
 
@@ -46,6 +48,9 @@ export class OutletSettingsService {
       orderPrefix: dto.orderPrefix,
       invoicePrefix: dto.invoicePrefix,
       ...(dto.countryCode !== undefined ? { countryCode: dto.countryCode } : {}),
+      // Left out = keep; null or blank = clear (no QR on the Pay screen).
+      ...(dto.upiId !== undefined ? { upiId: dto.upiId?.trim() || null } : {}),
+      ...(dto.upiPayeeName !== undefined ? { upiPayeeName: dto.upiPayeeName?.trim() || null } : {}),
     });
     return this.get(auth);
   }

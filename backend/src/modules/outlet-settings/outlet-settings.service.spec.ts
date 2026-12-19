@@ -42,3 +42,33 @@ describe('OutletSettingsService.update invoice prefix', () => {
     expect(repo.prefixTaken).not.toHaveBeenCalled();
   });
 });
+
+describe('OutletSettingsService UPI ID (Pay screen QR)', () => {
+  it('keeps the UPI ID when the request leaves it out', async () => {
+    const { service, repo } = setup({ invoicePrefix: 'INV' }, false);
+    await service.update(dto('INV'), auth);
+    const data = (repo.upsert.mock.calls[0] as unknown[])[1] as Record<string, unknown>;
+    expect('upiId' in data).toBe(false);
+    expect('upiPayeeName' in data).toBe(false);
+  });
+
+  it('trims a UPI ID and clears it when blank or null', async () => {
+    const { service, repo } = setup({ invoicePrefix: 'INV' }, false);
+    await service.update({ ...(dto('INV') as object), upiId: ' venue@okbank ', upiPayeeName: '  ' } as never, auth);
+    const data = (repo.upsert.mock.calls[0] as unknown[])[1] as Record<string, unknown>;
+    expect(data.upiId).toBe('venue@okbank');
+    expect(data.upiPayeeName).toBeNull();
+  });
+});
+
+describe('UPI_ID_PATTERN', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { UPI_ID_PATTERN } = require('./dto/outlet-settings.dto');
+  it('accepts handle@bank and refuses anything else', () => {
+    expect(UPI_ID_PATTERN.test('venue@okhdfcbank')).toBe(true);
+    expect(UPI_ID_PATTERN.test('the.hop-house_1@ybl')).toBe(true);
+    expect(UPI_ID_PATTERN.test('venue')).toBe(false);
+    expect(UPI_ID_PATTERN.test('venue@')).toBe(false);
+    expect(UPI_ID_PATTERN.test('a b@okbank')).toBe(false);
+  });
+});

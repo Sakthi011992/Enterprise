@@ -110,3 +110,35 @@ TenderPlan planTender({
 
 /// Quick cash amounts on the keypad.
 const quickCashAmounts = [500, 1000, 2000];
+
+/// What the guest pays by UPI or card: the [applied] portion, plus the tip when
+/// no cash was given (with cash, the tip comes out of the change instead, as
+/// [planTender] works it out).
+///
+/// Example: due ₹1,000, tip 10% (₹100), no cash, UPI → ₹1,100 on the QR.
+/// With ₹500 cash first → UPI ₹500, and the tip is taken from the cash.
+double nonCashAmount(double applied, TenderPlan plan, double cash) =>
+    roundPaise(applied + (cash > 0 ? 0 : plan.tip));
+
+/// The UPI "pay" link a QR carries (NPCI UPI linking spec): payee address,
+/// payee name, amount with two decimals, INR, and a note the guest sees.
+/// Values are percent-encoded (spaces as %20, which every UPI app reads;
+/// some read "+" literally).
+///
+/// Example: `upi://pay?pa=venue%40okbank&pn=Hop%20House&am=2216.00&cu=INR&tn=Order%20A-1`
+String upiPayUri({
+  required String upiId,
+  String? payeeName,
+  required double amount,
+  String? note,
+}) {
+  final params = <String, String>{
+    'pa': upiId.trim(),
+    if (payeeName != null && payeeName.trim().isNotEmpty) 'pn': payeeName.trim(),
+    'am': wireMoney(roundPaise(amount)),
+    'cu': 'INR',
+    if (note != null && note.trim().isNotEmpty) 'tn': note.trim(),
+  };
+  final query = params.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
+  return 'upi://pay?$query';
+}

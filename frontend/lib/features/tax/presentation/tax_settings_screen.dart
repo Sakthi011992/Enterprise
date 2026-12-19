@@ -25,6 +25,9 @@ const _roundingModes = [
 final _prefixPattern = RegExp(r'^[A-Za-z0-9-]{1,10}$');
 final _countryPattern = RegExp(r'^[A-Z]{2}$');
 
+/// Same rule as the server's UPI_ID_PATTERN: handle@bank.
+final _upiPattern = RegExp(r'^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,63}$');
+
 /// Settings > Tax, invoice & payments. Four tabs: tax rules (tax classes),
 /// service charge and rounding, invoice numbering, and the legacy global rate.
 class TaxSettingsScreen extends StatelessWidget {
@@ -47,7 +50,7 @@ class TaxSettingsScreen extends StatelessWidget {
                 tabs: const [
                   Tab(text: 'Tax rules'),
                   Tab(text: 'Service charge & rounding'),
-                  Tab(text: 'Invoice numbering'),
+                  Tab(text: 'Invoice & UPI'),
                   Tab(text: 'Global tax'),
                 ],
               ),
@@ -589,6 +592,9 @@ class _InvoiceTabState extends ConsumerState<_InvoiceTab> {
   final _orderPrefix = TextEditingController();
   final _invoicePrefix = TextEditingController();
   final _country = TextEditingController();
+  final _upiId = TextEditingController();
+  final _upiName = TextEditingController();
+  String? _upiError;
   bool _loaded = false;
   bool _saving = false;
   String? _error;
@@ -610,6 +616,8 @@ class _InvoiceTabState extends ConsumerState<_InvoiceTab> {
     _orderPrefix.dispose();
     _invoicePrefix.dispose();
     _country.dispose();
+    _upiId.dispose();
+    _upiName.dispose();
     super.dispose();
   }
 
@@ -617,6 +625,8 @@ class _InvoiceTabState extends ConsumerState<_InvoiceTab> {
     _orderPrefix.text = s.orderPrefix;
     _invoicePrefix.text = s.invoicePrefix;
     _country.text = s.countryCode;
+    _upiId.text = s.upiId ?? '';
+    _upiName.text = s.upiPayeeName ?? '';
     _loaded = true;
   }
 
@@ -625,17 +635,25 @@ class _InvoiceTabState extends ConsumerState<_InvoiceTab> {
       _orderError = _prefixPattern.hasMatch(_orderPrefix.text.trim()) ? null : 'Letters, digits or hyphen, up to 10';
       _invoiceError = _prefixPattern.hasMatch(_invoicePrefix.text.trim()) ? null : 'Letters, digits or hyphen, up to 10';
       _countryError = _countryPattern.hasMatch(_country.text.trim()) ? null : 'Two capital letters, such as IN';
+      final upi = _upiId.text.trim();
+      _upiError = upi.isEmpty || _upiPattern.hasMatch(upi) ? null : 'A UPI ID looks like name@bank';
       _error = null;
     });
-    if (_orderError != null || _invoiceError != null || _countryError != null) return;
+    if (_orderError != null || _invoiceError != null || _countryError != null || _upiError != null) return;
     final current = ref.read(outletSettingsProvider).valueOrNull ?? const OutletSettings();
     setState(() => _saving = true);
     try {
+      // Built directly (not copyWith) so a blanked UPI ID is sent as null and cleared.
       await ref.read(taxRepositoryProvider).saveOutletSettings(
-            current.copyWith(
+            OutletSettings(
+              serviceChargePercent: current.serviceChargePercent,
+              serviceChargeTypes: current.serviceChargeTypes,
+              roundingMode: current.roundingMode,
               orderPrefix: _orderPrefix.text.trim(),
               invoicePrefix: _invoicePrefix.text.trim(),
               countryCode: _country.text.trim(),
+              upiId: _upiId.text.trim().isEmpty ? null : _upiId.text.trim(),
+              upiPayeeName: _upiName.text.trim().isEmpty ? null : _upiName.text.trim(),
             ),
           );
       ref.invalidate(outletSettingsProvider);
@@ -696,6 +714,33 @@ class _InvoiceTabState extends ConsumerState<_InvoiceTab> {
                   Text(
                     'Preview: ${invoicePreview(_invoicePrefix.text, DateTime.now())}',
                     style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: t.spacing.md),
+            // Pay screen redesign (Dec 2026): the QR the guest scans carries this
+            // UPI ID and the bill amount. No UPI ID = no QR (reference by hand only).
+            AppCard(
+              title: 'UPI QR on the Pay screen',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppTextField(
+                    key: const ValueKey('settings-upi-id'),
+                    label: 'UPI ID',
+                    controller: _upiId,
+                    hint: 'yourvenue@okhdfcbank',
+                    errorText: _upiError,
+                    helperText: 'Payments to this ID go to the outlet. Leave blank to turn the QR off.',
+                  ),
+                  SizedBox(height: t.spacing.md),
+                  AppTextField(
+                    key: const ValueKey('settings-upi-name'),
+                    label: 'Name shown to the guest',
+                    controller: _upiName,
+                    hint: 'The Hop House',
                   ),
                 ],
               ),
