@@ -9,6 +9,7 @@ import 'core/providers.dart';
 import 'core/router/app_router.dart';
 import 'core/storage/session_store.dart';
 import 'core/theme/glass.dart';
+import 'core/theme/theme_auto_refresh.dart';
 import 'core/theme/theme_providers.dart';
 import 'features/themes/data/theme_repository.dart';
 import 'features/themes/domain/theme_admin_providers.dart';
@@ -48,6 +49,7 @@ class PosApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     ref.watch(saasLifecycleProvider); // phase 11 S-G: entitlements, client diagnostics, support commands
+    ref.watch(themeAutoRefreshProvider); // theme assigned while the app was open, or a slow first fetch
     final mode = ref.watch(themeModeProvider);
     return ThemeScope(
       builder: (context, light, dark) => MaterialApp.router(
