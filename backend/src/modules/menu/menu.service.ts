@@ -130,8 +130,11 @@ export class MenuService {
             serviceChargePercent: settings.serviceChargePercent,
             serviceChargeTypes: settings.serviceChargeTypes,
             roundingMode: settings.roundingMode,
+            // For the Pay screen's UPI QR; staff with POS access see it anyway on the printed QR.
+            upiId: settings.upiId ?? null,
+            upiPayeeName: settings.upiPayeeName ?? null,
           }
-        : { ...DEFAULT_POS_SETTINGS, serviceChargeTypes: [...DEFAULT_POS_SETTINGS.serviceChargeTypes] },
+        : { ...DEFAULT_POS_SETTINGS, serviceChargeTypes: [...DEFAULT_POS_SETTINGS.serviceChargeTypes], upiId: null, upiPayeeName: null },
     };
   }
 }

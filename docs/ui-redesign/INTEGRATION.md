@@ -52,3 +52,32 @@ overflowing in tight rows.
 - The customer button keeps the existing customer chip under the header
   rather than an icon button.
 - "Minutes open" updates when the ticket rebuilds (any change), not every minute.
+
+## Pay screen (PR 2)
+
+- One card with the bill, a sunk "To pay" box and a Tip bar (None, 5 %, 10 %,
+  Other). Split is one `AppSegmentedBar`: One bill, Equally, By seat, By item.
+- Three 76 px tender tiles: UPI, Cash, Card. UPI is chosen first when the outlet
+  has a UPI ID; it is greyed out with "Needs internet" when offline.
+- UPI: a static UPI QR (`upi://pay?pa=…&pn=…&am=…&cu=INR&tn=…`) for the exact
+  amount, the amount in large type, payee name and UPI ID, "Waiting for the
+  guest…", and an optional field to type the UPI reference. The cashier
+  confirms with "Paid by UPI · ₹…" after seeing the guest's app.
+- Cash: quick notes (₹500, ₹1,000, ₹2,000, Exact), keypad, received, change
+  and still to pay. Card: amount on the terminal.
+- Phone: the confirm button is pinned at the bottom; tablet/web: tender on the right.
+- New outlet settings `upiId` and `upiPayeeName` (migration
+  `20261228100000_outlet_upi_id`), edited in Settings → Tax, invoice &
+  payments → "Invoice & UPI", and sent to the till in `GET /menu/pos` settings.
+  A UPI ID must look like `name@bank`; blank clears it.
+
+### Known gaps / follow-ups
+
+- WhatsApp and printed receipts after payment are not built: there is no
+  receipt-print or WhatsApp receipt in the backend yet. This needs a decision
+  (WhatsApp provider, customer consent) before building.
+- "Show on customer screen" is hidden until the Display Control Center exists.
+- The QR is static: the app cannot see that the guest paid. A payment-gateway
+  dynamic QR with automatic confirmation is phase 2.
+- Each outlet must enter its UPI ID before the QR appears; until then the UPI
+  panel explains where to set it.

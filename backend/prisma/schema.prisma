@@ -1278,6 +1278,9 @@ model OutletSettings {
   lastOrderSeq         Int          @default(0)
   invoicePrefix        String       @default("INV")
   countryCode          String       @default("IN")
+  // UPI ID (VPA) and payee name for the Pay screen's QR (Dec 2026 redesign). Null = no QR.
+  upiId                String?
+  upiPayeeName         String?
   updatedAt            DateTime     @updatedAt
 
   @@map("outlet_settings")
