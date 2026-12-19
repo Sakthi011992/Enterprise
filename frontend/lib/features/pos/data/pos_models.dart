@@ -202,6 +202,7 @@ class PosProduct {
     this.taxClassId,
     this.variants = const [],
     this.modifierGroupIds = const [],
+    this.foodType,
   });
 
   final String id;
@@ -214,7 +215,20 @@ class PosProduct {
   final List<PosVariant> variants;
   final List<String> modifierGroupIds;
 
+  /// `VEG`, `NON_VEG` or `EGG`; null when the menu does not say.
+  final String? foodType;
+
   num get priceValue => moneyValue(price);
+
+  /// Lowest variant price, for "from ₹180" on a tile with sizes.
+  num get fromPriceValue {
+    if (variants.isEmpty) return priceValue;
+    var low = variants.first.priceValue;
+    for (final v in variants) {
+      if (v.priceValue < low) low = v.priceValue;
+    }
+    return low;
+  }
 
   /// The variant tapped on the card, or null when the product has none.
   PosVariant? get defaultVariant {
@@ -235,6 +249,7 @@ class PosProduct {
         taxClassId: readStringOrNull(j, 'taxClassId'),
         variants: [for (final v in asMaps(j['variants'])) PosVariant.fromJson(v)],
         modifierGroupIds: asStrings(j['modifierGroupIds']),
+        foodType: readStringOrNull(j, 'foodType'),
       );
 }
 
@@ -511,6 +526,7 @@ class OrderItemView {
     this.productId,
     this.comboId,
     required this.name,
+    this.variantId,
     this.variantName,
     this.seat,
     required this.quantity,
@@ -534,6 +550,9 @@ class OrderItemView {
   final String? productId;
   final String? comboId;
   final String name;
+
+  /// The size this line was added with, so "Repeat" can add the same again.
+  final String? variantId;
   final String? variantName;
   final int? seat;
   final int quantity;
@@ -573,6 +592,7 @@ class OrderItemView {
         productId: readStringOrNull(j, 'productId'),
         comboId: readStringOrNull(j, 'comboId'),
         name: readString(j, 'name'),
+        variantId: readStringOrNull(j, 'variantId'),
         variantName: readStringOrNull(j, 'variantName'),
         seat: readIntOrNull(j, 'seat'),
         quantity: readInt(j, 'quantity', 1),

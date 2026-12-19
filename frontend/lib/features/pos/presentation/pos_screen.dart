@@ -26,9 +26,11 @@ import 'dialogs/modifier_sheet.dart';
 import 'dialogs/transfer_dialog.dart';
 import 'dialogs/void_dialog.dart';
 import 'pos_format.dart';
+import 'pos_line_panel.dart';
 import 'pos_order_controller.dart';
 import 'pos_product_grid.dart';
 import 'pos_ticket_panel.dart';
+import 'pos_variant_sheet.dart';
 
 /// Route prefix for an order that is still in the offline queue.
 const offlineOrderPrefix = 'offline-';
@@ -610,48 +612,63 @@ class _OrderWorkspaceState extends ConsumerState<_OrderWorkspace> {
   String? _category;
   String _search = '';
 
+  /// The qty row next to search: the next product tap adds this many, then it
+  /// goes back to 1 (handoff: "repeat order of 3 × Kingfisher = 2 taps").
+  int _qty = 1;
+
   PosOrderController get _ctrl => ref.read(posOrderProvider(widget.orderId).notifier);
 
   OrderView? get _order => ref.read(posOrderProvider(widget.orderId)).order;
 
-  Future<void> _tapProduct(PosMenu menu, PosProduct product, {PosVariant? variant}) async {
+  /// Adds [product]. Sizes without modifiers open the variant sheet; modifier
+  /// groups open the modifier sheet; anything else is added straight away with
+  /// the qty row's quantity.
+  Future<void> _tapProduct(PosMenu menu, PosProduct product) async {
     final order = _order;
     if (order == null) return;
-    final chosen = variant ?? product.defaultVariant;
+    final quantity = _qty;
     final usage = ref.read(productUsageProvider).valueOrNull;
     usage?.record(product.id);
-    setState(() {});
+    setState(() => _qty = 1);
 
     final groups = menu.groupsFor(product);
-    if (groups.isEmpty) {
-      final name = chosen != null && product.variants.length > 1
-          ? '${product.name} ${chosen.name}'
-          : product.name;
+    if (groups.isNotEmpty) {
+      final sel = await showModifierSheet(
+        context,
+        product: product,
+        variant: product.defaultVariant,
+        groups: groups,
+        covers: order.covers,
+        initialQuantity: quantity,
+      );
+      if (sel == null || !mounted) return;
       await _ctrl.addLine(
-        AddItem(productId: product.id, variantId: chosen?.id),
-        name: name,
+        AddItem(
+          productId: product.id,
+          variantId: sel.variantId,
+          quantity: sel.quantity,
+          seat: sel.seat,
+          note: sel.note,
+          modifierOptionIds: sel.optionIds,
+        ),
+        name: product.name,
+        seat: sel.seat,
       );
       return;
     }
-    final sel = await showModifierSheet(
-      context,
-      product: product,
-      variant: chosen,
-      groups: groups,
-      covers: order.covers,
-    );
-    if (sel == null || !mounted) return;
-    await _ctrl.addLine(
-      AddItem(
-        productId: product.id,
-        variantId: sel.variantId,
-        quantity: sel.quantity,
+    if (product.variants.length > 1) {
+      final sel = await showVariantSheet(context, product: product, covers: order.covers, quantity: quantity);
+      if (sel == null || !mounted) return;
+      await _ctrl.addLine(
+        AddItem(productId: product.id, variantId: sel.variant.id, quantity: sel.quantity, seat: sel.seat),
+        name: '${product.name} ${sel.variant.name}',
         seat: sel.seat,
-        note: sel.note,
-        modifierOptionIds: sel.optionIds,
-      ),
+      );
+      return;
+    }
+    await _ctrl.addLine(
+      AddItem(productId: product.id, variantId: product.defaultVariant?.id, quantity: quantity),
       name: product.name,
-      seat: sel.seat,
     );
   }
 
@@ -711,8 +728,13 @@ class _OrderWorkspaceState extends ConsumerState<_OrderWorkspace> {
   }
 
   PosTicketActions get _actions => PosTicketActions(
-        onQuantity: (item, qty) => _ctrl.setQuantity(item, qty),
-        onSeat: (item) => _ctrl.setSeat(item, nextSeat(item.seat, _order?.covers ?? 1)),
+        onLine: (item) => showLinePanel(
+          context,
+          orderId: widget.orderId,
+          itemId: item.id,
+          onDiscount: _discount,
+          onVoid: _void,
+        ),
         onSend: _send,
         onHold: _hold,
         onSplit: () => context.go('/pos/${widget.orderId}/pay'),
@@ -769,9 +791,11 @@ class _OrderWorkspaceState extends ConsumerState<_OrderWorkspace> {
           search: _search,
           onCategory: (c) => setState(() => _category = c),
           onSearch: (s) => setState(() => _search = s),
+          qty: _qty,
+          onQty: (q) => setState(() => _qty = q),
           onProduct: (p) => _tapProduct(menu, p),
-          onVariant: (p, v) => _tapProduct(menu, p, variant: v),
           onCombo: _tapCombo,
+          actions: _actions,
           onBack: () => context.go('/pos'),
           onDismissError: _ctrl.clearError,
           onOpenTicket: _openTicketSheet,
@@ -781,8 +805,11 @@ class _OrderWorkspaceState extends ConsumerState<_OrderWorkspace> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(child: main),
-            SizedBox(
-              width: 380,
+            Container(
+              width: PosTokens.sidePanelWidth,
+              decoration: BoxDecoration(
+                border: Border(left: BorderSide(color: context.pos.cardBorder, width: context.tokens.borderWidth.hairline)),
+              ),
               child: PosTicketPanel(orderId: widget.orderId, actions: _actions),
             ),
           ],
@@ -803,9 +830,11 @@ class _WorkspaceMain extends ConsumerWidget {
     required this.search,
     required this.onCategory,
     required this.onSearch,
+    required this.qty,
+    required this.onQty,
     required this.onProduct,
-    required this.onVariant,
     required this.onCombo,
+    required this.actions,
     required this.onBack,
     required this.onDismissError,
     required this.onOpenTicket,
@@ -820,9 +849,11 @@ class _WorkspaceMain extends ConsumerWidget {
   final String search;
   final ValueChanged<String?> onCategory;
   final ValueChanged<String> onSearch;
+  final int qty;
+  final ValueChanged<int> onQty;
   final ValueChanged<PosProduct> onProduct;
-  final void Function(PosProduct, PosVariant) onVariant;
   final ValueChanged<PosCombo> onCombo;
+  final PosTicketActions actions;
   final VoidCallback onBack;
   final VoidCallback onDismissError;
   final VoidCallback onOpenTicket;
@@ -839,21 +870,27 @@ class _WorkspaceMain extends ConsumerWidget {
     ];
     final showCombos = category == _combosKey && search.isEmpty;
     final lineCount = order.liveItems.length + state.pending.length;
+    final categoryColors = <String, Color>{
+      for (final c in menu.categories)
+        if (parseHexColor(c.color) != null) c.id: parseHexColor(c.color)!,
+    };
 
-    final rail = _CategoryRail(
-      vertical: wide,
-      menu: menu,
-      selected: category,
-      hasCombos: menu.combos.isNotEmpty,
-      onSelect: onCategory,
+    final grid = PosProductGrid(
+      products: products,
+      combos: combos,
+      showCombos: showCombos,
+      categoryColors: categoryColors,
+      onProduct: onProduct,
+      onCombo: onCombo,
     );
+    final area = _ProductArea(search: search, onSearch: onSearch, qty: qty, onQty: onQty, grid: grid);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _TopBar(order: order, menu: menu, onBack: onBack),
         Padding(
-          padding: EdgeInsets.fromLTRB(t.spacing.md, 0, t.spacing.md, t.spacing.sm),
+          padding: EdgeInsets.fromLTRB(t.spacing.md, 0, t.spacing.md, 0),
           child: Column(
             children: [
               const _SyncBanner(offline: false),
@@ -876,53 +913,54 @@ class _WorkspaceMain extends ConsumerWidget {
               ? Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SizedBox(width: 180, child: rail),
-                    Expanded(child: _ProductArea(
-                      search: search,
-                      onSearch: onSearch,
-                      grid: PosProductGrid(
-                        products: products,
-                        combos: combos,
-                        showCombos: showCombos,
-                        onProduct: onProduct,
-                        onVariant: onVariant,
-                        onCombo: onCombo,
+                    SizedBox(
+                      width: PosTokens.railWidth,
+                      child: _CategoryRail(
+                        menu: menu,
+                        selected: category,
+                        hasCombos: menu.combos.isNotEmpty,
+                        onSelect: onCategory,
                       ),
-                    )),
+                    ),
+                    Expanded(child: area),
                   ],
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    rail,
-                    Expanded(child: _ProductArea(
-                      search: search,
-                      onSearch: onSearch,
-                      grid: PosProductGrid(
-                        products: products,
-                        combos: combos,
-                        showCombos: showCombos,
-                        onProduct: onProduct,
-                        onVariant: onVariant,
-                        onCombo: onCombo,
+                    // Phone: one scrolling row of categories that never wraps.
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: t.spacing.md),
+                      child: AppSegmentedBar(
+                        key: const ValueKey('pos-category-bar'),
+                        maxWidth: double.infinity,
+                        segments: [
+                          AppSegment(
+                            label: 'Favourites',
+                            selected: category == null,
+                            onTap: () => onCategory(null),
+                          ),
+                          for (final c in menu.categories)
+                            AppSegment(
+                              key: ValueKey('pos-category-${c.id}'),
+                              label: c.name,
+                              selected: category == c.id,
+                              onTap: () => onCategory(c.id),
+                            ),
+                          if (menu.combos.isNotEmpty)
+                            AppSegment(
+                              label: 'Combos',
+                              selected: category == _combosKey,
+                              onTap: () => onCategory(_combosKey),
+                            ),
+                        ],
                       ),
-                    )),
+                    ),
+                    Expanded(child: area),
                   ],
                 ),
         ),
-        if (!wide)
-          Container(
-            color: t.color.background.surface,
-            padding: EdgeInsets.all(t.spacing.md),
-            child: AppButton(
-              label: lineCount == 0
-                  ? 'View order'
-                  : 'View order · ${lineCount == 1 ? '1 item' : '$lineCount items'} · '
-                      '${formatWire(order.totals.grandTotal)}',
-              variant: AppButtonVariant.primary,
-              onPressed: onOpenTicket,
-            ),
-          ),
+        if (!wide) _PhoneActionBar(order: order, state: state, lineCount: lineCount, actions: actions, onOpenTicket: onOpenTicket),
       ],
     );
   }
@@ -959,23 +997,18 @@ class _TopBar extends StatelessWidget {
     final t = context.tokens;
     final happy = menu.activeHappyHours;
     final endsAt = happy.isEmpty ? null : happy.first.endsAt;
+    // One line of context: the ticket header carries guests, time and waiter.
     final place = order.table == null
         ? OrderTypes.label(order.type)
-        : 'Table ${order.table!.name} · ${order.covers} covers';
+        : '${OrderTypes.label(order.type)} · Table ${order.table!.name}';
     return Padding(
-      padding: EdgeInsets.all(t.spacing.md),
-      child: Wrap(
-        spacing: t.spacing.sm,
-        runSpacing: t.spacing.sm,
-        crossAxisAlignment: WrapCrossAlignment.center,
+      padding: EdgeInsets.fromLTRB(t.spacing.sm, t.spacing.sm, t.spacing.md, t.spacing.xs),
+      child: Row(
         children: [
           AppIconButton(icon: Icons.arrow_back, tooltip: 'Back to tables', onPressed: onBack),
-          // Read-only: the order's type, one compact pill.
-          PosChoiceChip(
-            label: OrderTypes.label(order.type),
-            selected: true,
-            minHeight: 44,
-            onTap: null,
+          SizedBox(width: t.spacing.xs),
+          Expanded(
+            child: Text(place, style: Theme.of(context).textTheme.titleLarge, overflow: TextOverflow.ellipsis),
           ),
           if (happy.isNotEmpty)
             BrassBadge(
@@ -983,9 +1016,6 @@ class _TopBar extends StatelessWidget {
                   ? 'Happy hour on'
                   : 'Happy hour ends ${formatClock(endsAt.toLocal())}',
             ),
-          StatusBadge(label: place, tone: StatusTone.neutral),
-          if (order.waiter != null)
-            StatusBadge(label: 'Waiter: ${order.waiter!.name}', tone: StatusTone.neutral),
         ],
       ),
     );
@@ -994,14 +1024,12 @@ class _TopBar extends StatelessWidget {
 
 class _CategoryRail extends StatelessWidget {
   const _CategoryRail({
-    required this.vertical,
     required this.menu,
     required this.selected,
     required this.hasCombos,
     required this.onSelect,
   });
 
-  final bool vertical;
   final PosMenu menu;
   final String? selected;
   final bool hasCombos;
@@ -1010,99 +1038,79 @@ class _CategoryRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final items = <Widget>[
-      _RailItem(
-        label: 'Favourites',
-        selected: selected == null,
-        onTap: () => onSelect(null),
-        vertical: vertical,
-      ),
-      for (final c in menu.categories)
-        _RailItem(
-          label: c.name,
-          color: parseHexColor(c.color),
-          selected: selected == c.id,
-          onTap: () => onSelect(c.id),
-          vertical: vertical,
-        ),
-      if (hasCombos)
-        _RailItem(
-          label: 'Combos & buckets',
-          selected: selected == _combosKey,
-          onTap: () => onSelect(_combosKey),
-          vertical: vertical,
-        ),
-    ];
-    if (vertical) {
-      return ListView(
-        padding: EdgeInsets.all(t.spacing.sm),
-        children: items,
-      );
-    }
-    return SizedBox(
-      height: 56,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(horizontal: t.spacing.md, vertical: t.spacing.xs),
-        children: [
-          for (final item in items)
-            Padding(padding: EdgeInsets.only(right: t.spacing.sm), child: item),
-        ],
-      ),
+    return ListView(
+      padding: EdgeInsets.all(t.spacing.sm),
+      children: [
+        _RailItem(label: 'Favourites', selected: selected == null, onTap: () => onSelect(null)),
+        for (final c in menu.categories)
+          _RailItem(
+            key: ValueKey('pos-category-${c.id}'),
+            label: c.name,
+            color: parseHexColor(c.color),
+            selected: selected == c.id,
+            onTap: () => onSelect(c.id),
+          ),
+        if (hasCombos)
+          _RailItem(
+            label: 'Combos & buckets',
+            selected: selected == _combosKey,
+            onTap: () => onSelect(_combosKey),
+          ),
+      ],
     );
   }
 }
 
 class _RailItem extends StatelessWidget {
   const _RailItem({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,
-    required this.vertical,
     this.color,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final bool vertical;
   final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final pos = context.pos;
+    final text = Theme.of(context).textTheme;
     final dot = color;
-    return Material(
-      color: selected ? t.color.background.surface : Colors.transparent,
-      borderRadius: BorderRadius.circular(t.radius.md),
-      child: InkWell(
+    return Padding(
+      padding: EdgeInsets.only(bottom: t.spacing.xs),
+      child: Material(
+        color: selected ? pos.card : Colors.transparent,
         borderRadius: BorderRadius.circular(t.radius.md),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          width: vertical ? double.infinity : null,
-          padding: EdgeInsets.symmetric(horizontal: t.spacing.md, vertical: t.spacing.sm),
-          alignment: Alignment.centerLeft,
-          child: Row(
-            mainAxisSize: vertical ? MainAxisSize.max : MainAxisSize.min,
-            children: [
-              if (dot != null) ...[
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(t.radius.md),
+          onTap: onTap,
+          child: Container(
+            constraints: BoxConstraints(minHeight: context.ext.controlMd),
+            padding: EdgeInsets.symmetric(horizontal: t.spacing.md, vertical: t.spacing.sm),
+            alignment: Alignment.centerLeft,
+            child: Row(
+              children: [
+                if (dot != null) ...[
+                  Container(
+                    width: t.spacing.sm,
+                    height: t.spacing.sm,
+                    decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+                  ),
+                  SizedBox(width: t.spacing.sm),
+                ],
+                Expanded(
+                  child: Text(
+                    label,
+                    style: selected ? text.labelLarge : text.labelMedium,
+                  ),
                 ),
-                SizedBox(width: t.spacing.sm),
               ],
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? t.color.content.primary : t.color.content.secondary,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -1110,29 +1118,146 @@ class _RailItem extends StatelessWidget {
   }
 }
 
+/// Search, then the qty row (1, 2, 3, 5), then the tiles.
 class _ProductArea extends StatelessWidget {
-  const _ProductArea({required this.search, required this.onSearch, required this.grid});
+  const _ProductArea({
+    required this.search,
+    required this.onSearch,
+    required this.qty,
+    required this.onQty,
+    required this.grid,
+  });
 
   final String search;
   final ValueChanged<String> onSearch;
+  final int qty;
+  final ValueChanged<int> onQty;
   final Widget grid;
+
+  static const _quantities = [1, 2, 3, 5];
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    final qtyBar = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('Qty', style: text.labelMedium),
+        SizedBox(width: t.spacing.sm),
+        SizedBox(
+          width: PosTokens.tillTarget * _quantities.length,
+          child: AppSegmentedBar(
+            key: const ValueKey('pos-qty-bar'),
+            minSegmentWidth: PosTokens.tillTarget,
+            segments: [
+              for (final q in _quantities)
+                AppSegment(
+                  key: ValueKey('pos-qty-$q'),
+                  label: '$q',
+                  selected: qty == q,
+                  onTap: () => onQty(q),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final field = AppTextField(
+      label: 'Search menu',
+      hint: 'Type a product name',
+      prefix: const Icon(Icons.search),
+      onChanged: onSearch,
+    );
     return Column(
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(t.spacing.md, t.spacing.xs, t.spacing.md, 0),
-          child: AppTextField(
-            label: 'Search menu',
-            hint: 'Type a product name',
-            onChanged: onSearch,
-            controller: null,
+          padding: EdgeInsets.fromLTRB(t.spacing.md, t.spacing.sm, t.spacing.md, 0),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // Side by side when there is room, stacked on a phone.
+              if (constraints.maxWidth >= PosTokens.tillTarget * 10) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [Expanded(child: field), SizedBox(width: t.spacing.md), qtyBar],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [field, SizedBox(height: t.spacing.sm), qtyBar],
+              );
+            },
           ),
         ),
         Expanded(child: grid),
       ],
+    );
+  }
+}
+
+/// Phone bottom bar: the order (opens the ticket), Send and Pay, in thumb reach.
+class _PhoneActionBar extends ConsumerWidget {
+  const _PhoneActionBar({
+    required this.order,
+    required this.state,
+    required this.lineCount,
+    required this.actions,
+    required this.onOpenTicket,
+  });
+
+  final OrderView order;
+  final PosOrderState state;
+  final int lineCount;
+  final PosTicketActions actions;
+  final VoidCallback onOpenTicket;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final canEdit = can(ref, Perm.salesOrdersTake, AccessLevel.edit) && order.isOpen && !order.isPaid;
+    final canPay = can(ref, Perm.salesPaymentsTake, AccessLevel.edit) && order.isOpen && order.liveItems.isNotEmpty;
+    final unsent = order.newItems.length;
+    final payable = order.totals.paidValue > 0 ? order.totals.dueValue : order.totals.grandTotalValue;
+    return Container(
+      color: context.pos.card,
+      padding: EdgeInsets.all(t.spacing.sm),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: AppButton(
+                key: const ValueKey('pos-view-order'),
+                label: lineCount == 0 ? 'Order' : 'Order ($lineCount)',
+                onPressed: onOpenTicket,
+              ),
+            ),
+            if (canEdit) ...[
+              SizedBox(width: t.spacing.sm),
+              Expanded(
+                child: AppButton(
+                  key: const ValueKey('pos-phone-send'),
+                  label: unsent > 0 ? 'Send ($unsent)' : 'Send',
+                  variant: AppButtonVariant.soft,
+                  loading: state.busy,
+                  onPressed: (unsent == 0 || state.busy) ? null : actions.onSend,
+                ),
+              ),
+            ],
+            if (canPay) ...[
+              SizedBox(width: t.spacing.sm),
+              Expanded(
+                child: AppButton(
+                  key: const ValueKey('pos-phone-pay'),
+                  label: formatRupees(payable),
+                  variant: AppButtonVariant.primary,
+                  onPressed: (state.offline || state.busy) ? null : actions.onPay,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

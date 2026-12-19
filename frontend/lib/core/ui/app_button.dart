@@ -5,7 +5,8 @@ import '../theme/theme_tokens.dart';
 import '../theme/token_ext.dart';
 import 'ui_style.dart';
 
-enum AppButtonVariant { primary, secondary, danger, ghost }
+/// `soft` is the accent-tinted secondary action on the till (Send next to Pay).
+enum AppButtonVariant { primary, secondary, danger, ghost, soft }
 
 /// Token-driven button. Height comes from [size], or from the nearest
 /// DensityScope when [size] is null. [loading] shows a spinner and blocks taps.
@@ -76,12 +77,14 @@ class AppButton extends StatelessWidget {
           leading,
           SizedBox(width: t.spacing.xs),
         ],
-        Text(label),
+        // Flexible + ellipsis: a long label in a tight till row shrinks instead
+        // of overflowing (e.g. "Send (12)" next to "Pay ₹12,345").
+        Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
       ],
     );
 
     final Widget button = switch (variant) {
-      AppButtonVariant.primary => FilledButton(
+      AppButtonVariant.primary || AppButtonVariant.soft => FilledButton(
           onPressed: enabled ? onPressed : null,
           style: style,
           child: content,
@@ -133,6 +136,12 @@ class _ButtonColors {
           background: t.color.background.raised,
           foreground: t.color.content.danger,
           side: BorderSide(color: ext.dangerBorder, width: t.borderWidth.hairline),
+        );
+      case AppButtonVariant.soft:
+        return _ButtonColors(
+          background: ext.accentSubtle,
+          foreground: ext.onAccentSubtle,
+          side: BorderSide(color: ext.accentSubtleBorder, width: t.borderWidth.hairline),
         );
       case AppButtonVariant.ghost:
         return _ButtonColors(

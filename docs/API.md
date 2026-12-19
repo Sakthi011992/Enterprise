@@ -155,7 +155,7 @@ Outlet-scoped routes use the caller's outlet. Menu catalogue routes are tenant-w
 **Menu**
 | Method | Path | Permission | Notes |
 |--------|------|------------|-------|
-| GET | `/menu/pos` | `sales.orders.take` VIEW | `{ categories, products, modifierGroups, combos, priceRules, taxClasses, settings }` in one call. Inactive rows are left out. 86'd products stay with `is86: true`. `priceRules[].activeNow` and `endsAt` use outlet time |
+| GET | `/menu/pos` | `sales.orders.take` VIEW | `{ categories, products, modifierGroups, combos, priceRules, taxClasses, settings }` in one call. Inactive rows are left out. 86'd products stay with `is86: true`. `products[].foodType` is `VEG` / `NON_VEG` / `EGG` or null (POS veg mark). `priceRules[].activeNow` and `endsAt` use outlet time |
 | GET / POST | `/categories` | `menu.edit` VIEW / EDIT | category has `station` (routing key), `ticketKind` (KOT or BOT), `taxClassId`, `color` |
 | PATCH | `/categories/:id` | `menu.edit` EDIT | partial |
 | DELETE | `/categories/:id` | `menu.edit` EDIT | soft delete. 409 `CATEGORY_IN_USE` (`details.count`) while active products use it |
@@ -206,7 +206,7 @@ All under `/api/v1`, outlet = the caller's outlet. Money is a string with 2 deci
 | POST | `/orders` | `sales.orders.take EDIT` | `{ type, tableId?, covers?, waiterId?, note?, offlineId?, items? }`. Idempotent on `offlineId`. Dine-in claims the table (409 `TABLE_OCCUPIED`). Legacy body `{ items: [{productId, quantity}] }` (no `type`) is a takeaway order and also returns `subtotal`, `taxAmount`, `grandTotal`. |
 | GET | `/orders` | `sales.orders.take VIEW` | Legacy history search (unchanged). |
 | GET | `/orders/open` | `sales.orders.take VIEW` | `{ data: [...] }` of OPEN, SENT, BILLED orders. |
-| GET | `/orders/:id` | `sales.orders.take VIEW` | `OrderView`. |
+| GET | `/orders/:id` | `sales.orders.take VIEW` | `OrderView`. `items[].variantId` (nullable) is the size the line was added with, used by the POS Repeat action. |
 | POST | `/orders/:id/items` | `sales.orders.take EDIT` | `{ items: [AddItem] }`. 400 `ITEM_86`, `ITEM_UNAVAILABLE`, `MODIFIER_RULES`, `COMBO_UNAVAILABLE`. |
 | PATCH / DELETE | `/orders/:id/items/:itemId` | `sales.orders.take EDIT` | Only lines still `NEW`, else 409 `ITEM_ALREADY_SENT`. PATCH takes `{ quantity?, seat?, note?, modifierOptionIds? }`. |
 | POST | `/orders/:id/send` | `sales.orders.take EDIT` | One ticket per station and kind. `{ order, tickets: [{id, kind, station, seq}] }`. 400 `NOTHING_TO_SEND`. |

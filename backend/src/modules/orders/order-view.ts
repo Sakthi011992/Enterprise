@@ -72,6 +72,8 @@ export function toOrderView(b: OrderBundle, ctx: ViewContext) {
           productId: item.productId,
           comboId: item.comboId,
           name: item.productName,
+          // Lets the POS "Repeat" a line with the same size.
+          variantId: item.variantId ?? null,
           variantName: item.variantName,
           seat: item.seat,
           quantity: item.quantity,

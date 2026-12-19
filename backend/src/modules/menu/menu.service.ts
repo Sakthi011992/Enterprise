@@ -70,6 +70,8 @@ export class MenuService {
         is86: outletProduct.get(p.id)?.is86 ?? false,
         imageUrl: p.imageUrl,
         taxClassId: p.taxClassId,
+        // VEG | NON_VEG | EGG, or null: drives the veg mark on the POS tile.
+        foodType: p.foodType ?? null,
         variants: p.variants
           .filter((v) => v.isActive)
           .map((v) => ({

@@ -146,6 +146,26 @@ class PosOrderController extends StateNotifier<PosOrderState> {
   Future<OrderView?> setSeat(OrderItemView item, int seat) =>
       run(() => _repo.updateItem(orderId, item.id, seat: seat));
 
+  /// Kitchen note on a NEW line. An empty note clears it.
+  Future<OrderView?> setNote(OrderItemView item, String note) =>
+      run(() => _repo.updateItem(orderId, item.id, note: note.trim()));
+
+  /// Adds the same product, size, modifiers, seat and quantity again
+  /// (the line panel's Repeat). Combos repeat as the combo.
+  Future<OrderView?> repeatLine(OrderItemView item) {
+    final add = item.comboId != null
+        ? AddItem(comboId: item.comboId, quantity: item.quantity)
+        : AddItem(
+            productId: item.productId,
+            variantId: item.variantId,
+            quantity: item.quantity,
+            seat: item.seat,
+            note: item.note,
+            modifierOptionIds: [for (final m in item.modifiers) m.optionId],
+          );
+    return addLine(add, name: item.name, seat: item.seat);
+  }
+
   Future<SendResult?> send() async {
     state = state.copyWith(busy: true, clearError: true);
     try {

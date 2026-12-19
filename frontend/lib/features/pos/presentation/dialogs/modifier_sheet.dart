@@ -32,6 +32,7 @@ Future<ModifierSelection?> showModifierSheet(
   required List<PosModifierGroup> groups,
   required int covers,
   int initialSeat = 1,
+  int initialQuantity = 1,
 }) {
   return showModalBottomSheet<ModifierSelection>(
     context: context,
@@ -43,6 +44,7 @@ Future<ModifierSelection?> showModifierSheet(
       groups: groups,
       covers: covers < 1 ? 1 : covers,
       initialSeat: initialSeat,
+      initialQuantity: initialQuantity,
     ),
   );
 }
@@ -54,6 +56,7 @@ class _ModifierSheet extends StatefulWidget {
     required this.groups,
     required this.covers,
     required this.initialSeat,
+    this.initialQuantity = 1,
   });
 
   final PosProduct product;
@@ -61,6 +64,9 @@ class _ModifierSheet extends StatefulWidget {
   final List<PosModifierGroup> groups;
   final int covers;
   final int initialSeat;
+
+  /// From the POS qty row (1, 2, 3, 5).
+  final int initialQuantity;
 
   @override
   State<_ModifierSheet> createState() => _ModifierSheetState();
@@ -70,7 +76,7 @@ class _ModifierSheetState extends State<_ModifierSheet> {
   late String? _variantId = widget.variant?.id ?? widget.product.defaultVariant?.id;
   final Set<String> _selected = {};
   late int _seat = widget.initialSeat.clamp(1, widget.covers).toInt();
-  int _quantity = 1;
+  late int _quantity = widget.initialQuantity < 1 ? 1 : widget.initialQuantity;
   final _note = TextEditingController();
 
   @override

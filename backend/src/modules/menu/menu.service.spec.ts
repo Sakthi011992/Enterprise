@@ -126,6 +126,15 @@ describe('GET /menu/pos per-outlet menu', () => {
     expect(menu.products.every((p) => p.is86 === false)).toBe(true);
   });
 
+  it('sends the food type for the veg / non-veg mark, null when unknown', async () => {
+    const { service } = setup({
+      products: jest.fn(async () => [product({ id: 'p-veg', foodType: 'VEG' }), product({ id: 'p-none' })]),
+    });
+    const menu = await service.pos(auth, NOW);
+    expect(menu.products.find((p) => p.id === 'p-veg')?.foodType).toBe('VEG');
+    expect(menu.products.find((p) => p.id === 'p-none')?.foodType).toBeNull();
+  });
+
   it('leaves out products and combos the outlet does not list, and combos with an unlisted part', async () => {
     const { service } = setup({
       productOutletRows: jest.fn(async () => [{ productId: 'p-86', price: null, listed: false, is86: false }]),
