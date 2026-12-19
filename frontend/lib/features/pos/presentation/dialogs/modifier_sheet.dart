@@ -4,6 +4,8 @@ import '../../../../core/ui/ui.dart';
 import '../../data/pos_models.dart';
 import '../modifier_rules.dart';
 import '../pos_format.dart';
+import '../pos_variant_sheet.dart';
+import '../pos_widgets.dart';
 import 'dialog_frame.dart';
 
 /// What the sheet returns when staff add the product.
@@ -34,10 +36,10 @@ Future<ModifierSelection?> showModifierSheet(
   int initialSeat = 1,
   int initialQuantity = 1,
 }) {
-  return showModalBottomSheet<ModifierSelection>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
+  // Dec 2026 redesign: same presentation as the variant sheet (bottom sheet on a
+  // phone, dialog on tablet/web, solid card colour).
+  return showPosSheet<ModifierSelection>(
+    context,
     builder: (_) => _ModifierSheet(
       product: product,
       variant: variant,
@@ -124,18 +126,11 @@ class _ModifierSheetState extends State<_ModifierSheet> {
             ),
             if (widget.product.variants.length > 1) ...[
               SizedBox(height: t.spacing.md),
-              _SectionLabel('Size'),
-              Wrap(
-                spacing: t.spacing.sm,
-                runSpacing: t.spacing.sm,
-                children: [
-                  for (final v in widget.product.variants)
-                    PosChoiceChip(
-                      label: '${v.name} ${formatWire(v.price)}',
-                      selected: v.id == _variantId,
-                      onTap: () => setState(() => _variantId = v.id),
-                    ),
-                ],
+              const _SectionLabel('Size'),
+              PosSizeGrid(
+                variants: widget.product.variants,
+                selectedId: _variantId,
+                onSelect: (v) => setState(() => _variantId = v.id),
               ),
             ],
             for (final group in widget.groups) ...[
@@ -170,41 +165,13 @@ class _ModifierSheetState extends State<_ModifierSheet> {
             ],
             SizedBox(height: t.spacing.md),
             const _SectionLabel('Seat'),
-            Wrap(
-              spacing: t.spacing.sm,
-              runSpacing: t.spacing.sm,
-              children: [
-                for (var s = 1; s <= widget.covers; s++)
-                  PosChoiceChip(
-                    label: 'Seat $s',
-                    selected: _seat == s,
-                    onTap: () => setState(() => _seat = s),
-                  ),
-              ],
-            ),
+            PosSeatBar(covers: widget.covers, seat: _seat, onSeat: (s) => setState(() => _seat = s)),
             SizedBox(height: t.spacing.md),
             AppTextField(label: 'Note for the kitchen or bar', controller: _note),
             SizedBox(height: t.spacing.md),
             Row(
               children: [
-                _StepperButton(
-                  icon: Icons.remove,
-                  tooltip: 'Less',
-                  onPressed: _quantity > 1 ? () => setState(() => _quantity--) : null,
-                ),
-                SizedBox(
-                  width: 56,
-                  child: Text(
-                    '$_quantity',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleLarge,
-                  ),
-                ),
-                _StepperButton(
-                  icon: Icons.add,
-                  tooltip: 'More',
-                  onPressed: () => setState(() => _quantity++),
-                ),
+                PosStepper(value: _quantity, onChanged: (q) => setState(() => _quantity = q)),
                 const Spacer(),
                 Text(
                   formatRupees(_unitPrice * _quantity),
@@ -263,27 +230,6 @@ class _SectionLabel extends StatelessWidget {
           fontWeight: FontWeight.w700,
           letterSpacing: 0.4,
         ),
-      ),
-    );
-  }
-}
-
-class _StepperButton extends StatelessWidget {
-  const _StepperButton({required this.icon, required this.tooltip, this.onPressed});
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final ext = context.ext;
-    return SizedBox.square(
-      dimension: ext.controlHeight(AppControlSize.md),
-      child: IconButton.outlined(
-        tooltip: tooltip,
-        icon: Icon(icon),
-        onPressed: onPressed,
       ),
     );
   }

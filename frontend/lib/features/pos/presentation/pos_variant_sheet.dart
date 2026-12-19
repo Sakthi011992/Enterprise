@@ -84,28 +84,10 @@ class _VariantSheetState extends State<VariantSheet> {
             Text(widget.product.name, style: text.titleLarge),
             SizedBox(height: t.spacing.md),
             const PosSectionLabel('Size'),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                // Two tiles a row on a phone, up to four on a wide sheet.
-                final columns = (constraints.maxWidth / (PosTokens.sizeTile * 1.6)).floor().clamp(2, 4);
-                final gap = t.spacing.sm;
-                final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
-                return Wrap(
-                  spacing: gap,
-                  runSpacing: gap,
-                  children: [
-                    for (final v in widget.product.variants)
-                      SizedBox(
-                        width: width,
-                        child: _SizeTile(
-                          variant: v,
-                          selected: v.id == _variant?.id,
-                          onTap: () => setState(() => _variant = v),
-                        ),
-                      ),
-                  ],
-                );
-              },
+            PosSizeGrid(
+              variants: widget.product.variants,
+              selectedId: _variant?.id,
+              onSelect: (v) => setState(() => _variant = v),
             ),
             SizedBox(height: t.spacing.md),
             Row(
@@ -137,8 +119,41 @@ class _VariantSheetState extends State<VariantSheet> {
   }
 }
 
-class _SizeTile extends StatelessWidget {
-  const _SizeTile({required this.variant, required this.selected, required this.onTap});
+/// Size tiles in rows: two a row on a phone, up to four on a wide sheet.
+class PosSizeGrid extends StatelessWidget {
+  const PosSizeGrid({super.key, required this.variants, required this.selectedId, required this.onSelect});
+
+  final List<PosVariant> variants;
+  final String? selectedId;
+  final ValueChanged<PosVariant> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final gap = context.tokens.spacing.sm;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // A tile wants about 1.6 × its height in width to fit "Bottle ₹4,800".
+        final columns = (constraints.maxWidth / (PosTokens.sizeTile * 1.6)).floor().clamp(2, 4);
+        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final v in variants)
+              SizedBox(
+                width: width,
+                child: PosSizeTile(variant: v, selected: v.id == selectedId, onTap: () => onSelect(v)),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// A 72 px size tile: name and price. Also used by the modifier sheet.
+class PosSizeTile extends StatelessWidget {
+  const PosSizeTile({super.key, required this.variant, required this.selected, required this.onTap});
 
   final PosVariant variant;
   final bool selected;

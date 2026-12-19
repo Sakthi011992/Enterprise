@@ -36,6 +36,8 @@ Future<T?> showPosSheet<T>(
   }
   return showModalBottomSheet<T>(
     context: context,
+    // Above the app's bottom navigation bar, so the Add button is never hidden.
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: pos.card,
