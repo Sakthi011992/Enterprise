@@ -20,6 +20,7 @@ Dio createGuestDio(GuestTokenHolder holder, {String? baseUrl}) {
     receiveTimeout: const Duration(seconds: 30),
   ));
   dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+    if (baseUrl == null) options.baseUrl = AppConfig.apiBaseUrl; // follow a changed server address
     final token = holder.token;
     if (token != null) options.headers['Authorization'] = 'Bearer $token';
     handler.next(options);

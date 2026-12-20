@@ -9,7 +9,7 @@ on:
       api_base_url:
         description: 'Default API address baked into the app (can be changed in the app under "Server address")'
         required: false
-        default: 'http://localhost:3000/api/v1'
+        default: 'https://enterprise-pos-demo.onrender.com/api/v1'
 
 permissions:
   contents: read
@@ -41,7 +41,8 @@ jobs:
         run: flutter --version && flutter pub get && flutter gen-l10n
       - name: Build APK
         env:
-          API_BASE_URL: ${{ github.event.inputs.api_base_url || 'http://localhost:3000/api/v1' }}
+          # Manual input, then repo variable DEMO_API_BASE_URL, then the Render demo from render.yaml.
+          API_BASE_URL: ${{ github.event.inputs.api_base_url || vars.DEMO_API_BASE_URL || 'https://enterprise-pos-demo.onrender.com/api/v1' }}
         run: flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL" --dart-define=APP_VERSION="${GITHUB_SHA:0:7}"
       - name: Rename
         run: cp build/app/outputs/flutter-apk/app-release.apk "build/pos-billing-${GITHUB_SHA:0:7}.apk"

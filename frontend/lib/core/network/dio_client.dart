@@ -36,6 +36,9 @@ class DioClient {
 
   InterceptorsWrapper _authInterceptor() => InterceptorsWrapper(
         onRequest: (options, handler) {
+          // Read the server address per request, so a change on the sign-in
+          // screen takes effect without restarting the app.
+          options.baseUrl = AppConfig.apiBaseUrl;
           final token = _session.accessToken;
           if (token != null) options.headers['Authorization'] = 'Bearer $token';
           if (options.path.contains('/auth/pin/')) {

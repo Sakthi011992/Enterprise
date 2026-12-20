@@ -141,7 +141,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               key: const Key('login-server'),
               icon: const Icon(Icons.dns_outlined, size: 18),
               label: Text('Server: ${_host(AppConfig.apiBaseUrl)} · change'),
-              onPressed: () => showServerAddressDialog(context),
+              onPressed: () => showServerAddressDialog(context, onSaved: () => setState(() {})),
             ),
           ),
         ],
