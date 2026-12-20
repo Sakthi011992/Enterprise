@@ -655,7 +655,7 @@ async function seedGuestOrdering(userRoleId: string): Promise<void> {
  * on) and the "Waiting area TV" device are created only when absent, and the four demo entries
  * W-001..W-004 are keyed by (outlet, business date, token) and never overwritten.
  */
-async function seedQueueDemo(tenantId: string, outletId: string): Promise<void> {
+export async function seedQueueDemo(tenantId: string, outletId: string): Promise<void> {
   const existingConfig = await prisma.queueConfig.findUnique({ where: { outletId } });
   if (!existingConfig) {
     await prisma.queueConfig.create({
@@ -717,7 +717,7 @@ async function seedQueueDemo(tenantId: string, outletId: string): Promise<void> 
  * ledger in one write, never touched again; each reservation is keyed by a deterministic publicToken per
  * business date. Ledger lines always sum to the customer's pointsBalance (checked below).
  */
-async function seedCrmDemo(tenantId: string, outletId: string): Promise<void> {
+export async function seedCrmDemo(tenantId: string, outletId: string): Promise<void> {
   const tz = 'Asia/Kolkata';
   const asJson = (v: unknown) => v as unknown as Prisma.InputJsonValue;
 
@@ -966,7 +966,7 @@ async function seedAccountingDemo(tenantId: string, outletId: string, adminId: s
  *   and the board's three PENDING requests at the same offsets from the roster week: Ravi sick on the Friday,
  *   Meera casual on the Sunday of the next week (13 days on), Daniel earned Monday to Friday two weeks on.
  */
-async function seedHrDemo(tenantId: string, outletId: string): Promise<void> {
+export async function seedHrDemo(tenantId: string, outletId: string): Promise<void> {
   const outlet = await prisma.outlet.findUniqueOrThrow({ where: { id: outletId }, select: { timezone: true } });
   const tz = outlet.timezone;
   const today = businessDateFor(new Date(), tz, '00:00');
@@ -2193,6 +2193,12 @@ async function main() {
   console.log(`Seed complete. Admin login: ${username} / ${password}. Demo: bartender1 / Bartender@123, PIN 2580; manager1, cashier1, captain1, waiter1, chef1, storekeeper1, riya (accountant), kiosk1 (password <Persona>@123). Phase 9: karthik (storekeeper) / Store@123 PIN 7813 and selvi (chef) / Chef@123 PIN 7824 at CK; gopal (franchise admin, POL only) / Franchise@123 PIN 7835. Phase 11: platform superadmin@platform.local / Platform@123 and support@platform.local / Support@123 (TOTP enrols at first sign-in); Hop House admin hop / Hop@12345; platform-demo admins taproom, dosacorner, skyline / Demo@12345. Guest static OTP: ${DEFAULT_STATIC_OTP}.`);
 }
 
-main()
-  .catch((e) => { console.error(e); process.exit(1); })
-  .finally(async () => { await prisma.$disconnect(); });
+// Runs only when started directly (npm run seed, demo-start.sh), not when demo-activity imports the day-relative demos.
+if (require.main === module) {
+  main()
+    .catch((e) => { console.error(e); process.exit(1); })
+    .finally(async () => { await prisma.$disconnect(); });
+}
+
+/** The seed's own client, so a caller of the exported demos can close it. */
+export const seedPrisma = prisma;
