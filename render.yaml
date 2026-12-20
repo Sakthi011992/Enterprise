@@ -31,8 +31,13 @@ services:
         generateValue: true
       - key: PLATFORM_JWT_SECRET
         generateValue: true
+      # Only the web app may call the API from a browser (comma-separate more origins).
       - key: CORS_ORIGIN
-        value: "*"
+        value: https://sakthi011992.github.io
+      # Addresses allowed to use the platform console (exact IPs or IPv4 CIDRs, comma-separated).
+      # Render asks for it; leave empty to allow any address (a warning is logged at start-up).
+      - key: PLATFORM_ALLOWED_IPS
+        sync: false
       - key: STORAGE_DRIVER
         value: local
       - key: UPLOAD_DIR

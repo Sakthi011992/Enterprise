@@ -15,7 +15,9 @@ import {
   SUSPENDED_ALLOWED,
 } from './feature-routes';
 
-const MODULES_DIR = join(__dirname, '..');
+// All of src, not only src/modules: the guard refuses unlisted routes (fail closed), so a controller
+// anywhere (e.g. src/themes) must be listed.
+const MODULES_DIR = join(__dirname, '..', '..');
 
 function controllerFiles(dir: string): string[] {
   const out: string[] = [];

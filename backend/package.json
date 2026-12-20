@@ -36,6 +36,7 @@
     "exceljs": "^4.4.0",
     "google-auth-library": "^11.0.2",
     "handlebars": "^4.7.9",
+    "helmet": "^8.3.1",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
     "passport-jwt": "^4.0.1",
