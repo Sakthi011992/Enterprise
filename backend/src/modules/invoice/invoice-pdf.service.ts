@@ -68,7 +68,7 @@ export class InvoicePdfService {
       const puppeteer = await import('puppeteer');
       const browser = await puppeteer.default.launch({ args: ['--no-sandbox', '--disable-setuid-sandbox'] });
       const page = await browser.newPage();
-      await page.setContent(html, { waitUntil: 'networkidle0' });
+      await page.setContent(html, { waitUntil: 'load' });
       const pdf = await page.pdf({ format: 'A4', printBackground: true });
       await browser.close();
       buffer = Buffer.from(pdf);
