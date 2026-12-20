@@ -7,7 +7,7 @@ void main() {
   test('every table status has its label and tone', () {
     expect(tableStatusStyle(TableStatus.free).label, 'Free');
     expect(tableStatusStyle(TableStatus.free).tone, StatusTone.success);
-    expect(tableStatusStyle(TableStatus.occupied).label, 'Occupied');
+    expect(tableStatusStyle(TableStatus.occupied).label, 'Seated');
     expect(tableStatusStyle(TableStatus.occupied).tone, StatusTone.info);
     expect(tableStatusStyle(TableStatus.billPrinted).label, 'Bill printed');
     expect(tableStatusStyle(TableStatus.billPrinted).tone, StatusTone.warning);

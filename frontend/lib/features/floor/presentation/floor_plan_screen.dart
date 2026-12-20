@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/auth/api_error.dart';
 import '../../../core/auth/permission_keys.dart';
@@ -11,30 +10,37 @@ import '../../../core/auth/permissions.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../guest_requests/presentation/floor_guest_widgets.dart';
 import '../../reservations/data/reservation_models.dart';
 import '../../reservations/data/reservation_providers.dart';
 import '../../reservations/data/reservations_repository.dart';
 import '../../reservations/domain/reservation_rules.dart';
 import '../../reservations/presentation/reservation_l10n.dart';
 import '../data/floor_repository.dart';
+import '../domain/floor_stats.dart';
 import '../domain/table_status.dart';
+import 'floor_map.dart';
+import 'floor_table_panel.dart';
 
 const _refreshEvery = Duration(seconds: 15);
-const _tileWidth = 140.0;
-const _tileHeight = 124.0;
-const _panelWidth = 300.0;
 
+/// Legend order; long stay is not an API status (see [longStayKey]).
 const _legendStatuses = [
   TableStatus.free,
   TableStatus.occupied,
   TableStatus.billPrinted,
+  longStayKey,
   TableStatus.cleaning,
   TableStatus.reserved,
 ];
 
-/// Floor plan: the live table view for one area. Tapping a table opens a
-/// panel with its order and, for an empty table, its status controls.
+/// Floor plan: the live table view for one area (Dec 2026 redesign, option B,
+/// agents/designer/designs/floor-plan/HANDOFF.md).
+///
+/// * Area bar with seated / total per area, a legend with counts, and a
+///   Map / List switch.
+/// * Map: tables where floor setup placed them, with guests, time and spend.
+/// * Tapping a table opens its panel: beside the map on tablet and web, a
+///   bottom sheet on a phone.
 class FloorPlanScreen extends ConsumerStatefulWidget {
   const FloorPlanScreen({super.key});
 
@@ -47,12 +53,18 @@ class _FloorPlanScreenState extends ConsumerState<FloorPlanScreen> {
   String? _selectedId;
   String? _error;
   Timer? _poll;
+  bool _listView = false;
+
+  /// Clock for "minutes open"; moves on every poll so times stay current.
+  DateTime _now = DateTime.now();
 
   @override
   void initState() {
     super.initState();
     _poll = Timer.periodic(_refreshEvery, (_) {
-      if (mounted) ref.invalidate(floorTablesProvider);
+      if (!mounted) return;
+      setState(() => _now = DateTime.now());
+      ref.invalidate(floorTablesProvider);
     });
   }
 
@@ -101,27 +113,37 @@ class _FloorPlanScreenState extends ConsumerState<FloorPlanScreen> {
         ? (ref.watch(todayReservationsProvider).valueOrNull ?? const <Reservation>[])
         : const <Reservation>[];
     if (can(ref, Perm.reservations, AccessLevel.view)) ref.watch(reservationsLiveProvider);
+    final phone = MediaQuery.sizeOf(context).width < PosTokens.phoneBreakpoint;
 
     return Scaffold(
       body: Padding(
-        padding: EdgeInsets.all(t.spacing.md),
+        padding: EdgeInsets.all(phone ? t.spacing.sm : t.spacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             PageHeader(
-              title: 'Floor plan & tables',
+              title: 'Floor plan',
               breadcrumb: 'Sales',
               actions: [
                 AppButton(
-                  label: 'Refresh',
+                  key: const ValueKey('floor-new-order'),
+                  label: 'New order',
+                  icon: Icons.add,
+                  variant: AppButtonVariant.primary,
+                  onPressed: () => context.go('/pos'),
+                ),
+                AppIconButton(
                   icon: Icons.refresh,
-                  variant: AppButtonVariant.ghost,
-                  onPressed: () => ref.invalidate(floorTablesProvider),
+                  tooltip: 'Refresh',
+                  onPressed: () {
+                    setState(() => _now = DateTime.now());
+                    ref.invalidate(floorTablesProvider);
+                  },
                 ),
                 if (canEditLayout)
-                  AppButton(
-                    label: 'Edit layout',
+                  AppIconButton(
                     icon: Icons.edit_outlined,
+                    tooltip: 'Edit layout',
                     onPressed: () => context.go('/settings/floor'),
                   ),
               ],
@@ -146,11 +168,58 @@ class _FloorPlanScreenState extends ConsumerState<FloorPlanScreen> {
                     message: ApiError.from(e).message,
                     onRetry: () => ref.invalidate(floorAreasProvider),
                   ),
-                  data: (areaList) => _body(areaList, list, canChangeStatus, bookings, canSeatBookings),
+                  data: (areaList) => _body(areaList, list, canChangeStatus, bookings, canSeatBookings, phone),
                 ),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Opens a table: the side panel on wide screens, a bottom sheet on narrow ones.
+  void _openTable(
+    FloorTable table, {
+    required bool wide,
+    required bool canChangeStatus,
+    required Reservation? seatable,
+  }) {
+    if (wide) {
+      setState(() => _selectedId = table.id);
+      return;
+    }
+    final t = context.tokens;
+    final pos = context.pos;
+    showModalBottomSheet<void>(
+      context: context,
+      // Above the app's bottom navigation bar.
+      useRootNavigator: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: pos.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(t.radius.lg)),
+      ),
+      builder: (sheetContext) => SingleChildScrollView(
+        padding: EdgeInsets.all(t.spacing.md),
+        child: FloorTablePanel(
+          table: table,
+          now: _now,
+          canChangeStatus: canChangeStatus,
+          seatable: seatable,
+          onSeat: (r) {
+            Navigator.of(sheetContext).pop();
+            _seatReservation(r);
+          },
+          onStatus: (status) {
+            Navigator.of(sheetContext).pop();
+            _setStatus(table, status);
+          },
+          onMoved: () {
+            Navigator.of(sheetContext).pop();
+            ref.invalidate(floorTablesProvider);
+          },
         ),
       ),
     );
@@ -162,8 +231,10 @@ class _FloorPlanScreenState extends ConsumerState<FloorPlanScreen> {
     bool canChangeStatus,
     List<Reservation> bookings,
     bool canSeatBookings,
+    bool phone,
   ) {
     final t = context.tokens;
+    final pos = context.pos;
     if (areas.isEmpty) {
       return EmptyState(
         title: 'No areas yet',
@@ -174,93 +245,162 @@ class _FloorPlanScreenState extends ConsumerState<FloorPlanScreen> {
       );
     }
     final area = _areaById(areas, _areaId) ?? areas.first;
-    final visible = [
-      for (final table in tables)
-        if (table.areaId == area.id && !table.isMerged) table,
-    ];
+    final visible = visibleTables(tables, area.id);
     final selected = _tableById(tables, _selectedId);
+    final legend = legendCounts(visible, _now);
+    final labels = <String, String>{
+      for (final table in visible)
+        if (table.status == TableStatus.reserved && _labelFor(bookings, table.id) != null)
+          table.id: _labelFor(bookings, table.id)!,
+    };
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Wrap(
-                spacing: t.spacing.sm,
-                runSpacing: t.spacing.sm,
-                children: [
-                  for (final a in areas)
-                    ChoiceChip(
-                      label: Text(a.name),
-                      selected: a.id == area.id,
-                      onSelected: (_) => setState(() {
-                        _areaId = a.id;
-                        _selectedId = null;
-                      }),
-                    ),
-                ],
-              ),
-              SizedBox(height: t.spacing.sm),
-              Wrap(
-                spacing: t.spacing.sm,
-                runSpacing: t.spacing.xs,
-                children: [
-                  for (final s in _legendStatuses)
-                    StatusBadge(
-                      label: tableStatusStyle(s).label,
-                      tone: tableStatusStyle(s).tone,
-                    ),
-                ],
-              ),
-              SizedBox(height: t.spacing.md),
-              Expanded(
-                child: visible.isEmpty
-                    ? EmptyState(
-                        title: 'No tables in ${area.name}',
-                        message: 'Tables you add in floor setup appear here.',
-                        icon: Icons.table_restaurant_outlined,
-                      )
-                    : SingleChildScrollView(
-                        child: Wrap(
-                          spacing: t.spacing.md,
-                          runSpacing: t.spacing.md,
-                          children: [
-                            for (final table in visible)
-                              _TableTile(
-                                table: table,
-                                selected: table.id == _selectedId,
-                                reservationLabel: table.status == TableStatus.reserved
-                                    ? _labelFor(bookings, table.id)
-                                    : null,
-                                onTap: () => setState(() => _selectedId = table.id),
-                              ),
-                          ],
-                        ),
-                      ),
-              ),
-            ],
-          ),
-        ),
-        if (selected != null) ...[
-          SizedBox(width: t.spacing.md),
-          SizedBox(
-            width: _panelWidth,
-            child: _TablePanel(
-              table: selected,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= PosTokens.wideBreakpoint;
+        void open(FloorTable table) => _openTable(
+              table,
+              wide: wide,
               canChangeStatus: canChangeStatus,
-              seatable: canSeatBookings ? seatableReservationForTable(bookings, selected.id) : null,
-              onSeat: _seatReservation,
-              onStatus: (status) => _setStatus(selected, status),
-              onClose: () => setState(() => _selectedId = null),
+              seatable: canSeatBookings ? seatableReservationForTable(bookings, table.id) : null,
+            );
+
+        final main = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppSegmentedBar(
+              key: const ValueKey('floor-area-bar'),
+              maxWidth: double.infinity,
+              minSegmentWidth: PosTokens.tillTarget * 2,
+              segments: [
+                for (final a in areas)
+                  AppSegment(
+                    key: ValueKey('floor-area-${a.id}'),
+                    label: () {
+                      final (seated, total) = areaCounts(tables, a.id);
+                      return '${a.name} $seated/$total';
+                    }(),
+                    selected: a.id == area.id,
+                    onTap: () => setState(() {
+                      _areaId = a.id;
+                      _selectedId = null;
+                    }),
+                  ),
+              ],
             ),
-          ),
-        ],
-      ],
+            SizedBox(height: t.spacing.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final s in _legendStatuses)
+                          if ((legend[s] ?? 0) > 0 || s != longStayKey)
+                            Padding(
+                              padding: EdgeInsets.only(right: t.spacing.xs),
+                              child: StatusBadge(
+                                key: ValueKey('floor-legend-$s'),
+                                label: '${_legendStyle(s).label} · ${legend[s] ?? 0}',
+                                tone: _legendStyle(s).tone,
+                              ),
+                            ),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(width: t.spacing.sm),
+                SizedBox(
+                  width: PosTokens.tillTarget * (phone ? 3 : 4),
+                  child: AppSegmentedBar(
+                    key: const ValueKey('floor-view-bar'),
+                    minSegmentWidth: PosTokens.tillTarget,
+                    // Icon beside the label, never stacked: this bar is narrow on every screen.
+                    compactBreakpoint: 0,
+                    segments: [
+                      AppSegment(
+                        key: const ValueKey('floor-view-map'),
+                        label: 'Map',
+                        icon: phone ? null : Icons.grid_view,
+                        selected: !_listView,
+                        onTap: () => setState(() => _listView = false),
+                      ),
+                      AppSegment(
+                        key: const ValueKey('floor-view-list'),
+                        label: 'List',
+                        icon: phone ? null : Icons.view_list_outlined,
+                        selected: _listView,
+                        onTap: () => setState(() => _listView = true),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: t.spacing.sm),
+            Expanded(
+              child: visible.isEmpty
+                  ? EmptyState(
+                      title: 'No tables in ${area.name}',
+                      message: 'Tables you add in floor setup appear here.',
+                      icon: Icons.table_restaurant_outlined,
+                    )
+                  : _listView
+                      ? FloorCheckList(tables: visible, now: _now, onTable: open)
+                      : FloorMap(
+                          key: ValueKey('floor-map-${area.id}'),
+                          tables: visible,
+                          selectedId: wide ? _selectedId : null,
+                          compact: phone,
+                          now: _now,
+                          reservationLabels: labels,
+                          onTable: open,
+                        ),
+            ),
+          ],
+        );
+
+        if (!wide || selected == null) return main;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: main),
+            SizedBox(width: t.spacing.md),
+            SizedBox(
+              width: PosTokens.sidePanelWidth,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: pos.card,
+                  borderRadius: BorderRadius.circular(t.radius.lg),
+                  border: Border.all(color: pos.cardBorder, width: t.borderWidth.hairline),
+                ),
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(t.spacing.md),
+                  child: FloorTablePanel(
+                    key: ValueKey('floor-panel-${selected.id}'),
+                    table: selected,
+                    now: _now,
+                    canChangeStatus: canChangeStatus,
+                    seatable: canSeatBookings ? seatableReservationForTable(bookings, selected.id) : null,
+                    onSeat: _seatReservation,
+                    onStatus: (status) => _setStatus(selected, status),
+                    onMoved: () {
+                      setState(() => _selectedId = null);
+                      ref.invalidate(floorTablesProvider);
+                    },
+                    onClose: () => setState(() => _selectedId = null),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
+
+TableStatusStyle _legendStyle(String key) => key == longStayKey ? longStayStyle : tableStatusStyle(key);
 
 /// "21:30 · Arjun · 6" for the booking a RESERVED table is waiting for.
 String? _labelFor(List<Reservation> bookings, String tableId) {
@@ -282,199 +422,4 @@ FloorTable? _tableById(List<FloorTable> tables, String? id) {
     if (table.id == id) return table;
   }
   return null;
-}
-
-class _TableTile extends StatelessWidget {
-  const _TableTile({
-    required this.table,
-    required this.selected,
-    required this.onTap,
-    this.reservationLabel,
-  });
-
-  final FloorTable table;
-  final bool selected;
-  final VoidCallback onTap;
-
-  /// Booking time, guest and party for a RESERVED table (Phase 6).
-  final String? reservationLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final style = tableStatusStyle(table.status);
-    final colors = toneColorsOf(context, style.tone);
-    final order = table.order;
-    final text = Theme.of(context).textTheme;
-    final detail = order == null ? reservationLabel : '${order.covers} covers · ₹${order.grandTotal}';
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '${table.name}, ${style.label}${detail == null ? '' : ', $detail'}',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          width: _tileWidth,
-          height: _tileHeight,
-          padding: EdgeInsets.all(t.spacing.sm + 2),
-          decoration: BoxDecoration(
-            color: colors.background,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: selected ? t.color.border.focus : colors.foreground,
-              width: selected ? t.borderWidth.thick : t.borderWidth.hairline,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                table.name,
-                style: text.titleMedium?.copyWith(color: colors.foreground, fontWeight: FontWeight.w700),
-              ),
-              Text(style.label, style: text.bodySmall?.copyWith(color: colors.foreground)),
-              if (detail != null)
-                Text(
-                  detail,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.bodySmall?.copyWith(color: colors.foreground),
-                ),
-              TableGuestBadges(tableId: table.id, status: table.status),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TablePanel extends StatelessWidget {
-  const _TablePanel({
-    required this.table,
-    required this.canChangeStatus,
-    required this.onStatus,
-    required this.onClose,
-    this.seatable,
-    this.onSeat,
-  });
-
-  final FloorTable table;
-  final bool canChangeStatus;
-
-  /// Booking assigned to this table within the next hour (Phase 6).
-  final Reservation? seatable;
-  final ValueChanged<Reservation>? onSeat;
-  final ValueChanged<String> onStatus;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final style = tableStatusStyle(table.status);
-    final order = table.order;
-
-    return AppCard(
-      title: table.name,
-      actions: [
-        AppIconButton(icon: Icons.close, tooltip: 'Close panel', onPressed: onClose),
-      ],
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              StatusBadge(label: style.label, tone: style.tone),
-              SizedBox(width: t.spacing.sm),
-              Text('${table.seats} seats', style: Theme.of(context).textTheme.bodySmall),
-            ],
-          ),
-          SizedBox(height: t.spacing.md),
-          if (order != null) ...[
-            _Line(label: 'Order', value: order.orderNumber),
-            _Line(label: 'Covers', value: '${order.covers}'),
-            _Line(label: 'Total', value: '₹${order.grandTotal}'),
-            if (order.waiterName != null) _Line(label: 'Waiter', value: order.waiterName!),
-            if (order.openedAt != null)
-              _Line(label: 'Opened', value: DateFormat.Hm().format(order.openedAt!.toLocal())),
-            SizedBox(height: t.spacing.md),
-            AppButton(
-              label: 'Open bill',
-              icon: Icons.receipt_long_outlined,
-              variant: AppButtonVariant.primary,
-              onPressed: () => context.go('/pos/${order.id}'),
-            ),
-          ] else ...[
-            if (seatable != null) ...[
-              Text(
-                reservationTableLabel(seatable!),
-                key: const ValueKey('floor-booking-label'),
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              SizedBox(height: t.spacing.xs),
-              AppButton(
-                key: const ValueKey('floor-seat-reservation'),
-                label: AppLocalizations.of(context).res_floor_seat_reservation,
-                icon: Icons.event_seat_outlined,
-                variant: AppButtonVariant.primary,
-                onPressed: () => onSeat?.call(seatable!),
-              ),
-              SizedBox(height: t.spacing.sm),
-            ],
-            AppButton(
-              label: 'Start order',
-              icon: Icons.add,
-              variant: AppButtonVariant.primary,
-              onPressed: () => context.go('/pos?tableId=${table.id}'),
-            ),
-            if (canChangeStatus) ...[
-              SizedBox(height: t.spacing.md),
-              Text('Set status', style: Theme.of(context).textTheme.labelLarge),
-              SizedBox(height: t.spacing.xs),
-              Wrap(
-                spacing: t.spacing.sm,
-                runSpacing: t.spacing.xs,
-                children: [
-                  for (final s in manualTableStatuses)
-                    AppButton(
-                      label: tableStatusStyle(s).label,
-                      size: AppControlSize.sm,
-                      variant: s == table.status
-                          ? AppButtonVariant.primary
-                          : AppButtonVariant.secondary,
-                      onPressed: s == table.status ? null : () => onStatus(s),
-                    ),
-                ],
-              ),
-            ],
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _Line extends StatelessWidget {
-  const _Line({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: t.spacing.xs),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
-          Text(value, style: Theme.of(context).textTheme.bodyMedium),
-        ],
-      ),
-    );
-  }
 }

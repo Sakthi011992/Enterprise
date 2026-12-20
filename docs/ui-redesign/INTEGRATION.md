@@ -81,3 +81,33 @@ overflowing in tight rows.
   dynamic QR with automatic confirmation is phase 2.
 - Each outlet must enter its UPI ID before the QR appears; until then the UPI
   panel explains where to set it.
+
+## Floor plan (PR 3)
+
+- Area bar (`AppSegmentedBar`) with seated / total per area ("Indoor 3/4"),
+  a legend with counts ("Seated · 2"), and a Map / List switch.
+- Map: tables at their floor-setup cell (`posX` / `posY`) on a dotted grid,
+  round tables drawn round and bar seats as pills. Pinch or + / − to zoom,
+  drag to pan. Tablet tiles are at least 110 px, phone tiles 64 px.
+- Tile: name, server initials (same colour for a server everywhere), status
+  icon + label, guests, minutes open and spend. Phone tiles show name, icon
+  and time; the rest is in the sheet.
+- Long stay: a seated table open 90 minutes or more turns red with an alarm
+  icon and counts as "Long stay" in the legend.
+- Tapping a table opens its panel: beside the map on tablet and web (≥ 900 px),
+  a bottom sheet on a phone. A running table shows items, total, Open bill,
+  Move (the existing transfer dialog) and Pay (2 taps from the floor). An
+  empty table shows bookings, Start order and the status bar.
+- List: open checks, longest open first. "+ New order" opens the POS.
+- "Occupied" now reads "Seated" (the handoff's word).
+
+### Known gaps / follow-ups
+
+- The 90-minute long-stay limit is a constant; the handoff asks for an outlet
+  setting.
+- Fixed objects (bar counter, pillars) are not in the data model, so they are
+  not drawn.
+- The POS quick start (`/pos`, Dine-in and Bar) still has its own table
+  picker; moving it onto this map is a follow-up.
+- Long-press to move and per-shift server colours (handoff open questions)
+  are not built.
