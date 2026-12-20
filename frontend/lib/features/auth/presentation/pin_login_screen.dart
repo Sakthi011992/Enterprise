@@ -8,6 +8,7 @@ import '../../../core/auth/api_error.dart';
 import '../../../core/auth/session_controller.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/glass.dart';
 import '../../../core/ui/ui.dart';
 import '../data/auth_repository.dart';
 import 'auth_scaffold.dart';
@@ -122,24 +123,260 @@ class _PinLoginScreenState extends ConsumerState<PinLoginScreen> {
 
     final state = ref.watch(sessionProvider);
     final staff = ref.watch(pinStaffProvider);
+    final list = staff.valueOrNull;
 
-    return AuthScaffold(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          staff.when(
-            loading: () => const DelayedSkeleton(child: SkeletonList(rows: 3)),
-            error: (e, _) => _buildStaffError(context, e),
-            data: (list) => _buildStaff(context, list, state),
-          ),
-          SizedBox(height: t.spacing.lg),
-          AppButton(
-            label: 'Sign in with password',
-            variant: AppButtonVariant.ghost,
-            onPressed: () => context.go('/login'),
-          ),
-        ],
+    // Loading, errors and an empty staff list keep the simple sign-in frame.
+    if (list == null || list.staff.isEmpty) {
+      return AuthScaffold(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            staff.when(
+              loading: () => const DelayedSkeleton(child: SkeletonList(rows: 3)),
+              error: (e, _) => _buildStaffError(context, e),
+              data: (_) => const EmptyState(
+                title: 'No staff can sign in here',
+                message: 'Give a staff member a PIN from Users in the admin app.',
+              ),
+            ),
+            SizedBox(height: t.spacing.lg),
+            AppButton(
+              label: 'Sign in with password',
+              variant: AppButtonVariant.ghost,
+              onPressed: () => context.go('/login'),
+            ),
+          ],
+        ),
+      );
+    }
+    return _buildPicker(context, list, state);
+  }
+
+  static String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    if (parts.length == 1) return parts.first.substring(0, parts.first.length.clamp(0, 2)).toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  Widget _avatar(BuildContext context, String name, double size) {
+    final t = context.tokens;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: context.ext.accentSubtle, shape: BoxShape.circle),
+      child: Text(
+        _initials(name),
+        style: TextStyle(
+          color: t.color.border.accent,
+          fontWeight: FontWeight.w700,
+          fontSize: size * 0.36,
+        ),
       ),
+    );
+  }
+
+  /// "Pick your face": a grid on tablets, a row of names on a phone.
+  Widget _buildPicker(BuildContext context, PinStaffList list, SessionState state) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    final wide = MediaQuery.sizeOf(context).width >= SignInTokens.splitBreakpoint;
+    final selected = _selected ?? (list.staff.length == 1 ? list.staff.first : null);
+
+    BoxDecoration panel() => BoxDecoration(
+          color: context.pos.card,
+          borderRadius: BorderRadius.circular(t.radius.lg),
+          border: Border.all(color: context.pos.cardBorder, width: t.borderWidth.hairline),
+        );
+
+    final pad = selected == null
+        ? Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.touch_app_outlined, size: PinTokens.avatar * 0.6, color: t.color.content.muted),
+              SizedBox(height: t.spacing.sm),
+              Text('Tap your name', style: text.titleMedium),
+            ],
+          )
+        : _pinPad(context, selected, state);
+
+    if (wide) {
+      return Scaffold(
+        backgroundColor: t.color.background.canvas,
+        body: GlassBackdrop(
+          child: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.all(t.spacing.lg),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: EdgeInsets.all(t.spacing.lg),
+                      decoration: panel(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Who is signing in?', style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+                          SizedBox(height: t.spacing.xs),
+                          Text('${list.outletName} · tap your name', style: TextStyle(color: t.color.content.secondary)),
+                          SizedBox(height: t.spacing.md),
+                          Expanded(
+                            child: GridView.extent(
+                              maxCrossAxisExtent: PinTokens.faceTileWidth,
+                              mainAxisSpacing: t.spacing.sm,
+                              crossAxisSpacing: t.spacing.sm,
+                              childAspectRatio: 1,
+                              children: [for (final m in list.staff) _faceTile(context, m, m.userId == selected?.userId)],
+                            ),
+                          ),
+                          AppButton(
+                            label: 'Sign in with password',
+                            variant: AppButtonVariant.ghost,
+                            onPressed: () => context.go('/login'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: t.spacing.md),
+                  Container(
+                    width: PinTokens.padPanelWidth,
+                    padding: EdgeInsets.all(t.spacing.lg),
+                    decoration: panel(),
+                    child: Center(child: SingleChildScrollView(child: pad)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: t.color.background.canvas,
+      body: GlassBackdrop(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: PinTokens.nameChipRow,
+                child: ListView.separated(
+                  key: const ValueKey('pin-names'),
+                  scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.symmetric(horizontal: t.spacing.md, vertical: t.spacing.sm),
+                  itemCount: list.staff.length,
+                  separatorBuilder: (_, __) => SizedBox(width: t.spacing.sm),
+                  itemBuilder: (context, i) {
+                    final m = list.staff[i];
+                    final on = m.userId == selected?.userId;
+                    return ChoiceChip(
+                      key: ValueKey('pin-staff-${m.userId}'),
+                      label: Text(m.displayName),
+                      selected: on,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _selected = m),
+                    );
+                  },
+                ),
+              ),
+              Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(t.spacing.md),
+                    child: Column(
+                      children: [
+                        pad,
+                        SizedBox(height: t.spacing.md),
+                        Text(
+                          selected == null ? 'Pick your name above' : 'Not you? Pick your name above',
+                          style: TextStyle(color: t.color.content.secondary, fontSize: t.typography.caption.size),
+                        ),
+                        AppButton(
+                          label: 'Sign in with password',
+                          variant: AppButtonVariant.ghost,
+                          onPressed: () => context.go('/login'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _faceTile(BuildContext context, PinStaffMember m, bool selected) {
+    final t = context.tokens;
+    return Material(
+      color: selected ? context.ext.accentSubtle : context.pos.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(t.radius.lg),
+        side: BorderSide(
+          color: selected ? t.color.border.accent : context.pos.cardBorder,
+          width: selected ? t.borderWidth.thick : t.borderWidth.hairline,
+        ),
+      ),
+      child: InkWell(
+        key: ValueKey('pin-staff-${m.userId}'),
+        borderRadius: BorderRadius.circular(t.radius.lg),
+        onTap: () => setState(() => _selected = m),
+        child: Padding(
+          padding: EdgeInsets.all(t.spacing.sm),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _avatar(context, m.displayName, PinTokens.faceAvatar),
+              SizedBox(height: t.spacing.sm),
+              Text(m.displayName,
+                  style: const TextStyle(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(m.personaName,
+                  style: TextStyle(color: t.color.content.secondary, fontSize: t.typography.caption.size),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _pinPad(BuildContext context, PinStaffMember selected, SessionState state) {
+    final t = context.tokens;
+    final until = _lockedUntil(state);
+    final remaining = until == null ? Duration.zero : until.difference(DateTime.now());
+    final locked = remaining > Duration.zero;
+    if (locked) _startTicker();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _avatar(context, selected.displayName, PinTokens.avatar),
+        SizedBox(height: t.spacing.xs),
+        Text(selected.displayName,
+            key: const ValueKey('pin-selected-name'), style: Theme.of(context).textTheme.titleMedium),
+        SizedBox(height: t.spacing.sm),
+        if (locked) ...[
+          AppBanner(
+            message: 'Locked after too many wrong PINs. Try again in ${_mmss(remaining)}.',
+            tone: StatusTone.warning,
+          ),
+          SizedBox(height: t.spacing.md),
+        ],
+        PinPad(
+          key: ValueKey('pin-pad-${selected.userId}'),
+          length: 4,
+          keySize: PinTokens.key,
+          enabled: !locked && !state.loading,
+          errorText: _pinError(state),
+          onCompleted: (pin) => ref.read(sessionProvider.notifier).loginWithPin(selected.userId, pin),
+        ),
+      ],
     );
   }
 
@@ -212,92 +449,4 @@ class _PinLoginScreenState extends ConsumerState<PinLoginScreen> {
     );
   }
 
-  Widget _buildStaff(BuildContext context, PinStaffList list, SessionState state) {
-    final t = context.tokens;
-    final selected = _selected;
-
-    if (selected == null) {
-      if (list.staff.isEmpty) {
-        return EmptyState(
-          title: 'No staff can sign in here',
-          message: 'Give a staff member a PIN from Users in the admin app.',
-        );
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Who is working?',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          SizedBox(height: t.spacing.xs),
-          Text(
-            list.outletName,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: t.color.content.secondary),
-          ),
-          SizedBox(height: t.spacing.md),
-          for (final member in list.staff) ...[
-            AppCard(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(t.radius.md),
-                onTap: () => setState(() => _selected = member),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(member.displayName,
-                          style: Theme.of(context).textTheme.titleSmall),
-                    ),
-                    StatusBadge(label: member.personaName),
-                  ],
-                ),
-              ),
-            ),
-            SizedBox(height: t.spacing.sm),
-          ],
-        ],
-      );
-    }
-
-    final until = _lockedUntil(state);
-    final remaining = until == null ? Duration.zero : until.difference(DateTime.now());
-    final locked = remaining > Duration.zero;
-    if (locked) _startTicker();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: AppButton(
-            label: 'Not you?',
-            variant: AppButtonVariant.ghost,
-            onPressed: () => setState(() => _selected = null),
-          ),
-        ),
-        Text(
-          'Enter PIN for ${selected.displayName}',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        SizedBox(height: t.spacing.md),
-        if (locked) ...[
-          AppBanner(
-            message: 'Locked after too many wrong PINs. Try again in ${_mmss(remaining)}.',
-            tone: StatusTone.warning,
-          ),
-          SizedBox(height: t.spacing.md),
-        ],
-        PinPad(
-          length: 4,
-          enabled: !locked && !state.loading,
-          errorText: _pinError(state),
-          onCompleted: (pin) => ref
-              .read(sessionProvider.notifier)
-              .loginWithPin(selected.userId, pin),
-        ),
-      ],
-    );
-  }
 }

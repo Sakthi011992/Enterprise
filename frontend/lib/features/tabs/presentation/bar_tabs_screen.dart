@@ -27,11 +27,16 @@ class BarTabsScreen extends ConsumerStatefulWidget {
   ConsumerState<BarTabsScreen> createState() => _BarTabsScreenState();
 }
 
-enum _TabFilter { open, nearLimit, closedToday }
+enum _Spend { ok, near, over }
+
+enum _TabFilter { open, nearLimit, overLimit, closedToday }
 
 class _BarTabsScreenState extends ConsumerState<BarTabsScreen> {
   _TabFilter _filter = _TabFilter.open;
   String? _bartenderId;
+
+  /// Bottle lockers replace the tab cards while this is on.
+  bool _lockers = false;
 
   void _refresh() => ref.invalidate(tabsPageProvider(_bartenderId));
 
@@ -115,136 +120,233 @@ class _BarTabsScreenState extends ConsumerState<BarTabsScreen> {
   static String _filterLabel(_TabFilter f) => switch (f) {
         _TabFilter.open => 'Open',
         _TabFilter.nearLimit => 'Near limit',
+        _TabFilter.overLimit => 'Over limit',
         _TabFilter.closedToday => 'Closed today',
       };
 
   static List<TabView> _visible(List<TabView> items, _TabFilter filter) => switch (filter) {
         _TabFilter.open => [for (final t in items) if (t.isOpen) t],
-        _TabFilter.nearLimit => [for (final t in items) if (t.isOpen && t.nearLimit) t],
+        _TabFilter.nearLimit => [for (final t in items) if (t.isOpen && _health(t) == _Spend.near) t],
+        _TabFilter.overLimit => [for (final t in items) if (t.isOpen && _health(t) == _Spend.over) t],
         _TabFilter.closedToday => [for (final t in items) if (t.isClosed) t],
       };
 
-  /// Action buttons for one tab. Open tabs at a seat or table close and pay.
-  /// Queue tabs move to a table first (design T-08).
-  Widget _actions(TabView tab, {required bool canEdit}) {
-    if (!tab.isOpen || !canEdit) return const SizedBox.shrink();
-    final atSeat = tab.linkType == TabLinkTypes.barSeat || tab.linkType == TabLinkTypes.table;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        AppButton(
-          label: 'Add items',
-          size: AppControlSize.md,
-          variant: AppButtonVariant.secondary,
-          onPressed: () => context.go('/pos/${tab.orderId}'),
-        ),
-        AppButton(
-          label: 'Edit',
-          size: AppControlSize.md,
-          variant: AppButtonVariant.ghost,
-          onPressed: () => _edit(tab),
-        ),
-        if (atSeat)
-          AppButton(
-            label: 'Close & pay',
-            size: AppControlSize.md,
-            variant: AppButtonVariant.primary,
-            onPressed: () => _closeAndPay(tab),
-          )
-        else
-          AppButton(
-            label: 'Move to table',
-            size: AppControlSize.md,
-            variant: AppButtonVariant.ghost,
-            onPressed: () => _moveToTable(tab),
-          ),
-        if (tab.spentValue == 0)
-          AppButton(
-            label: 'Void',
-            size: AppControlSize.md,
-            variant: AppButtonVariant.ghost,
-            onPressed: () => _void(tab),
-          ),
-      ],
-    );
+  static _Spend _health(TabView tab) {
+    final limit = tab.tabLimitValue;
+    if (limit > 0 && tab.spentValue > limit) return _Spend.over;
+    if (tab.nearLimit) return _Spend.near;
+    return _Spend.ok;
   }
-
-  List<AppColumn<TabView>> _columns(bool canEdit) => [
-        AppColumn<TabView>(
-          label: 'Tab',
-          width: 90,
-          cell: (tab) => Text(tab.number, style: const TextStyle(fontWeight: FontWeight.w600)),
-        ),
-        AppColumn<TabView>(label: 'Guest', cell: (tab) => Text(tab.guestName)),
-        AppColumn<TabView>(label: 'Pre-auth', cell: (tab) => Text(tab.securityLabel)),
-        AppColumn<TabView>(
-          label: 'Spent / limit',
-          numeric: true,
-          cell: (tab) => Wrap(
-            spacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text('${formatRupees(tab.spentValue)} / ${formatRupees(tab.tabLimitValue)}'),
-              if (tab.isOpen && tab.nearLimit) const StatusBadge(label: 'Near limit', tone: StatusTone.warning),
-              if (tab.isClosed) const StatusBadge(label: 'Closed'),
-            ],
-          ),
-        ),
-        AppColumn<TabView>(
-          label: 'Opened',
-          width: 90,
-          cell: (tab) => Text(tab.openedAt == null ? '—' : formatClock(tab.openedAt!.toLocal())),
-        ),
-        AppColumn<TabView>(label: 'Linked to', cell: (tab) => Text(_linkText(tab))),
-        AppColumn<TabView>(
-          label: 'Actions',
-          width: 400,
-          cell: (tab) => _actions(tab, canEdit: canEdit),
-        ),
-      ];
 
   static String _linkText(TabView tab) {
     final label = tab.linkLabel;
     if (label != null && label.isNotEmpty) return label;
     final table = tab.table;
     if (table != null) return table.name;
-    if (tab.linkType == TabLinkTypes.none) return '—';
+    if (tab.linkType == TabLinkTypes.none) return '';
     return linkTypeLabel(tab.linkType);
   }
 
+  /// The quiet line under the name: how close to the limit, else how it is secured.
+  static String _subtitle(TabView tab) {
+    final limit = tab.tabLimitValue;
+    final link = _linkText(tab);
+    final String main;
+    if (tab.isClosed) {
+      main = 'Closed';
+    } else if (_health(tab) == _Spend.over) {
+      main = 'Over limit by ${formatRupees(tab.spentValue - limit)}';
+    } else if (_health(tab) == _Spend.near && limit > 0) {
+      main = '${(tab.spentValue * 100 / limit).round()}% of limit';
+    } else {
+      main = tab.security == TabSecurities.none ? '' : tab.securityLabel;
+    }
+    return [main, link].where((x) => x.isNotEmpty).join(' · ');
+  }
+
+  /// Everything except Add drinks, behind the "more" button.
+  Widget _menu(TabView tab, {required bool canEdit}) {
+    final atSeat = tab.linkType == TabLinkTypes.barSeat || tab.linkType == TabLinkTypes.table;
+    return PopupMenuButton<String>(
+      key: ValueKey('tab-menu-${tab.id}'),
+      tooltip: 'More for ${tab.number}',
+      icon: const Icon(Icons.more_horiz),
+      onSelected: (v) => switch (v) {
+        'edit' => _edit(tab),
+        'pay' => _closeAndPay(tab),
+        'move' => _moveToTable(tab),
+        'void' => _void(tab),
+        _ => null,
+      },
+      itemBuilder: (_) => [
+        const PopupMenuItem(value: 'edit', child: Text('Edit tab')),
+        if (atSeat)
+          const PopupMenuItem(value: 'pay', child: Text('Close & pay'))
+        else
+          const PopupMenuItem(value: 'move', child: Text('Move to table')),
+        if (tab.spentValue == 0) const PopupMenuItem(value: 'void', child: Text('Void tab')),
+      ],
+    );
+  }
+
+  Widget _meter(TabView tab) {
+    final t = context.tokens;
+    final limit = tab.tabLimitValue;
+    final health = _health(tab);
+    final colour = switch (health) {
+      _Spend.ok => t.color.background.success,
+      _Spend.near => t.color.background.warning,
+      _Spend.over => t.color.background.danger,
+    };
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(t.radius.pill),
+      child: LinearProgressIndicator(
+        key: ValueKey('tab-meter-${tab.id}'),
+        value: limit <= 0 ? 0 : (tab.spentValue / limit).clamp(0, 1).toDouble(),
+        minHeight: TabTokens.meterHeight,
+        color: colour,
+        backgroundColor: t.color.border.subtle,
+      ),
+    );
+  }
+
+  /// Icon + word for near and over limit, so the meter colour is never alone.
+  Widget? _badge(TabView tab) => switch (_health(tab)) {
+        _ when tab.isClosed => const StatusBadge(label: 'Closed'),
+        _Spend.near => const StatusBadge(label: 'Near limit', tone: StatusTone.warning),
+        _Spend.over => const StatusBadge(label: 'Over limit', tone: StatusTone.danger),
+        _Spend.ok => null,
+      };
+
+  /// Tablet and web: amount, meter and one big Add drinks.
   Widget _tabCard(TabView tab, {required bool canEdit}) {
     final t = context.tokens;
-    return AppCard(
+    final text = Theme.of(context).textTheme;
+    final badge = _badge(tab);
+    final limit = tab.tabLimitValue;
+    return Container(
+      key: ValueKey('tab-card-${tab.id}'),
+      padding: EdgeInsets.all(t.spacing.md),
+      decoration: BoxDecoration(
+        color: context.pos.card,
+        borderRadius: BorderRadius.circular(t.radius.lg),
+        border: Border.all(color: context.pos.cardBorder, width: t.borderWidth.hairline),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(
-                  '${tab.number} · ${tab.guestName}',
-                  style: Theme.of(context).textTheme.titleSmall,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${tab.number} · ${tab.guestName}',
+                        style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis),
+                    Text(_subtitle(tab),
+                        style: TextStyle(color: t.color.content.secondary, fontSize: t.typography.caption.size),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis),
+                  ],
                 ),
               ),
-              if (tab.isOpen && tab.nearLimit)
-                const StatusBadge(label: 'Near limit', tone: StatusTone.warning)
-              else if (tab.isClosed)
-                const StatusBadge(label: 'Closed')
-              else
-                const StatusBadge(label: 'Open', tone: StatusTone.success),
+              if (tab.isOpen && canEdit) _menu(tab, canEdit: canEdit),
             ],
           ),
           SizedBox(height: t.spacing.xs),
-          Text(tab.securityLabel),
-          Text(
-            '${formatRupees(tab.spentValue)} / ${formatRupees(tab.tabLimitValue)} · ${_linkText(tab)}',
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(formatRupees(tab.spentValue),
+                          key: ValueKey('tab-spent-${tab.id}'),
+                          style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                      if (limit > 0) ...[
+                        SizedBox(width: t.spacing.xs),
+                        Text('of ${formatRupees(limit)}',
+                            style: TextStyle(color: t.color.content.secondary, fontSize: t.typography.caption.size)),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              if (badge != null) badge,
+            ],
           ),
+          SizedBox(height: t.spacing.sm),
+          _meter(tab),
           if (tab.isOpen && canEdit) ...[
-            SizedBox(height: t.spacing.sm),
-            _actions(tab, canEdit: canEdit),
+            SizedBox(height: t.spacing.md),
+            AppButton(
+              key: ValueKey('tab-add-${tab.id}'),
+              label: 'Add drinks',
+              icon: Icons.add,
+              size: AppControlSize.lg,
+              variant: AppButtonVariant.primary,
+              onPressed: () => context.go('/pos/${tab.orderId}'),
+            ),
           ],
         ],
+      ),
+    );
+  }
+
+  /// Phone: one compact row per tab; tapping it adds drinks.
+  Widget _tabRow(TabView tab, {required bool canEdit}) {
+    final t = context.tokens;
+    final badge = _badge(tab);
+    return Material(
+      color: context.pos.card,
+      borderRadius: BorderRadius.circular(t.radius.lg),
+      child: InkWell(
+        key: ValueKey('tab-card-${tab.id}'),
+        borderRadius: BorderRadius.circular(t.radius.lg),
+        onTap: tab.isOpen && canEdit ? () => context.go('/pos/${tab.orderId}') : null,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(t.spacing.md, t.spacing.sm, t.spacing.xs, t.spacing.sm),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('${tab.number} · ${tab.guestName}',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis),
+                  ),
+                  Text(formatRupees(tab.spentValue),
+                      key: ValueKey('tab-spent-${tab.id}'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                  if (tab.isOpen && canEdit) _menu(tab, canEdit: canEdit) else SizedBox(width: t.spacing.sm),
+                ],
+              ),
+              Padding(padding: EdgeInsets.only(right: t.spacing.sm), child: _meter(tab)),
+              SizedBox(height: t.spacing.xs),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(_subtitle(tab),
+                        style: TextStyle(color: t.color.content.secondary, fontSize: t.typography.caption.size),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis),
+                  ),
+                  if (badge != null) Padding(padding: EdgeInsets.only(right: t.spacing.sm), child: badge),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -253,24 +355,31 @@ class _BarTabsScreenState extends ConsumerState<BarTabsScreen> {
     final t = context.tokens;
     final visible = _visible(all, _filter);
     if (visible.isEmpty) {
-      return const EmptyState(
-        title: 'No tabs here',
+      return EmptyState(
+        title: _filter == _TabFilter.open ? 'No open tabs' : 'No tabs here',
         message: 'Open a tab for a guest and it shows here.',
       );
     }
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= 900) {
-          return ListView(
-            children: [
-              AppDataTable<TabView>(columns: _columns(canEdit), rows: visible),
-            ],
+        if (constraints.maxWidth < TabTokens.cardsFrom) {
+          return ListView.separated(
+            padding: EdgeInsets.only(bottom: TabTokens.fabClearance),
+            itemCount: visible.length,
+            separatorBuilder: (_, __) => SizedBox(height: t.spacing.sm),
+            itemBuilder: (_, i) => _tabRow(visible[i], canEdit: canEdit),
           );
         }
-        return ListView.separated(
-          itemCount: visible.length,
-          separatorBuilder: (_, __) => SizedBox(height: t.spacing.sm),
-          itemBuilder: (_, i) => _tabCard(visible[i], canEdit: canEdit),
+        final columns = (constraints.maxWidth / TabTokens.cardMinWidth).floor().clamp(1, 4);
+        final width = (constraints.maxWidth - t.spacing.md * (columns - 1)) / columns;
+        return SingleChildScrollView(
+          child: Wrap(
+            spacing: t.spacing.md,
+            runSpacing: t.spacing.md,
+            children: [
+              for (final tab in visible) SizedBox(width: width, child: _tabCard(tab, canEdit: canEdit)),
+            ],
+          ),
         );
       },
     );
@@ -291,36 +400,63 @@ class _BarTabsScreenState extends ConsumerState<BarTabsScreen> {
       showAppToast(context, number == null ? 'A tab is near its limit.' : 'Tab $number is near its limit.');
     });
 
+    final wide = MediaQuery.sizeOf(context).width >= TabTokens.cardsFrom;
+    final page = ref.watch(tabsPageProvider(_bartenderId)).valueOrNull;
+    final open = [for (final x in page?.items ?? const <TabView>[]) if (x.isOpen) x];
+    final running = open.fold<num>(0, (sum, x) => sum + x.spentValue);
     final body = !canView
         ? const EmptyState(title: "You can't see bar tabs on this device.")
-        : DefaultTabController(
-            length: 2,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                PageHeader(
-                  title: 'Bar tabs',
-                  actions: [
-                    if (canEdit)
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(t.spacing.md, t.spacing.md, t.spacing.md, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_lockers ? 'Bottle lockers' : 'Bar tabs',
+                              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+                          if (!_lockers && page != null)
+                            Text(
+                              '${open.length} open · ${formatRupees(running)} running',
+                              key: const ValueKey('tabs-summary'),
+                              style: TextStyle(color: t.color.content.secondary),
+                            ),
+                        ],
+                      ),
+                    ),
+                    AppButton(
+                      key: const ValueKey('tabs-lockers'),
+                      label: _lockers ? 'Bar tabs' : 'Bottle lockers',
+                      icon: _lockers ? Icons.local_bar_outlined : Icons.liquor_outlined,
+                      variant: AppButtonVariant.secondary,
+                      onPressed: () => setState(() => _lockers = !_lockers),
+                    ),
+                    if (canEdit && wide && !_lockers) ...[
+                      SizedBox(width: t.spacing.sm),
                       AppButton(
-                        label: 'Open a new tab',
+                        key: const ValueKey('tabs-open'),
+                        label: 'Open tab',
                         icon: Icons.add,
                         variant: AppButtonVariant.primary,
                         onPressed: _openTab,
                       ),
+                    ],
                   ],
                 ),
-                const TabBar(
-                  tabs: [
-                    Tab(text: 'Open tabs'),
-                    Tab(text: 'Bottle locker'),
-                  ],
-                ),
-                Expanded(
-                  child: TabBarView(
-                    children: [
-                      _OpenTabsPane(
-                        filterLabel: _filterLabel,
+              ),
+              Expanded(
+                child: _lockers
+                    ? _LockerTab(canEdit: canEdit)
+                    : _OpenTabsPane(
+                        filterLabel: (f) {
+                          final items = page?.items;
+                          if (items == null) return _filterLabel(f);
+                          return '${_filterLabel(f)} ${_visible(items, f).length}';
+                        },
                         filter: _filter,
                         bartenderId: _bartenderId,
                         onFilter: (f) => setState(() => _filter = f),
@@ -328,17 +464,21 @@ class _BarTabsScreenState extends ConsumerState<BarTabsScreen> {
                         onRetry: _refresh,
                         bodyBuilder: (items) => _openTabsBody(items, canEdit: canEdit),
                       ),
-                      _LockerTab(canEdit: canEdit),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           );
 
     return DensityScope(
       density: AppDensity.pos,
       child: Scaffold(
+        floatingActionButton: canView && canEdit && !wide && !_lockers
+            ? FloatingActionButton.extended(
+                key: const ValueKey('tabs-open'),
+                onPressed: _openTab,
+                icon: const Icon(Icons.add),
+                label: const Text('Open tab'),
+              )
+            : null,
         body: SafeArea(
           child: Padding(
             padding: EdgeInsets.only(bottom: t.spacing.xs),
@@ -382,35 +522,41 @@ class _OpenTabsPane extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppSegmentedBar(
-            segments: [
-              for (final f in _TabFilter.values)
-                AppSegment(
-                  key: ValueKey('tabs-filter-${f.name}'),
-                  label: filterLabel(f),
-                  selected: filter == f,
-                  onTap: () => onFilter(f),
-                ),
-            ],
-          ),
-          SizedBox(height: t.spacing.sm),
           Wrap(
-            spacing: t.spacing.sm,
+            spacing: t.spacing.md,
             runSpacing: t.spacing.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.end,
             children: [
-              SizedBox(
-                width: 240,
-                child: AppSelect<String?>(
-                  label: 'Bartender',
-                  value: staffIds.contains(bartenderId) || bartenderId == null ? bartenderId : null,
-                  items: [
-                    const AppSelectItem<String?>(null, 'All bartenders'),
-                    for (final s in staff) AppSelectItem<String?>(s.userId, s.displayName),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: TabTokens.filterBarWidth),
+                child: AppSegmentedBar(
+                  key: const ValueKey('tabs-filter'),
+                  maxWidth: TabTokens.filterBarWidth,
+                  minSegmentWidth: TabTokens.filterMinSegment,
+                  segments: [
+                    for (final f in _TabFilter.values)
+                      AppSegment(
+                        key: ValueKey('tabs-filter-${f.name}'),
+                        label: filterLabel(f),
+                        selected: filter == f,
+                        onTap: () => onFilter(f),
+                      ),
                   ],
-                  onChanged: onBartender,
                 ),
               ),
+              if (staff.isNotEmpty)
+                SizedBox(
+                  width: TabTokens.bartenderWidth,
+                  child: AppSelect<String?>(
+                    label: 'Bartender',
+                    value: staffIds.contains(bartenderId) || bartenderId == null ? bartenderId : null,
+                    items: [
+                      const AppSelectItem<String?>(null, 'All bartenders'),
+                      for (final s in staff) AppSelectItem<String?>(s.userId, s.displayName),
+                    ],
+                    onChanged: onBartender,
+                  ),
+                ),
             ],
           ),
           SizedBox(height: t.spacing.md),

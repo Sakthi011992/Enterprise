@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/providers.dart';
@@ -10,7 +9,9 @@ final ordersRepositoryProvider = Provider<OrdersRepository>(
 );
 
 /// Filters for the Orders list. [days] counts back from today (1 = today).
-typedef OrderQuery = ({String? status, String? type, String? payment, String search, int days});
+/// [days] is how many days to show, ending [endDaysAgo] days before today
+/// (0 = today, 1 = yesterday).
+typedef OrderQuery = ({String? status, String? type, String? payment, String search, int days, int endDaysAgo});
 
 String _money(Object? v) => v?.toString() ?? '0.00';
 
@@ -189,16 +190,19 @@ class OrdersRepository {
 
   /// Orders of the outlet for the filters in [query].
   Future<List<OrderRow>> search(OrderQuery query) async {
-    final today = DateTime.now();
-    final from = today.subtract(Duration(days: query.days - 1));
-    final fmt = DateFormat('yyyy-MM-dd');
+    // Whole local days, sent as instants: the API compares createdAt with
+    // `lte`, so a bare date would stop at midnight UTC and drop the day.
+    final now = DateTime.now();
+    final endDay = DateTime(now.year, now.month, now.day - query.endDaysAgo);
+    final from = DateTime(endDay.year, endDay.month, endDay.day - (query.days - 1));
+    final to = DateTime(endDay.year, endDay.month, endDay.day, 23, 59, 59, 999);
     final res = await _dio.get('/orders', queryParameters: {
       if (query.status != null) 'status': query.status,
       if (query.type != null) 'type': query.type,
       if (query.payment != null) 'payment': query.payment,
       if (query.search.trim().isNotEmpty) 'search': query.search.trim(),
-      'from': fmt.format(from),
-      'to': fmt.format(today),
+      'from': from.toUtc().toIso8601String(),
+      'to': to.toUtc().toIso8601String(),
       'limit': 100,
     });
     final raw = res.data is Map ? res.data['data'] : res.data;

@@ -12,6 +12,9 @@ import '../../../core/entitlements/entitlements_provider.dart'; // phase 11 S-G
 import '../../../core/realtime/realtime_client.dart';
 import '../../../core/ui/ui.dart';
 import '../../accounting/presentation/accounting_l10n.dart';
+import '../../crm/data/crm_models.dart';
+import '../../crm/data/crm_repository.dart';
+import '../../floor/data/floor_repository.dart';
 import '../../accounting/presentation/cash_movement_dialog.dart';
 import '../../hr/presentation/clock/clock_dialog.dart';
 import '../../hr/presentation/me/hr_me_l10n.dart';
@@ -78,10 +81,22 @@ class PosScreen extends ConsumerWidget {
 /// Creates an order. Offline, the request goes to the queue and the user
 /// lands on the pending screen. The `offlineId` is set before the first
 /// attempt, so a retry never makes a second order.
-Future<void> startPosOrder(BuildContext context, WidgetRef ref, CreateOrder body) async {
+Future<void> startPosOrder(BuildContext context, WidgetRef ref, CreateOrder body, {String? customerPhone}) async {
   final request = body.offlineId == null ? body.withOfflineId(generateOfflineId()) : body;
   try {
     final order = await ref.read(posRepositoryProvider).createOrder(request);
+    final phone = customerPhone?.trim() ?? '';
+    if (phone.isNotEmpty) {
+      // The bill and WhatsApp receipt go to this number. A failure here must
+      // not stop the order, so it only says so.
+      try {
+        final crm = ref.read(crmRepositoryProvider);
+        final customer = await crm.lookup(phone) ?? await crm.create(CrmCustomerInput(phone: phone));
+        await crm.setOrderCustomer(order.id, customer.id);
+      } catch (_) {
+        if (context.mounted) showAppToast(context, "Order started. The customer's number wasn't saved.");
+      }
+    }
     if (context.mounted) context.go('/pos/${order.id}');
   } catch (e) {
     final err = ApiError.from(e);
@@ -113,6 +128,96 @@ class _QuickStart extends ConsumerStatefulWidget {
 class _QuickStartState extends ConsumerState<_QuickStart> {
   String _type = OrderTypes.dineIn;
   bool _busy = false;
+  String? _areaId;
+  final _mobile = TextEditingController();
+
+  @override
+  void dispose() {
+    _mobile.dispose();
+    super.dispose();
+  }
+
+  /// Quick takeaway: the mobile is optional and only used for the bill and receipt.
+  Future<void> _startTakeaway({required bool withNumber}) async {
+    setState(() => _busy = true);
+    await startPosOrder(
+      context,
+      ref,
+      const CreateOrder(type: OrderTypes.takeaway),
+      customerPhone: withNumber ? _normalisedMobile() : null,
+    );
+    if (mounted) setState(() => _busy = false);
+  }
+
+  /// "98765 43210" or "+91 98765 43210" to "+919876543210".
+  String? _normalisedMobile() {
+    final digits = _mobile.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return null;
+    if (digits.length == 10) return '+91$digits';
+    return '+$digits';
+  }
+
+  Widget _takeawayCard(BuildContext context, {required bool canStart}) {
+    final t = context.tokens;
+    return Container(
+      key: const ValueKey('pos-quick-takeaway'),
+      padding: EdgeInsets.all(t.spacing.md),
+      decoration: BoxDecoration(
+        color: context.pos.card,
+        borderRadius: BorderRadius.circular(t.radius.lg),
+        border: Border.all(color: context.pos.cardBorder, width: t.borderWidth.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Quick takeaway', style: Theme.of(context).textTheme.titleSmall),
+          SizedBox(height: t.spacing.sm),
+          AppTextField(
+            key: const ValueKey('pos-takeaway-mobile'),
+            label: 'Customer mobile',
+            controller: _mobile,
+            hint: '+91 for bill and WhatsApp receipt',
+            keyboardType: TextInputType.phone,
+            onSubmitted: (_) => canStart && !_busy ? _startTakeaway(withNumber: true) : null,
+          ),
+          SizedBox(height: t.spacing.sm),
+          AppButton(
+            key: const ValueKey('pos-takeaway-start'),
+            label: 'Start takeaway',
+            icon: Icons.shopping_bag_outlined,
+            size: AppControlSize.lg,
+            variant: AppButtonVariant.primary,
+            loading: _busy,
+            onPressed: canStart && !_busy ? () => _startTakeaway(withNumber: true) : null,
+          ),
+          SizedBox(height: t.spacing.xs),
+          AppButton(
+            key: const ValueKey('pos-takeaway-skip'),
+            label: 'Skip, no number',
+            variant: AppButtonVariant.ghost,
+            onPressed: canStart && !_busy ? () => _startTakeaway(withNumber: false) : null,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _takeawaySheet(bool canStart) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheet) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          context.tokens.spacing.md,
+          0,
+          context.tokens.spacing.md,
+          MediaQuery.viewInsetsOf(sheet).bottom + context.tokens.spacing.md,
+        ),
+        child: SafeArea(child: _takeawayCard(sheet, canStart: canStart)),
+      ),
+    );
+  }
 
   /// Table from the route, until its guest prompt has been opened once.
   String? _pendingTableId;
@@ -242,34 +347,111 @@ class _QuickStartState extends ConsumerState<_QuickStart> {
           ),
           SizedBox(height: t.spacing.md),
           Expanded(
-            child: _type == OrderTypes.dineIn
-                ? _TablesGrid(
-                    enabled: canStart && !_busy,
-                    onTable: _onTable,
-                  )
-                : Center(
-                    child: Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: t.spacing.sm,
-                      runSpacing: t.spacing.sm,
-                      children: [
-                        AppButton(
-                          label: 'Start ${OrderTypes.label(_type).toLowerCase()} order',
-                          variant: AppButtonVariant.primary,
-                          loading: _busy,
-                          onPressed: (canStart && !_busy) ? _startNonTable : null,
-                        ),
-                        if (_type == OrderTypes.barCounter &&
-                            can(ref, Perm.salesTabOpen, AccessLevel.limited))
-                          AppButton(
-                            label: 'Open tab',
-                            icon: Icons.local_bar_outlined,
-                            variant: AppButtonVariant.secondary,
-                            onPressed: (canStart && !_busy) ? _openTab : null,
+            child: LayoutBuilder(builder: (context, box) {
+              final side = box.maxWidth >= QuickStartTokens.sidePanelFrom;
+              final main = _type == OrderTypes.dineIn
+                  ? _TablesGrid(
+                      enabled: canStart && !_busy,
+                      onTable: _onTable,
+                      areaId: _areaId,
+                      onArea: (id) => setState(() => _areaId = id),
+                    )
+                  : _type == OrderTypes.takeaway && side
+                      ? const EmptyState(
+                          title: 'Takeaway',
+                          message: 'Use Quick takeaway on the right.',
+                          icon: Icons.shopping_bag_outlined,
+                        )
+                      : Center(
+                          child: Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: t.spacing.sm,
+                            runSpacing: t.spacing.sm,
+                            children: [
+                              AppButton(
+                                label: 'Start ${OrderTypes.label(_type).toLowerCase()} order',
+                                variant: AppButtonVariant.primary,
+                                loading: _busy,
+                                onPressed: (canStart && !_busy) ? _startNonTable : null,
+                              ),
+                              if (_type == OrderTypes.barCounter && can(ref, Perm.salesTabOpen, AccessLevel.limited))
+                                AppButton(
+                                  label: 'Open tab',
+                                  icon: Icons.local_bar_outlined,
+                                  variant: AppButtonVariant.secondary,
+                                  onPressed: (canStart && !_busy) ? _openTab : null,
+                                ),
+                            ],
                           ),
-                      ],
+                        );
+              if (!side) {
+                return Stack(
+                  children: [
+                    Positioned.fill(child: main),
+                    if (canStart)
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: FloatingActionButton.extended(
+                          key: const ValueKey('pos-takeaway-fab'),
+                          heroTag: 'pos-takeaway',
+                          onPressed: _busy ? null : () => _takeawaySheet(canStart),
+                          icon: const Icon(Icons.shopping_bag_outlined),
+                          label: const Text('Takeaway'),
+                        ),
+                      ),
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: main),
+                  SizedBox(width: t.spacing.md),
+                  SizedBox(
+                    width: QuickStartTokens.sidePanelWidth,
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _takeawayCard(context, canStart: canStart),
+                          SizedBox(height: t.spacing.md),
+                          Container(
+                            padding: EdgeInsets.all(t.spacing.md),
+                            decoration: BoxDecoration(
+                              color: context.pos.card,
+                              borderRadius: BorderRadius.circular(t.radius.lg),
+                              border: Border.all(color: context.pos.cardBorder, width: t.borderWidth.hairline),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Tap a free table', style: Theme.of(context).textTheme.titleSmall),
+                                SizedBox(height: t.spacing.xs),
+                                Text(
+                                  'Asks how many guests, then opens the order. Tap a busy table to open its bill.',
+                                  style: TextStyle(color: t.color.content.secondary, fontSize: t.typography.caption.size),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (can(ref, Perm.salesTabOpen, AccessLevel.limited)) ...[
+                            SizedBox(height: t.spacing.md),
+                            AppButton(
+                              key: const ValueKey('pos-open-tab'),
+                              label: 'Open tab',
+                              icon: Icons.local_bar_outlined,
+                              variant: AppButtonVariant.secondary,
+                              onPressed: (canStart && !_busy) ? _openTab : null,
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
+                ],
+              );
+            }),
           ),
         ],
       ),
@@ -278,15 +460,18 @@ class _QuickStartState extends ConsumerState<_QuickStart> {
 }
 
 class _TablesGrid extends ConsumerWidget {
-  const _TablesGrid({required this.enabled, required this.onTable});
+  const _TablesGrid({required this.enabled, required this.onTable, required this.areaId, required this.onArea});
 
   final bool enabled;
   final ValueChanged<TableView> onTable;
+  final String? areaId;
+  final ValueChanged<String?> onArea;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
     final tables = ref.watch(posTablesProvider);
+    final areas = ref.watch(floorAreasProvider).valueOrNull ?? const <FloorArea>[];
     return tables.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => ErrorState(
@@ -294,92 +479,160 @@ class _TablesGrid extends ConsumerWidget {
         onRetry: () => ref.invalidate(posTablesProvider),
       ),
       data: (list) {
-        final visible = [for (final table in list) if (table.mergedIntoId == null) table];
-        if (visible.isEmpty) {
+        final all = [for (final table in list) if (table.mergedIntoId == null) table];
+        if (all.isEmpty) {
           return const EmptyState(
             title: 'No tables yet',
             message: 'Set up areas and tables in Floor setup, or start a takeaway order.',
             icon: Icons.table_restaurant_outlined,
           );
         }
-        return SingleChildScrollView(
-          child: Wrap(
-            spacing: t.spacing.sm,
-            runSpacing: t.spacing.sm,
-            children: [
-              for (final table in visible)
-                _TableTile(
-                  table: table,
-                  onTap: enabled ? () => onTable(table) : null,
+        final used = [for (final a in areas) if (all.any((x) => x.areaId == a.id)) a];
+        final area = used.any((a) => a.id == areaId) ? areaId : null;
+        final visible = [for (final x in all) if (area == null || x.areaId == area) x];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (used.length > 1) ...[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: AppSegmentedBar(
+                  key: const ValueKey('pos-areas'),
+                  maxWidth: QuickStartTokens.areaBarWidth,
+                  segments: [
+                    AppSegment(key: const ValueKey('pos-area-all'), label: 'All', selected: area == null, onTap: () => onArea(null)),
+                    for (final a in used)
+                      AppSegment(
+                        key: ValueKey('pos-area-${a.id}'),
+                        label: a.name,
+                        selected: area == a.id,
+                        onTap: () => onArea(a.id),
+                      ),
+                  ],
                 ),
+              ),
+              SizedBox(height: t.spacing.sm),
             ],
-          ),
+            Expanded(
+              child: LayoutBuilder(builder: (context, box) {
+                final columns = (box.maxWidth / QuickStartTokens.tileMinWidth).floor().clamp(2, 8);
+                return GridView.count(
+                  crossAxisCount: columns,
+                  mainAxisSpacing: t.spacing.sm,
+                  crossAxisSpacing: t.spacing.sm,
+                  childAspectRatio: QuickStartTokens.tileAspect,
+                  padding: EdgeInsets.only(bottom: QuickStartTokens.fabClearance),
+                  children: [
+                    for (final table in visible)
+                      _TableTile(table: table, onTap: enabled ? () => onTable(table) : null),
+                  ],
+                );
+              }),
+            ),
+          ],
         );
       },
     );
   }
 }
 
+/// One table: free tables say so; busy ones show time seated, spend and server.
 class _TableTile extends StatelessWidget {
   const _TableTile({required this.table, this.onTap});
 
   final TableView table;
   final VoidCallback? onTap;
 
+  static String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '';
+    if (parts.length == 1) return parts.first.substring(0, parts.first.length.clamp(0, 2)).toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  static String _since(DateTime? at) {
+    if (at == null) return '';
+    final m = DateTime.now().difference(at).inMinutes;
+    if (m < 60) return '${m < 0 ? 0 : m}m';
+    return '${m ~/ 60}h ${(m % 60).toString().padLeft(2, '0')}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final ext = context.ext;
     final order = table.order;
-    final tone = switch (table.status) {
-      'FREE' => StatusTone.success,
-      'RESERVED' => StatusTone.info,
-      'OCCUPIED' => StatusTone.warning,
-      'BILL_PRINTED' => StatusTone.warning,
-      _ => StatusTone.neutral,
-    };
+    final billed = table.status == 'BILL_PRINTED';
+    final busy = order != null || table.status == 'OCCUPIED' || billed;
+    final reserved = table.status == 'RESERVED';
+    final border = billed
+        ? t.color.background.warning
+        : busy
+            ? t.color.border.accent
+            : context.pos.cardBorder;
+    final fill = billed
+        ? ext.warningSubtle
+        : busy
+            ? ext.accentSubtle
+            : context.pos.card;
+    final small = TextStyle(color: t.color.content.secondary, fontSize: t.typography.caption.size);
+    final waiter = order?.waiterName;
+
+    Widget line(IconData icon, String text, Color colour) => Row(
+          children: [
+            Icon(icon, size: t.typography.body.size, color: colour),
+            SizedBox(width: t.spacing.xs),
+            Flexible(child: Text(text, style: TextStyle(color: colour, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
+          ],
+        );
+
     return Semantics(
       button: true,
       label: '${table.name}, ${table.seats} seats, ${tableStatusLabel(table.status)}',
       child: Material(
-        color: t.color.background.raised,
-        borderRadius: BorderRadius.circular(t.radius.lg),
+        color: fill,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(t.radius.lg),
+          side: BorderSide(color: border, width: busy ? t.borderWidth.thick : t.borderWidth.hairline),
+        ),
         child: InkWell(
+          key: ValueKey('pos-table-${table.id}'),
           borderRadius: BorderRadius.circular(t.radius.lg),
           onTap: onTap,
-          child: Container(
-            width: 150,
-            constraints: const BoxConstraints(minHeight: 110),
-            padding: EdgeInsets.all(t.spacing.md),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(t.radius.lg),
-              border: Border.all(color: t.color.border.standard, width: t.borderWidth.hairline),
-            ),
-            // The tile sits in a Wrap inside a scroll view, so its height is unbounded: no Spacer here.
+          child: Padding(
+            padding: EdgeInsets.all(t.spacing.sm),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  table.name,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: t.color.content.primary,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Flexible(
+                      child: Text(table.name,
+                          style: TextStyle(fontSize: t.typography.title.size, fontWeight: FontWeight.w700, color: t.color.content.primary),
+                          overflow: TextOverflow.ellipsis),
+                    ),
+                    SizedBox(width: t.spacing.xs),
+                    Text('${table.seats}p', style: small),
+                    const Spacer(),
+                    if (waiter != null && waiter.isNotEmpty)
+                      Text(_initials(waiter), style: small.copyWith(fontWeight: FontWeight.w700)),
+                  ],
                 ),
-                Text(
-                  '${table.seats} seats',
-                  style: TextStyle(color: t.color.content.secondary, fontSize: 13),
-                ),
-                SizedBox(height: t.spacing.md),
-                StatusBadge(label: tableStatusLabel(table.status), tone: tone),
-                if (order != null) ...[
-                  SizedBox(height: t.spacing.xs),
-                  Text(
-                    '#${order.orderNumber} · ${formatWire(order.grandTotal)}',
-                    style: TextStyle(color: t.color.content.secondary, fontSize: 12),
-                  ),
-                ],
+                SizedBox(height: t.spacing.xs),
+                if (busy) ...[
+                  if (order?.openedAt != null)
+                    line(Icons.schedule, _since(order!.openedAt), billed ? context.ext.onWarningSubtle : t.color.border.accent),
+                  if (order != null)
+                    Text(formatWire(order.grandTotal),
+                        key: ValueKey('pos-table-spend-${table.id}'),
+                        style: TextStyle(fontWeight: FontWeight.w700, color: t.color.content.primary)),
+                  if (billed) Text('Bill printed', style: small),
+                ] else if (reserved)
+                  line(Icons.event_outlined, 'Reserved', t.color.content.secondary)
+                else
+                  line(Icons.check_circle_outline, 'Free', t.color.background.success),
               ],
             ),
           ),

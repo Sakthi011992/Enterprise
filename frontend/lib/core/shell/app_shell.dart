@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/ai/presentation/ask_ai_panel.dart';
 import '../../features/online/presentation/online_alert_banner.dart';
 import '../../features/monitoring/presentation/support_session_strip.dart'; // phase 11 S-G
 import '../auth/session.dart';
@@ -76,6 +77,7 @@ class AppShell extends ConsumerWidget {
             builder: (context, constraints) {
               final narrow = constraints.maxWidth < NavTokens.railBreakpoint;
               final t = context.tokens;
+              final aiOpen = ref.watch(askAiOpenProvider);
 
               return Scaffold(
                 backgroundColor: t.color.background.canvas,
@@ -136,9 +138,18 @@ class AppShell extends ConsumerWidget {
                           // phase 10 N-F: new online orders ring on every screen.
                           const OnlineAlertBanner(),
                           Expanded(
-                            child: current?.section.id == settingsSectionId && location != settingsHomeRoute
-                                ? SettingsPageFrame(location: location, visible: visible, child: child)
-                                : child,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: current?.section.id == settingsSectionId && location != settingsHomeRoute
+                                      ? SettingsPageFrame(location: location, visible: visible, child: child)
+                                      : child,
+                                ),
+                                // Ask AI sits beside the page, never on the full AI page itself.
+                                if (!narrow && aiOpen && !location.startsWith('/ai')) const AskAiSidePanel(),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -326,10 +337,10 @@ class _TopBar extends ConsumerWidget {
                     IconButton(
                       key: const ValueKey('topbar-ai'),
                       tooltip: ai.label,
-                      isSelected: isOnRoute(location, ai.route),
+                      isSelected: isOnRoute(location, ai.route) || ref.watch(askAiOpenProvider),
                       icon: Icon(Icons.auto_awesome_outlined, color: t.color.border.accent),
                       selectedIcon: Icon(Icons.auto_awesome, color: t.color.border.accent),
-                      onPressed: () => context.go(ai.route),
+                      onPressed: () => openAskAi(context, ref, narrow: narrow),
                     ),
                   Stack(
                     clipBehavior: Clip.none,

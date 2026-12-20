@@ -9,17 +9,10 @@ import '../../../core/auth/session.dart';
 import '../../../core/ui/ui.dart';
 import '../../online/presentation/order_channel_badge.dart';
 import '../../pos/presentation/dialogs/manager_pin_dialog.dart';
+import '../../pos/presentation/pos_format.dart';
 import '../data/orders_repository.dart';
 
-final _timeFormat = DateFormat('d MMM, h:mm a');
-
-const _statusItems = [
-  AppSelectItem('', 'All statuses'),
-  AppSelectItem('OPEN', 'Open'),
-  AppSelectItem('PAID', 'Paid'),
-  AppSelectItem('VOID', 'Voided'),
-  AppSelectItem('REFUNDED', 'Refunded'),
-];
+final _clock = DateFormat('h:mm a');
 
 const _typeItems = [
   AppSelectItem('', 'All types'),
@@ -36,14 +29,35 @@ const _paymentItems = [
   AppSelectItem('CARD', 'Card'),
 ];
 
-const _dateItems = [
-  AppSelectItem(1, 'Today'),
-  AppSelectItem(7, 'Last 7 days'),
-  AppSelectItem(30, 'Last 30 days'),
+/// Date presets, newest first: (label, days, days ago the range ends).
+const _datePresets = [
+  ('Today', 1, 0),
+  ('Yesterday', 1, 1),
+  ('This week', 7, 0),
+  ('30 days', 30, 0),
 ];
 
-/// Orders: filter by status, type, payment and date. Open a row for the
-/// detail drawer, where reprint, refund and void live.
+/// Status chips. Counted on the device from the day's list.
+enum _StatusChip { all, open, unpaid, paid, refunds, online }
+
+String _chipLabel(_StatusChip c) => switch (c) {
+      _StatusChip.all => 'All',
+      _StatusChip.open => 'Open',
+      _StatusChip.unpaid => 'Unpaid',
+      _StatusChip.paid => 'Paid',
+      _StatusChip.refunds => 'Refunds',
+      _StatusChip.online => 'Online',
+    };
+
+bool _chipMatches(_StatusChip c, OrderRow r) => switch (c) {
+      _StatusChip.all => true,
+      _StatusChip.open => r.status == 'OPEN' || r.status == 'SENT',
+      _StatusChip.unpaid => r.status == 'BILLED',
+      _StatusChip.paid => r.status == 'PAID' || r.status == 'CLOSED',
+      _StatusChip.refunds => r.status == 'REFUNDED',
+      _StatusChip.online => r.source == 'AGGREGATOR' || r.source == 'ONLINE',
+    };
+
 class OrdersScreen extends ConsumerStatefulWidget {
   const OrdersScreen({super.key});
 
@@ -53,24 +67,72 @@ class OrdersScreen extends ConsumerStatefulWidget {
 
 class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
-  String _status = '';
+  _StatusChip _chip = _StatusChip.all;
   String _type = '';
   String _payment = '';
-  int _days = 1;
+  int _preset = 0;
   String _search = '';
   String? _drawerOrderId;
 
   OrderQuery get _query => (
-        status: _status.isEmpty ? null : _status,
+        status: null,
         type: _type.isEmpty ? null : _type,
         payment: _payment.isEmpty ? null : _payment,
         search: _search,
-        days: _days,
+        days: _datePresets[_preset].$2,
+        endDaysAgo: _datePresets[_preset].$3,
       );
 
-  void _open(OrderRow row) {
+  /// Wide screens show the order beside the list; phones open the drawer.
+  void _open(OrderRow row, {required bool side}) {
     setState(() => _drawerOrderId = row.id);
-    _scaffoldKey.currentState?.openEndDrawer();
+    if (!side) _scaffoldKey.currentState?.openEndDrawer();
+  }
+
+  Future<void> _filters() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(builder: (context, setSheet) {
+        final t = context.tokens;
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(t.spacing.lg, 0, t.spacing.lg, t.spacing.lg),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Filters', style: Theme.of(context).textTheme.titleMedium),
+                SizedBox(height: t.spacing.md),
+                AppSelect<String>(
+                  key: const ValueKey('orders-type'),
+                  label: 'Type',
+                  value: _type,
+                  items: _typeItems,
+                  onChanged: (v) {
+                    setState(() => _type = v ?? '');
+                    setSheet(() {});
+                  },
+                ),
+                SizedBox(height: t.spacing.md),
+                AppSelect<String>(
+                  key: const ValueKey('orders-payment'),
+                  label: 'Payment',
+                  value: _payment,
+                  items: _paymentItems,
+                  onChanged: (v) {
+                    setState(() => _payment = v ?? '');
+                    setSheet(() {});
+                  },
+                ),
+                SizedBox(height: t.spacing.lg),
+                AppButton(label: 'Done', variant: AppButtonVariant.primary, onPressed: () => Navigator.of(context).pop()),
+              ],
+            ),
+          ),
+        );
+      }),
+    );
   }
 
   void _refresh() {
@@ -82,144 +144,216 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final async = ref.watch(ordersSearchProvider(_query));
-    final rows = async.valueOrNull ?? const <OrderRow>[];
+    final all = async.valueOrNull ?? const <OrderRow>[];
+    final rows = [for (final r in all) if (_chipMatches(_chip, r)) r];
+    final width = MediaQuery.sizeOf(context).width;
+    final side = width >= OrderTokens.sideDetailFrom;
+    final cards = width < OrderTokens.cardsBelow;
+    final filtersOn = _type.isNotEmpty || _payment.isNotEmpty;
+
+    String orderTitle(OrderRow r) {
+      final invoiceBy = onlInvoiceBy(context, source: r.source, orderNumber: r.orderNumber, invoiceNumber: r.invoiceNumber);
+      return invoiceBy != null ? '${r.orderNumber} · $invoiceBy' : r.orderNumber;
+    }
+
+    String where(OrderRow r) => [
+          if (r.tableName != null) r.tableName!,
+          _typeLabel(r.type),
+        ].join(' · ');
+
+    String time(OrderRow r) => r.paidAt == null ? '' : _clock.format(r.paidAt!.toLocal());
 
     final columns = <AppColumn<OrderRow>>[
       AppColumn<OrderRow>(
         label: 'Order',
-        // phase 10 N-F: channel badge and "Invoice by Swiggy" for aggregator orders.
-        cell: (r) => Builder(builder: (context) {
-          final invoiceBy = onlInvoiceBy(context, source: r.source, orderNumber: r.orderNumber, invoiceNumber: r.invoiceNumber);
-          return Row(
-            children: [
-              Flexible(
-                child: Text(
-                  invoiceBy != null
-                      ? '${r.orderNumber} · $invoiceBy'
-                      : (r.invoiceNumber == null ? r.orderNumber : '${r.orderNumber} · ${r.invoiceNumber}'),
-                  overflow: TextOverflow.ellipsis,
+        cell: (r) => Row(
+          children: [
+            Flexible(child: Text(orderTitle(r), overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
+            if (r.source == 'AGGREGATOR' || r.source == 'ONLINE') ...[
+              SizedBox(width: t.spacing.sm),
+              OrderChannelBadge(source: r.source, orderNumber: r.orderNumber),
+            ],
+          ],
+        ),
+      ),
+      AppColumn<OrderRow>(label: 'Where', cell: (r) => Text(where(r), overflow: TextOverflow.ellipsis)),
+      AppColumn<OrderRow>(label: 'Total', numeric: true, width: 100, cell: (r) => Text(formatRupees(num.tryParse(r.grandTotal) ?? 0))),
+      AppColumn<OrderRow>(label: 'Status', width: 120, cell: (r) => _statusBadge(r.status)),
+      AppColumn<OrderRow>(label: 'Time', width: 90, numeric: true, cell: (r) => Text(time(r))),
+    ];
+
+    final bars = Wrap(
+      spacing: t.spacing.md,
+      runSpacing: t.spacing.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: OrderTokens.dateBarWidth),
+          child: AppSegmentedBar(
+            key: const ValueKey('orders-date'),
+            maxWidth: OrderTokens.dateBarWidth,
+            segments: [
+              for (var i = 0; i < _datePresets.length; i++)
+                AppSegment(
+                  key: ValueKey('orders-date-$i'),
+                  label: _datePresets[i].$1,
+                  selected: _preset == i,
+                  onTap: () => setState(() => _preset = i),
+                ),
+            ],
+          ),
+        ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: OrderTokens.statusBarWidth),
+          child: AppSegmentedBar(
+            key: const ValueKey('orders-status'),
+            maxWidth: OrderTokens.statusBarWidth,
+            minSegmentWidth: OrderTokens.statusMinSegment,
+            segments: [
+              for (final c in _StatusChip.values)
+                AppSegment(
+                  key: ValueKey('orders-status-${c.name}'),
+                  label: async.hasValue ? '${_chipLabel(c)} ${all.where((r) => _chipMatches(c, r)).length}' : _chipLabel(c),
+                  selected: _chip == c,
+                  onTap: () => setState(() => _chip = c),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    final searchRow = Row(
+      children: [
+        Expanded(
+          child: AppTextField(
+            key: const ValueKey('orders-search'),
+            label: 'Search',
+            hint: 'Order or invoice number',
+            prefix: const Icon(Icons.search),
+            onChanged: (v) => setState(() => _search = v),
+          ),
+        ),
+        SizedBox(width: t.spacing.sm),
+        AppButton(
+          key: const ValueKey('orders-filters'),
+          label: filtersOn ? 'Filters on' : 'Filters',
+          icon: Icons.tune,
+          variant: filtersOn ? AppButtonVariant.soft : AppButtonVariant.secondary,
+          onPressed: _filters,
+        ),
+      ],
+    );
+
+    Widget list;
+    if (async.hasError && !async.hasValue) {
+      list = ErrorState(message: ApiError.from(async.error!).message, onRetry: _refresh);
+    } else if (async.isLoading && !async.hasValue) {
+      list = const DelayedSkeleton(child: SkeletonList());
+    } else if (rows.isEmpty) {
+      list = const EmptyState(
+        title: 'No orders match',
+        message: 'Try another day or filter.',
+        icon: Icons.receipt_long_outlined,
+      );
+    } else if (cards) {
+      list = ListView.separated(
+        itemCount: rows.length,
+        separatorBuilder: (_, __) => SizedBox(height: t.spacing.sm),
+        itemBuilder: (context, i) {
+          final r = rows[i];
+          return Material(
+            color: context.pos.card,
+            borderRadius: BorderRadius.circular(t.radius.lg),
+            child: InkWell(
+              key: ValueKey('order-card-${r.id}'),
+              borderRadius: BorderRadius.circular(t.radius.lg),
+              onTap: () => _open(r, side: false),
+              child: Padding(
+                padding: EdgeInsets.all(t.spacing.md),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${orderTitle(r)} · ${where(r)}',
+                              style: const TextStyle(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          if (time(r).isNotEmpty)
+                            Text(time(r), style: TextStyle(color: t.color.content.secondary, fontSize: t.typography.caption.size)),
+                        ],
+                      ),
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(formatRupees(num.tryParse(r.grandTotal) ?? 0), style: const TextStyle(fontWeight: FontWeight.w700)),
+                        SizedBox(height: t.spacing.xs),
+                        _statusBadge(r.status),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              if (r.source == 'AGGREGATOR' || r.source == 'ONLINE') ...[
-                const SizedBox(width: 8),
-                OrderChannelBadge(source: r.source, orderNumber: r.orderNumber),
-              ],
-            ],
+            ),
           );
-        }),
-      ),
-      AppColumn<OrderRow>(
-        label: 'Type',
-        width: 130,
-        cell: (r) => Text(_typeLabel(r.type)),
-      ),
-      AppColumn<OrderRow>(
-        label: 'Table',
-        width: 100,
-        cell: (r) => Text(r.tableName ?? '-'),
-      ),
-      AppColumn<OrderRow>(
-        label: 'Status',
-        width: 120,
-        cell: (r) => _statusBadge(r.status),
-      ),
-      AppColumn<OrderRow>(
-        label: 'Paid',
-        width: 160,
-        cell: (r) => Text(r.paidAt == null ? '-' : _timeFormat.format(r.paidAt!.toLocal())),
-      ),
-      AppColumn<OrderRow>(
-        label: 'Total',
-        numeric: true,
-        width: 110,
-        cell: (r) => Text('₹${r.grandTotal}'),
-      ),
-    ];
+        },
+      );
+    } else {
+      list = AppDataTable<OrderRow>(
+        columns: columns,
+        rows: rows,
+        onRowTap: (r) => _open(r, side: side),
+      );
+    }
+
+    final detail = side && _drawerOrderId != null
+        ? Container(
+            key: const ValueKey('orders-side-detail'),
+            width: OrderTokens.sideDetailWidth,
+            margin: EdgeInsets.only(left: t.spacing.md),
+            decoration: BoxDecoration(
+              color: context.pos.card,
+              borderRadius: BorderRadius.circular(t.radius.lg),
+              border: Border.all(color: context.pos.cardBorder, width: t.borderWidth.hairline),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: _OrderDrawer(key: ValueKey(_drawerOrderId), orderId: _drawerOrderId!, onChanged: _refresh),
+          )
+        : null;
 
     return Scaffold(
       key: _scaffoldKey,
-      endDrawer: DecoratedBox(
-        decoration: BoxDecoration(boxShadow: context.ext.raisedShadow),
-        child: Drawer(
-          width: 440,
-          elevation: 0,
-          child: SafeArea(
-            child: _drawerOrderId == null
-                ? const SizedBox.shrink()
-                : _OrderDrawer(
-                    key: ValueKey(_drawerOrderId),
-                    orderId: _drawerOrderId!,
-                    onChanged: _refresh,
-                  ),
-          ),
-        ),
-      ),
+      endDrawer: side
+          ? null
+          : DecoratedBox(
+              decoration: BoxDecoration(boxShadow: context.ext.raisedShadow),
+              child: Drawer(
+                width: OrderTokens.sideDetailWidth,
+                elevation: 0,
+                child: SafeArea(
+                  child: _drawerOrderId == null
+                      ? const SizedBox.shrink()
+                      : _OrderDrawer(key: ValueKey(_drawerOrderId), orderId: _drawerOrderId!, onChanged: _refresh),
+                ),
+              ),
+            ),
       body: Padding(
         padding: EdgeInsets.all(t.spacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PageHeader(
-              title: 'Orders & invoices',
-              breadcrumb: 'Sales',
-              actions: [
-                AppButton(
-                  label: 'Refresh',
-                  icon: Icons.refresh,
-                  variant: AppButtonVariant.ghost,
-                  onPressed: _refresh,
-                ),
-              ],
-            ),
+            bars,
+            SizedBox(height: t.spacing.sm),
+            searchRow,
+            SizedBox(height: t.spacing.md),
             Expanded(
-              child: AppDataTable<OrderRow>(
-                columns: columns,
-                rows: rows,
-                searchHint: 'Search order or invoice number',
-                onSearch: (v) => setState(() => _search = v),
-                filters: [
-                  _FilterBox(
-                    child: AppSelect<String>(
-                      label: 'Status',
-                      value: _status,
-                      items: _statusItems,
-                      onChanged: (v) => setState(() => _status = v ?? ''),
-                    ),
-                  ),
-                  _FilterBox(
-                    child: AppSelect<String>(
-                      label: 'Type',
-                      value: _type,
-                      items: _typeItems,
-                      onChanged: (v) => setState(() => _type = v ?? ''),
-                    ),
-                  ),
-                  _FilterBox(
-                    child: AppSelect<String>(
-                      label: 'Payment',
-                      value: _payment,
-                      items: _paymentItems,
-                      onChanged: (v) => setState(() => _payment = v ?? ''),
-                    ),
-                  ),
-                  _FilterBox(
-                    child: AppSelect<int>(
-                      label: 'Date',
-                      value: _days,
-                      items: _dateItems,
-                      onChanged: (v) => setState(() => _days = v ?? 1),
-                    ),
-                  ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: RefreshIndicator(onRefresh: () async => _refresh(), child: list)),
+                  if (detail != null) detail,
                 ],
-                onRowTap: _open,
-                loading: async.isLoading && !async.hasValue,
-                error: async.hasError && !async.hasValue ? ApiError.from(async.error!).message : null,
-                onRetry: _refresh,
-                empty: EmptyState(
-                  title: 'No orders match',
-                  message: 'Try another status, type or date.',
-                  icon: Icons.receipt_long_outlined,
-                ),
               ),
             ),
           ],
@@ -227,15 +361,6 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       ),
     );
   }
-}
-
-class _FilterBox extends StatelessWidget {
-  const _FilterBox({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(width: 170, child: child);
 }
 
 String _typeLabel(String type) => switch (type) {
@@ -251,7 +376,8 @@ Widget _statusBadge(String status) {
     'PAID' || 'CLOSED' => ('Paid', StatusTone.success),
     'VOID' => ('Voided', StatusTone.danger),
     'REFUNDED' => ('Refunded', StatusTone.warning),
-    'OPEN' || 'SENT' || 'BILLED' => ('Open', StatusTone.info),
+    'BILLED' => ('Bill printed', StatusTone.warning),
+    'OPEN' || 'SENT' => ('Open', StatusTone.info),
     _ => (status, StatusTone.neutral),
   };
   return StatusBadge(label: label, tone: tone);
