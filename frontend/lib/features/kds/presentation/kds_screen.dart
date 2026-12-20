@@ -9,10 +9,10 @@ import '../../../core/auth/api_error.dart';
 import '../../../core/auth/permission_keys.dart';
 import '../../../core/auth/permissions.dart';
 import '../../../core/auth/session.dart';
+import '../../../core/providers.dart';
 import '../../../core/realtime/offline_poller.dart';
 import '../../../core/realtime/realtime_client.dart';
 import '../../../core/ui/ui.dart';
-import '../../pos/presentation/dialogs/dialog_frame.dart';
 import '../../guest_requests/presentation/kds_qr_label.dart';
 import '../data/kds_models.dart';
 import '../data/kds_repository.dart';
@@ -20,7 +20,12 @@ import '../domain/kds_rules.dart';
 import 'kds_providers.dart';
 
 /// `/kds`: the kitchen and bar display. New, Preparing and Ready to serve
-/// columns, with Start, Bump, Recall and Served on each ticket. Design: KDS
+/// columns, with Start, Bump, Recall and Served on each ticket.
+///
+/// Dec 2026 redesign (Designer audit PR #30, KDS option A): station
+/// `AppSegmentedBar` with live counts, the whole ticket header coloured by age
+/// with an icon (never colour alone), an order-type icon, bigger text with
+/// A− / A+ per device, 56 dp actions, and New given twice the width on a wide
 /// board. `initialStation` preselects a station (`/kds?station=BAR`).
 class KdsScreen extends ConsumerStatefulWidget {
   const KdsScreen({super.key, this.initialStation});
@@ -37,6 +42,7 @@ class _KdsScreenState extends ConsumerState<KdsScreen> {
 
   late String _station;
   bool _fullScreen = false;
+  double _textScale = 1.0;
   Timer? _ticker;
   Timer? _debounce;
   late final OfflinePoller _poller;
@@ -46,6 +52,7 @@ class _KdsScreenState extends ConsumerState<KdsScreen> {
   void initState() {
     super.initState();
     _station = widget.initialStation?.toUpperCase() ?? _all;
+    _textScale = ref.read(sessionStoreProvider).kdsTextScale;
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -90,6 +97,17 @@ class _KdsScreenState extends ConsumerState<KdsScreen> {
     setState(() => _station = station);
   }
 
+  /// A− / A+: one step down or up the [KdsTokens.textScales] ladder, saved
+  /// on this device.
+  void _stepText(int delta) {
+    const steps = KdsTokens.textScales;
+    var i = steps.indexWhere((v) => (v - _textScale).abs() < 0.01);
+    if (i < 0) i = steps.indexOf(1.0);
+    final next = steps[(i + delta).clamp(0, steps.length - 1)];
+    setState(() => _textScale = next);
+    ref.read(sessionStoreProvider).setKdsTextScale(next);
+  }
+
   void _toggleFullScreen() {
     setState(() => _fullScreen = !_fullScreen);
     SystemChrome.setEnabledSystemUIMode(
@@ -129,20 +147,45 @@ class _KdsScreenState extends ConsumerState<KdsScreen> {
         KdsAction.served => 'Served',
       };
 
+  static IconData _actionIcon(KdsAction a) => switch (a) {
+        KdsAction.start => Icons.play_arrow_rounded,
+        KdsAction.bump => Icons.check_rounded,
+        KdsAction.recall => Icons.undo_rounded,
+        KdsAction.served => Icons.done_all_rounded,
+      };
+
   static AppButtonVariant _actionVariant(KdsAction a) => switch (a) {
         KdsAction.start => AppButtonVariant.secondary,
         KdsAction.bump => AppButtonVariant.primary,
-        KdsAction.recall => AppButtonVariant.ghost,
+        KdsAction.recall => AppButtonVariant.secondary,
         KdsAction.served => AppButtonVariant.primary,
       };
 
+  /// Header fill for an age band: the theme's solid status colours, which
+  /// carry white text at AA contrast (the 8 px status dots did not).
   static Color _tone(BuildContext context, TicketColour colour) {
+    final t = context.tokens;
     return switch (colour) {
-      TicketColour.green => context.ext.statusGreen,
-      TicketColour.amber => context.ext.statusAmber,
-      TicketColour.red => context.ext.statusRed,
+      TicketColour.green => t.color.background.success,
+      TicketColour.amber => t.color.background.warning,
+      TicketColour.red => t.color.background.danger,
     };
   }
+
+  /// The age band's icon, so the band never relies on colour alone.
+  static IconData _toneIcon(TicketColour colour) => switch (colour) {
+        TicketColour.green => Icons.schedule_rounded,
+        TicketColour.amber => Icons.hourglass_bottom_rounded,
+        TicketColour.red => Icons.alarm_rounded,
+      };
+
+  /// Dine-in, bar counter, takeaway or delivery.
+  static (IconData, String) _orderType(KdsOrderRef order) => switch (order.type) {
+        'TAKEAWAY' => (Icons.takeout_dining_outlined, 'Takeaway'),
+        'DELIVERY' => (Icons.delivery_dining_outlined, 'Delivery'),
+        'BAR_COUNTER' => (Icons.local_bar_outlined, 'Bar counter'),
+        _ => (Icons.restaurant_outlined, 'Dine-in'),
+      };
 
   /// Age on a New or Preparing ticket, "Ready 1 min" on a READY one.
   static String _ageText(KdsTicket ticket, DateTime now) {
@@ -166,7 +209,7 @@ class _KdsScreenState extends ConsumerState<KdsScreen> {
     ];
     final color = item.voided ? t.color.content.muted : t.color.content.primary;
     return Padding(
-      padding: EdgeInsets.only(bottom: t.spacing.xs),
+      padding: EdgeInsets.only(bottom: t.spacing.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -174,14 +217,22 @@ class _KdsScreenState extends ConsumerState<KdsScreen> {
             item.voided ? '${item.headline} · cancelled' : item.headline,
             style: TextStyle(
               color: color,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+              fontSize: KdsTokens.itemText * _textScale,
+              fontWeight: FontWeight.w700,
+              height: t.typography.body.height,
               decoration: item.voided ? TextDecoration.lineThrough : null,
             ),
           ),
           if (details.isNotEmpty)
-            Text(details.join(' · '),
-                style: TextStyle(color: t.color.content.secondary)),
+            Text(
+              details.join(' · '),
+              style: TextStyle(
+                // Modifiers and notes are what cooks miss: warning tone, bold.
+                color: item.voided ? t.color.content.muted : context.ext.onWarningSubtle,
+                fontSize: KdsTokens.modifierText * _textScale,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
         ],
       ),
     );
@@ -190,66 +241,89 @@ class _KdsScreenState extends ConsumerState<KdsScreen> {
   Widget _ticketCard(
       BuildContext context, KdsTicket ticket, DateTime now, bool canAct) {
     final t = context.tokens;
+    final pos = context.pos;
     final colour = ticketColourAt(
       createdAt: ticket.createdAt ?? now,
       readyAt: ticket.readyAt,
       now: now,
     );
+    final onTone = t.color.content.onAccent;
+    final (typeIcon, typeLabel) = _orderType(ticket.order);
     final place = ticket.order.placeLabel;
     final waiter = ticket.order.waiterName;
+    final header = TextStyle(color: onTone, fontWeight: FontWeight.w700, fontSize: t.typography.label.size * _textScale);
     return Container(
+      key: ValueKey('kds-ticket-${ticket.id}'),
       margin: EdgeInsets.only(bottom: t.spacing.sm),
       decoration: BoxDecoration(
-        color: t.color.background.raised,
+        color: pos.card,
         borderRadius: BorderRadius.circular(t.radius.lg),
-        border: Border.all(
-            color: t.color.border.subtle, width: t.borderWidth.hairline),
+        border: Border.all(color: pos.cardBorder, width: t.borderWidth.hairline),
+        boxShadow: context.ext.cardShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(height: 8, color: _tone(context, colour)),
+          Container(
+            constraints: const BoxConstraints(minHeight: KdsTokens.headerHeight),
+            color: _tone(context, colour),
+            padding: EdgeInsets.symmetric(horizontal: t.spacing.sm, vertical: t.spacing.xs),
+            child: Row(
+              children: [
+                Icon(_toneIcon(colour), color: onTone, size: 20 * _textScale),
+                SizedBox(width: t.spacing.xs),
+                Expanded(
+                  child: Text('${ticket.label} · $place', style: header, maxLines: 2, overflow: TextOverflow.ellipsis),
+                ),
+                Tooltip(
+                  message: typeLabel,
+                  child: Icon(typeIcon, color: onTone, size: 20 * _textScale, semanticLabel: typeLabel),
+                ),
+                SizedBox(width: t.spacing.sm),
+                Text(
+                  _ageText(ticket, now),
+                  style: TextStyle(
+                    color: onTone,
+                    fontSize: (ticket.isReady ? t.typography.label.size : KdsTokens.timerText) * _textScale,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: t.typography.monoFamily,
+                    fontFeatures: kTabularFigures,
+                  ),
+                ),
+              ],
+            ),
+          ),
           Padding(
-            padding: EdgeInsets.all(t.spacing.md),
+            padding: EdgeInsets.all(t.spacing.sm + t.spacing.xs),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${ticket.label} · $place',
-                        style: Theme.of(context).textTheme.titleMedium,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    KdsQrLabel(ticket: ticket),
-                    Text(
-                      _ageText(ticket, now),
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ],
-                ),
+                if (ticket.order.source != null || ticket.order.guestName != null)
+                  Align(alignment: Alignment.centerLeft, child: KdsQrLabel(ticket: ticket)),
                 if (ticket.isReady && waiter != null && waiter.isNotEmpty)
-                  Text(
-                    'Waiter $waiter notified',
-                    style: TextStyle(color: t.color.content.secondary),
+                  Padding(
+                    padding: EdgeInsets.only(bottom: t.spacing.xs),
+                    child: Text('Waiter $waiter notified', style: TextStyle(color: t.color.content.secondary)),
                   ),
-                SizedBox(height: t.spacing.sm),
                 for (final item in ticket.items) _itemLine(context, item),
                 SizedBox(height: t.spacing.xs),
-                Wrap(
-                  spacing: t.spacing.sm,
-                  runSpacing: t.spacing.sm,
+                Row(
                   children: [
-                    for (final action in actionsFor(ticket))
-                      AppButton(
-                        label: _actionLabel(action),
-                        variant: _actionVariant(action),
-                        size: AppControlSize.md,
-                        onPressed: canAct ? () => _act(ticket, action) : null,
+                    for (final (i, action) in actionsFor(ticket).indexed) ...[
+                      if (i > 0) SizedBox(width: t.spacing.sm),
+                      Expanded(
+                        flex: 1,
+                        child: AppButton(
+                          key: ValueKey('kds-${action.name}-${ticket.id}'),
+                          label: _actionLabel(action),
+                          icon: _actionIcon(action),
+                          variant: _actionVariant(action),
+                          size: AppControlSize.lg,
+                          onPressed: canAct ? () => _act(ticket, action) : null,
+                        ),
                       ),
+                    ],
                   ],
                 ),
               ],
@@ -260,117 +334,136 @@ class _KdsScreenState extends ConsumerState<KdsScreen> {
     );
   }
 
-  Widget _columnHeader(BuildContext context, String title, int count) {
+  Widget _columnHeader(BuildContext context, IconData icon, String title, int count) {
     final t = context.tokens;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-          t.spacing.xs, t.spacing.xs, t.spacing.xs, t.spacing.sm),
-      child: Text(
-        '$title · $count',
-        style: Theme.of(context).textTheme.titleMedium,
+      padding: EdgeInsets.fromLTRB(t.spacing.xs, t.spacing.xs, t.spacing.xs, t.spacing.sm),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: t.color.content.secondary),
+          SizedBox(width: t.spacing.xs),
+          Text(
+            '${title.toUpperCase()} · $count',
+            style: TextStyle(
+              color: t.color.content.secondary,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+              fontSize: t.typography.label.size,
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  List<Widget> _columnChildren(
-    BuildContext context,
-    String title,
-    List<KdsTicket> tickets,
-    DateTime now,
-    bool canAct,
-  ) {
-    return [
-      _columnHeader(context, title, tickets.length),
-      if (tickets.isEmpty)
-        Padding(
-          padding: EdgeInsets.all(context.tokens.spacing.md),
-          child: Text(
-            'Nothing here',
-            style: TextStyle(color: context.tokens.color.content.muted),
+  /// One board column: header, then its tickets in [lanes] side-by-side lanes
+  /// (tickets dealt left to right, oldest first).
+  Widget _column(BuildContext context, IconData icon, String title, List<KdsTicket> tickets,
+      DateTime now, bool canAct, int lanes) {
+    final t = context.tokens;
+    final laneLists = List.generate(lanes, (_) => <KdsTicket>[]);
+    for (var i = 0; i < tickets.length; i++) {
+      laneLists[i % lanes].add(tickets[i]);
+    }
+    return ListView(
+      padding: EdgeInsets.symmetric(horizontal: t.spacing.xs),
+      children: [
+        _columnHeader(context, icon, title, tickets.length),
+        if (tickets.isEmpty)
+          Padding(
+            padding: EdgeInsets.all(t.spacing.md),
+            child: Text('Nothing here', style: TextStyle(color: t.color.content.muted)),
+          )
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var l = 0; l < lanes; l++) ...[
+                if (l > 0) SizedBox(width: t.spacing.sm),
+                Expanded(
+                  child: Column(
+                    children: [for (final ticket in laneLists[l]) _ticketCard(context, ticket, now, canAct)],
+                  ),
+                ),
+              ],
+            ],
           ),
-        ),
-      for (final ticket in tickets) _ticketCard(context, ticket, now, canAct),
-    ];
+      ],
+    );
   }
 
   Widget _board(BuildContext context, KdsBoard board, bool canAct) {
     final t = context.tokens;
     final now = DateTime.now().add(board.clockOffset);
-    final newTickets = board.withStatus(KdsStatuses.newTicket);
-    final preparing = board.withStatus(KdsStatuses.preparing);
-    final ready = board.withStatus(KdsStatuses.ready);
+    final columns = [
+      (Icons.fiber_new_outlined, 'New', board.withStatus(KdsStatuses.newTicket)),
+      (Icons.soup_kitchen_outlined, 'Preparing', board.withStatus(KdsStatuses.preparing)),
+      (Icons.room_service_outlined, 'Ready to serve', board.withStatus(KdsStatuses.ready)),
+    ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 1024 && !_fullScreen;
-        final columnsWide = constraints.maxWidth >= 600;
-
-        Widget columns;
-        if (columnsWide) {
-          columns = Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (title, tickets) in [
-                ('New', newTickets),
-                ('Preparing', preparing),
-                ('Ready to serve', ready),
-              ])
-                Expanded(
-                  child: ListView(
-                    padding: EdgeInsets.symmetric(horizontal: t.spacing.xs),
-                    children:
-                        _columnChildren(context, title, tickets, now, canAct),
-                  ),
-                ),
-            ],
-          );
-        } else {
-          columns = ListView(
+        final width = constraints.maxWidth;
+        if (width < KdsTokens.ticketMinWidth * 2) {
+          // Phone: one list, column by column.
+          return ListView(
             padding: EdgeInsets.all(t.spacing.sm),
             children: [
-              ..._columnChildren(context, 'New', newTickets, now, canAct),
-              ..._columnChildren(context, 'Preparing', preparing, now, canAct),
-              ..._columnChildren(context, 'Ready to serve', ready, now, canAct),
+              for (final (icon, title, tickets) in columns) ...[
+                _columnHeader(context, icon, title, tickets.length),
+                if (tickets.isEmpty)
+                  Padding(
+                    padding: EdgeInsets.all(t.spacing.sm),
+                    child: Text('Nothing here', style: TextStyle(color: t.color.content.muted)),
+                  ),
+                for (final ticket in tickets) _ticketCard(context, ticket, now, canAct),
+              ],
             ],
           );
         }
-
-        if (!wide) return columns;
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: columns),
-            SizedBox(
-              width: 260,
-              child: _allDayPanel(context, board),
-            ),
-          ],
+        // New gets two lanes when there is room for four ticket widths.
+        final newLanes = width >= KdsTokens.wideBoard && width / 4 >= KdsTokens.ticketMinWidth ? 2 : 1;
+        return Padding(
+          padding: EdgeInsets.symmetric(horizontal: t.spacing.sm),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (i, (icon, title, tickets)) in columns.indexed)
+                Expanded(
+                  flex: i == 0 ? newLanes : 1,
+                  child: _column(context, icon, title, tickets, now, canAct, i == 0 ? newLanes : 1),
+                ),
+            ],
+          ),
         );
       },
     );
   }
 
-  Widget _allDayPanel(BuildContext context, KdsBoard board) {
-    final t = context.tokens;
-    return Container(
-      margin: EdgeInsets.all(t.spacing.sm),
-      padding: EdgeInsets.all(t.spacing.md),
-      decoration: BoxDecoration(
-        color: t.color.background.raised,
-        borderRadius: BorderRadius.circular(t.radius.lg),
-        border: Border.all(
-            color: t.color.border.subtle, width: t.borderWidth.hairline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('All day', style: Theme.of(context).textTheme.titleSmall),
-          SizedBox(height: t.spacing.sm),
-          Expanded(
-            child: board.allDay.isEmpty
-                ? Text('Nothing sold yet',
-                    style: TextStyle(color: t.color.content.muted))
-                : ListView(
+  /// All-day counts and average ticket time, in a sheet.
+  void _showAllDay(KdsBoard? board) {
+    if (board == null) return;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) {
+        final t = context.tokens;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(t.spacing.md, 0, t.spacing.md, t.spacing.md),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('All day', style: Theme.of(context).textTheme.titleLarge),
+              SizedBox(height: t.spacing.sm),
+              if (board.allDay.isEmpty)
+                Text('Nothing sold yet', style: TextStyle(color: t.color.content.muted))
+              else
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
                     children: [
                       for (final row in board.allDay)
                         Padding(
@@ -379,28 +472,57 @@ class _KdsScreenState extends ConsumerState<KdsScreen> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  row.variantName == null ||
-                                          row.variantName!.isEmpty
+                                  row.variantName == null || row.variantName!.isEmpty
                                       ? row.name
                                       : '${row.name} ${row.variantName}',
+                                  style: Theme.of(context).textTheme.bodyLarge,
                                 ),
                               ),
                               Text('${row.quantity}',
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w600)),
+                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontFeatures: kTabularFigures)),
                             ],
                           ),
                         ),
                     ],
                   ),
+                ),
+              SizedBox(height: t.spacing.sm),
+              Text(avgTicketLabel(board.avgTicketSeconds), style: TextStyle(color: t.color.content.secondary)),
+            ],
           ),
-          SizedBox(height: t.spacing.sm),
-          Text(
-            avgTicketLabel(board.avgTicketSeconds),
-            style: TextStyle(color: t.color.content.secondary),
+        );
+      },
+    );
+  }
+
+  /// Age legend: icon and words on each chip, not colour alone.
+  Widget _legend(BuildContext context) {
+    final t = context.tokens;
+    Widget chip(TicketColour c, String label) => Container(
+          padding: EdgeInsets.symmetric(horizontal: t.spacing.sm, vertical: t.spacing.xs),
+          decoration: BoxDecoration(
+            color: _tone(context, c),
+            borderRadius: BorderRadius.circular(t.radius.pill),
           ),
-        ],
-      ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(_toneIcon(c), size: 14, color: t.color.content.onAccent),
+              SizedBox(width: t.spacing.xs),
+              Text(label,
+                  style: TextStyle(
+                      color: t.color.content.onAccent, fontSize: t.typography.caption.size, fontWeight: FontWeight.w700)),
+            ],
+          ),
+        );
+    return Wrap(
+      spacing: t.spacing.xs,
+      runSpacing: t.spacing.xs,
+      children: [
+        chip(TicketColour.green, 'under 5 min'),
+        chip(TicketColour.amber, '5–10'),
+        chip(TicketColour.red, 'over 10'),
+      ],
     );
   }
 
@@ -437,48 +559,73 @@ class _KdsScreenState extends ConsumerState<KdsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (!_fullScreen)
-                PageHeader(
-                  title: 'Kitchen & bar display',
-                  actions: [
-                    AppButton(
-                      label: 'Recall last',
-                      variant: AppButtonVariant.ghost,
-                      onPressed:
-                          canAct ? () => _recallLast(board.valueOrNull) : null,
-                    ),
-                  ],
-                ),
               Padding(
-                padding: EdgeInsets.symmetric(horizontal: t.spacing.md),
+                padding: EdgeInsets.fromLTRB(t.spacing.md, t.spacing.sm, t.spacing.md, 0),
                 child: Wrap(
                   spacing: t.spacing.sm,
                   runSpacing: t.spacing.sm,
+                  alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    PosChoiceChip(
-                      label: 'All',
-                      selected: _station == _all,
-                      minHeight: 44,
-                      onTap: () => _selectStation(_all),
-                    ),
-                    for (final s in stationList)
-                      PosChoiceChip(
-                        label: s.label,
-                        selected: _station == s.station,
-                        minHeight: 44,
-                        onTap: () => _selectStation(s.station),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 520),
+                      child: AppSegmentedBar(
+                        segments: [
+                          AppSegment(
+                            key: const ValueKey('kds-station-ALL'),
+                            label: 'All ${stationList.fold<int>(0, (sum, s) => sum + s.activeCount)}',
+                            icon: Icons.apps_rounded,
+                            selected: _station == _all,
+                            onTap: () => _selectStation(_all),
+                          ),
+                          for (final s in stationList)
+                            AppSegment(
+                              key: ValueKey('kds-station-${s.station}'),
+                              label: '${s.label} ${s.activeCount}',
+                              icon: s.station.toUpperCase().contains('BAR')
+                                  ? Icons.local_bar_outlined
+                                  : Icons.soup_kitchen_outlined,
+                              selected: _station == s.station,
+                              onTap: () => _selectStation(s.station),
+                            ),
+                        ],
                       ),
-                    Text(
-                      'Green under 5 min · amber 5–10 · red over 10',
-                      style: TextStyle(color: t.color.content.secondary),
                     ),
-                    AppIconButton(
-                      icon: _fullScreen
-                          ? Icons.fullscreen_exit
-                          : Icons.fullscreen,
-                      tooltip: _fullScreen ? 'Exit full screen' : 'Full screen',
-                      onPressed: _toggleFullScreen,
+                    Wrap(
+                      spacing: t.spacing.sm,
+                      runSpacing: t.spacing.sm,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _legend(context),
+                        AppIconButton(
+                          icon: Icons.text_decrease,
+                          tooltip: 'Smaller text',
+                          onPressed: _textScale <= KdsTokens.textScales.first ? null : () => _stepText(-1),
+                        ),
+                        AppIconButton(
+                          icon: Icons.text_increase,
+                          tooltip: 'Bigger text',
+                          onPressed: _textScale >= KdsTokens.textScales.last ? null : () => _stepText(1),
+                        ),
+                        AppButton(
+                          label: 'All day',
+                          icon: Icons.format_list_numbered,
+                          variant: AppButtonVariant.secondary,
+                          onPressed: () => _showAllDay(board.valueOrNull),
+                        ),
+                        AppButton(
+                          key: const ValueKey('kds-recall-last'),
+                          label: 'Recall last',
+                          icon: Icons.undo_rounded,
+                          variant: AppButtonVariant.secondary,
+                          onPressed: canAct ? () => _recallLast(board.valueOrNull) : null,
+                        ),
+                        AppIconButton(
+                          icon: _fullScreen ? Icons.fullscreen_exit : Icons.fullscreen,
+                          tooltip: _fullScreen ? 'Exit full screen' : 'Full screen',
+                          onPressed: _toggleFullScreen,
+                        ),
+                      ],
                     ),
                   ],
                 ),

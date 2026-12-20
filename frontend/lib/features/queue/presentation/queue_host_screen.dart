@@ -194,22 +194,6 @@ class _QueueHostScreenState extends ConsumerState<QueueHostScreen> {
           onChanged: (v) => setState(() => _group = v ?? ''),
         ),
       ),
-      SizedBox(
-        width: 210,
-        child: AppSelect<String>(
-          key: const ValueKey('queue-status-filter'),
-          label: l.queue_filter_status,
-          value: _status,
-          items: [
-            AppSelectItem(QueueFilters.active, l.queue_filter_active),
-            AppSelectItem(QueueFilters.called, l.queue_filter_called),
-            AppSelectItem(QueueFilters.onHold, l.queue_filter_on_hold),
-            AppSelectItem(QueueFilters.seated, l.queue_filter_seated),
-            AppSelectItem(QueueFilters.closed, l.queue_filter_closed),
-          ],
-          onChanged: (v) => setState(() => _status = v ?? QueueFilters.active),
-        ),
-      ),
     ];
   }
 
@@ -257,7 +241,8 @@ class _QueueHostScreenState extends ConsumerState<QueueHostScreen> {
             actionLabel: canEdit ? l.queue_resume_queue : null,
             onAction: canEdit && config != null ? () => _togglePause(config) : null,
           ),
-        for (final s in suggestions.take(3))
+        // One suggestion at a time keeps the desk calm; Pick another covers the rest.
+        for (final s in suggestions.take(1))
           QueueSuggestionBanner(
             key: ValueKey('queue-suggestion-${s.table.id}'),
             suggestion: s,
@@ -267,6 +252,26 @@ class _QueueHostScreenState extends ConsumerState<QueueHostScreen> {
             onPickAnother: () => _pickAnother(s),
           ),
       ];
+
+      final statusBar = AppSegmentedBar(
+        key: const ValueKey('queue-status-filter'),
+        maxWidth: 760,
+        segments: [
+          for (final (v, label) in [
+            (QueueFilters.active, l.queue_filter_active),
+            (QueueFilters.called, l.queue_filter_called),
+            (QueueFilters.onHold, l.queue_filter_on_hold),
+            (QueueFilters.seated, l.queue_filter_seated),
+            (QueueFilters.closed, l.queue_filter_closed),
+          ])
+            AppSegment(
+              key: ValueKey('queue-status-$v'),
+              label: label,
+              selected: _status == v,
+              onTap: () => setState(() => _status = v),
+            ),
+        ],
+      );
 
       final Widget list = entries.when(
         skipLoadingOnReload: true,
@@ -323,6 +328,8 @@ class _QueueHostScreenState extends ConsumerState<QueueHostScreen> {
         body = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            statusBar,
+            SizedBox(height: t.spacing.sm),
             if (stats != null) QueueStatsStrip(stats: stats, compact: true),
             for (final b in banners) ...[SizedBox(height: t.spacing.sm + 4), b],
             SizedBox(height: t.spacing.md),
@@ -347,6 +354,8 @@ class _QueueHostScreenState extends ConsumerState<QueueHostScreen> {
         body = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Align(alignment: Alignment.centerLeft, child: statusBar),
+            SizedBox(height: t.spacing.md),
             if (stats != null) ...[QueueStatsStrip(stats: stats), SizedBox(height: t.spacing.md)],
             if (split)
               Row(

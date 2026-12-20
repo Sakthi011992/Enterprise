@@ -147,6 +147,28 @@ class _BookingFormState extends ConsumerState<_BookingForm> {
     _controller.load(date: _date, partySize: _party, areaId: _area.isEmpty ? null : _area);
   }
 
+  Future<void> _pickBigParty(int from, int to) async {
+    final l = context.resL10n;
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          for (var n = from; n <= to; n++)
+            ListTile(
+              key: Key('res-pub-party-option-$n'),
+              title: Text(l.res_pub_party_option(n)),
+              selected: _party == n,
+              onTap: () => Navigator.of(context).pop(n),
+            ),
+        ]),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    _party = picked;
+    _reload();
+  }
+
   Future<void> _pickDate() async {
     final today = dateOnly(DateTime.now());
     final picked = await showDatePicker(
@@ -265,57 +287,76 @@ class _BookingFormState extends ConsumerState<_BookingForm> {
           InlineAlert(key: const Key('res-pub-error'), message: _message!, tone: _messageTone),
           SizedBox(height: t.spacing.md),
         ],
-        Wrap(
-          spacing: t.spacing.sm + 4,
-          runSpacing: t.spacing.sm + 4,
-          children: [
-            _Cell(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(l.res_pub_date, style: text.labelLarge),
-                  SizedBox(height: t.spacing.xs + 2),
-                  AppButton(
-                    key: const Key('res-pub-date'),
-                    label: reservationDayLabel(_date),
-                    icon: Icons.calendar_today_outlined,
-                    onPressed: _pickDate,
-                  ),
-                ],
-              ),
-            ),
-            _Cell(
-              child: AppSelect<int>(
-                key: const Key('res-pub-party'),
-                label: l.res_pub_guests,
-                value: party,
-                items: [for (var n = 1; n <= maxParty; n++) AppSelectItem(n, l.res_pub_party_option(n))],
-                onChanged: (v) {
-                  _party = v ?? _party;
-                  _reload();
-                },
-              ),
-            ),
-            if (info.areas.isNotEmpty)
-              _Cell(
-                child: AppSelect<String>(
-                  key: const Key('res-pub-area'),
-                  label: l.res_form_area,
-                  value: info.areas.any((a) => a.id == _area) ? _area : '',
-                  items: [
-                    AppSelectItem('', l.res_area_any),
-                    for (final a in info.areas) AppSelectItem(a.id, a.name),
-                  ],
-                  onChanged: (v) {
-                    _area = v ?? '';
+        Text(l.res_pub_date, style: text.labelLarge),
+        SizedBox(height: t.spacing.xs + 2),
+        _DateStrip(
+          selected: _date,
+          days: info.maxDaysAhead,
+          onPick: (d) {
+            _date = d;
+            _reload();
+          },
+          onMore: _pickDate,
+        ),
+        SizedBox(height: t.spacing.md),
+        Text(l.res_pub_guests, style: text.labelLarge),
+        SizedBox(height: t.spacing.xs + 2),
+        LayoutBuilder(builder: (context, box) {
+          // As many 1, 2, 3… buttons as fit; bigger parties pick from "More".
+          final fit = (box.maxWidth / (GuestTokens.minSegment * 1.4)).floor() - 2;
+          final buttons = fit.clamp(4, GuestTokens.partyButtons);
+          final shown = maxParty > buttons ? buttons : maxParty;
+          final more = party > shown;
+          return AppSegmentedBar(
+            key: const Key('res-pub-party'),
+            maxWidth: double.infinity,
+            minSegmentWidth: GuestTokens.minSegment,
+            segments: [
+              for (var n = 1; n <= shown; n++)
+                AppSegment(
+                  key: Key('res-pub-party-$n'),
+                  label: '$n',
+                  selected: party == n,
+                  onTap: () {
+                    _party = n;
                     _reload();
                   },
                 ),
-              ),
-          ],
-        ),
+              if (maxParty > shown)
+                AppSegment(
+                  key: const Key('res-pub-party-more'),
+                  label: more ? '$party' : '${shown + 1}+',
+                  icon: Icons.expand_more,
+                  selected: more,
+                  onTap: () => _pickBigParty(shown + 1, maxParty),
+                ),
+            ],
+          );
+        }),
+        if (info.areas.isNotEmpty) ...[
+          SizedBox(height: t.spacing.md),
+          Text(l.res_form_area, style: text.labelLarge),
+          SizedBox(height: t.spacing.xs + 2),
+          AppSegmentedBar(
+            key: const Key('res-pub-area'),
+            maxWidth: double.infinity,
+            minSegmentWidth: GuestTokens.areaSegment,
+            segments: [
+              for (final (id, name) in [('', l.res_area_any), for (final a in info.areas) (a.id, a.name)])
+                AppSegment(
+                  key: Key('res-pub-area-${id.isEmpty ? 'any' : id}'),
+                  label: name,
+                  selected: (info.areas.any((a) => a.id == _area) ? _area : '') == id,
+                  onTap: () {
+                    _area = id;
+                    _reload();
+                  },
+                ),
+            ],
+          ),
+        ],
         SizedBox(height: t.spacing.md),
-        Text(l.res_form_time, style: text.labelLarge),
+        Text('${l.res_form_time} · ${reservationDayLabel(_date)}', style: text.labelLarge),
         SizedBox(height: t.spacing.sm),
         if (info.slots.isEmpty)
           Text(
@@ -408,7 +449,9 @@ class _BookingFormState extends ConsumerState<_BookingForm> {
         SizedBox(height: t.spacing.lg),
         AppButton(
           key: const Key('res-pub-book'),
-          label: l.res_pub_book,
+          label: slot == null
+              ? l.res_pub_book
+              : '${l.res_pub_book} · ${reservationDayLabel(_date)}, ${_timeLabel(slot)}, ${l.res_pub_party_option(party)}',
           variant: AppButtonVariant.primary,
           loading: submitting,
           // Like the host form: once errors are showing the button stays off
@@ -447,13 +490,78 @@ class _BookingFormState extends ConsumerState<_BookingForm> {
   }
 }
 
-/// One of the date / guests / area controls: wraps to a full row on phones.
-class _Cell extends StatelessWidget {
-  const _Cell({required this.child});
+String _timeLabel(DateTime t) {
+  final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  final m = t.minute.toString().padLeft(2, '0');
+  return '$h:$m ${t.hour < 12 ? 'am' : 'pm'}';
+}
 
-  final Widget child;
+/// The next days as tappable chips ("Today 19", "Sat 20" …), then a calendar
+/// button for dates further out.
+class _DateStrip extends StatelessWidget {
+  const _DateStrip({required this.selected, required this.days, required this.onPick, required this.onMore});
+
+  final DateTime selected;
+  final int days;
+  final ValueChanged<DateTime> onPick;
+  final VoidCallback onMore;
+
+  static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   @override
-  Widget build(BuildContext context) =>
-      ConstrainedBox(constraints: const BoxConstraints(minWidth: 150, maxWidth: 300), child: child);
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final today = dateOnly(DateTime.now());
+    final count = (days + 1).clamp(1, GuestTokens.dateChips);
+    final dates = [for (var i = 0; i < count; i++) today.add(Duration(days: i))];
+    final pickedOutside = !dates.any((d) => d == selected);
+    Widget chip(DateTime d) {
+      final on = d == selected;
+      final fg = on ? context.ext.onAccentSubtle : t.color.content.primary;
+      return Padding(
+        padding: EdgeInsets.only(right: t.spacing.sm),
+        child: Material(
+          color: on ? context.ext.accentSubtle : context.pos.card,
+          borderRadius: BorderRadius.circular(t.radius.md),
+          child: InkWell(
+            key: Key('res-pub-day-${d.year}-${d.month}-${d.day}'),
+            borderRadius: BorderRadius.circular(t.radius.md),
+            onTap: () => onPick(d),
+            child: Container(
+              width: GuestTokens.dateChipWidth,
+              height: GuestTokens.dateChipHeight,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(t.radius.md),
+                border: Border.all(
+                  color: on ? context.ext.accentSubtleBorder : context.pos.cardBorder,
+                  width: t.borderWidth.hairline,
+                ),
+              ),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(d == today ? 'Today' : _weekdays[d.weekday - 1],
+                    style: TextStyle(fontSize: t.typography.caption.size, color: fg)),
+                Text('${d.day}', style: TextStyle(fontSize: t.typography.title.size, fontWeight: FontWeight.w700, color: fg)),
+              ])),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      key: const Key('res-pub-date'),
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        for (final d in dates) chip(d),
+        if (days + 1 > count)
+          AppButton(
+            key: const Key('res-pub-date-more'),
+            label: pickedOutside ? reservationDayLabel(selected) : 'More dates',
+            icon: Icons.calendar_today_outlined,
+            onPressed: onMore,
+          ),
+      ]),
+    );
+  }
 }

@@ -29,12 +29,12 @@ const menu: GuestMenu = {
       products: [
         {
           id: PRODUCT, name: 'Chicken Wings', description: null, categoryId: 'c1', price: '300.00', basePrice: '300.00', listPrice: '300.00',
-          available: true, isAlcohol: false, featured: false, imageUrl: null, happyHour: null, variants: [],
+          available: true, isAlcohol: false, featured: false, imageUrl: null, foodType: 'NON_VEG', happyHour: null, variants: [],
           modifierGroups: [{ id: GROUP, name: 'Sauce', minSelect: 0, maxSelect: 1, options: [{ id: OPT, name: 'Hot', priceDelta: '20.00' }] }],
         },
         {
           id: BEER, name: 'Beer', description: null, categoryId: 'c1', price: '200.00', basePrice: '200.00', listPrice: '200.00',
-          available: true, isAlcohol: true, featured: false, imageUrl: null, happyHour: null, variants: [], modifierGroups: [],
+          available: true, isAlcohol: true, featured: false, imageUrl: null, foodType: null, happyHour: null, variants: [], modifierGroups: [],
         },
       ],
     },

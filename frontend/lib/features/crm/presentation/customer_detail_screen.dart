@@ -82,85 +82,49 @@ class CustomerDetailScreen extends ConsumerWidget {
           ),
           data: (d) {
             final c = d.customer;
+            final allergy = c.notes != null && RegExp('allerg', caseSensitive: false).hasMatch(c.notes!);
             return SingleChildScrollView(
               padding: EdgeInsets.all(t.spacing.md),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      AppIconButton(icon: Icons.arrow_back, tooltip: l.crm_back, onPressed: () => _back(context)),
-                      Expanded(
-                        child: Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: t.spacing.sm,
-                          children: [
-                            Text(c.name,
-                                key: const ValueKey('crm-detail-name'),
-                                style: Theme.of(context).textTheme.headlineSmall),
-                            CrmTierBadge(tier: c.tier),
-                            if (c.erased) StatusBadge(label: l.crm_erased_badge, tone: StatusTone.danger),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                  _header(context, ref, c, canEdit: canEdit, canLoyalty: canLoyalty),
                   SizedBox(height: t.spacing.md),
                   _stats(context, c),
+                  SizedBox(height: t.spacing.sm),
+                  _chips(context, c),
+                  if (c.notes != null && c.notes!.trim().isNotEmpty) ...[
+                    SizedBox(height: t.spacing.sm),
+                    InlineAlert(
+                      key: const ValueKey('crm-detail-note'),
+                      tone: allergy ? StatusTone.warning : StatusTone.info,
+                      message: c.notes!.trim(),
+                    ),
+                  ],
                   SizedBox(height: t.spacing.md),
-                  Wrap(
-                    spacing: t.spacing.sm,
-                    runSpacing: t.spacing.sm,
-                    children: [
-                      if (!c.erased)
-                        AppButton(
-                          key: const ValueKey('crm-detail-edit'),
-                          label: canEdit ? l.crm_edit : l.crm_view,
-                          onPressed: () => _edit(context, ref, c),
-                        ),
-                      if (canLoyalty && !c.erased)
-                        AppButton(
-                          key: const ValueKey('crm-detail-adjust'),
-                          label: l.crm_adjust_points,
-                          onPressed: () async {
-                            final updated = await showAdjustPointsDialog(context, customer: c);
-                            if (updated != null) _refresh(ref);
-                          },
-                        ),
-                      if (canLoyalty && !c.erased)
-                        AppButton(
-                          key: const ValueKey('crm-detail-erase'),
-                          label: l.crm_erase_button,
-                          variant: AppButtonVariant.danger,
-                          onPressed: () async {
-                            final erased = await showEraseDialog(context, customer: c);
-                            if (erased != null) _refresh(ref);
-                          },
-                        ),
-                    ],
+                  AppCard(
+                    title: 'Timeline',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(l.crm_upcoming_title, style: TextStyle(color: t.color.content.secondary)),
+                        SizedBox(height: t.spacing.xs),
+                        if (d.upcoming.isEmpty)
+                          Text(l.crm_upcoming_empty)
+                        else
+                          for (final r in d.upcoming) _reservationRow(context, r),
+                        SizedBox(height: t.spacing.md),
+                        Text(l.crm_visits_title, style: TextStyle(color: t.color.content.secondary)),
+                        SizedBox(height: t.spacing.xs),
+                        if (d.visits.isEmpty)
+                          Text(l.crm_visits_empty, key: const ValueKey('crm-visits-empty'))
+                        else
+                          for (final v in d.visits) _visitRow(context, v),
+                      ],
+                    ),
                   ),
                   SizedBox(height: t.spacing.md),
                   _contact(context, c),
-                  SizedBox(height: t.spacing.md),
-                  AppCard(
-                    title: l.crm_visits_title,
-                    child: d.visits.isEmpty
-                        ? Text(l.crm_visits_empty, key: const ValueKey('crm-visits-empty'))
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [for (final v in d.visits) _visitRow(context, v)],
-                          ),
-                  ),
-                  SizedBox(height: t.spacing.md),
-                  AppCard(
-                    title: l.crm_upcoming_title,
-                    child: d.upcoming.isEmpty
-                        ? Text(l.crm_upcoming_empty)
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [for (final r in d.upcoming) _reservationRow(context, r)],
-                          ),
-                  ),
                   SizedBox(height: t.spacing.md),
                   _ledger(context, ref),
                 ],
@@ -169,6 +133,131 @@ class CustomerDetailScreen extends ConsumerWidget {
           },
         ),
       ),
+    );
+  }
+
+  /// Avatar, name, tier, birthday and WhatsApp consent, with WhatsApp / Book
+  /// and the edit actions.
+  Widget _header(BuildContext context, WidgetRef ref, CrmCustomer c, {required bool canEdit, required bool canLoyalty}) {
+    final l = context.crmL10n;
+    final t = context.tokens;
+    final parts = c.name.trim().split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
+    final initials = parts.isEmpty
+        ? '?'
+        : (parts.length == 1 ? parts.first[0] : '${parts.first[0]}${parts.last[0]}').toUpperCase();
+    final birthday = birthdayDisplay(c.birthday);
+    final sub = [
+      if (birthday.isNotEmpty) 'Birthday $birthday',
+      if (c.consent.whatsapp) 'WhatsApp opted in',
+      if (c.phoneMasked != null) c.phoneMasked!,
+    ].join(' · ');
+    final actions = <Widget>[
+      if (!c.erased)
+        AppButton(
+          key: const ValueKey('crm-detail-book'),
+          label: 'Book',
+          icon: Icons.event_seat_outlined,
+          variant: AppButtonVariant.primary,
+          onPressed: () => context.go('/customers?tab=reservations'),
+        ),
+      if (!c.erased)
+        AppButton(
+          key: const ValueKey('crm-detail-edit'),
+          label: canEdit ? l.crm_edit : l.crm_view,
+          variant: AppButtonVariant.ghost,
+          onPressed: () => _edit(context, ref, c),
+        ),
+      if (canLoyalty && !c.erased)
+        AppButton(
+          key: const ValueKey('crm-detail-adjust'),
+          label: l.crm_adjust_points,
+          variant: AppButtonVariant.ghost,
+          onPressed: () async {
+            final updated = await showAdjustPointsDialog(context, customer: c);
+            if (updated != null) _refresh(ref);
+          },
+        ),
+      if (canLoyalty && !c.erased)
+        AppButton(
+          key: const ValueKey('crm-detail-erase'),
+          label: l.crm_erase_button,
+          variant: AppButtonVariant.ghost,
+          onPressed: () async {
+            final erased = await showEraseDialog(context, customer: c);
+            if (erased != null) _refresh(ref);
+          },
+        ),
+    ];
+    return AppCard(
+      child: Wrap(
+        spacing: t.spacing.md,
+        runSpacing: t.spacing.sm,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppIconButton(icon: Icons.arrow_back, tooltip: l.crm_back, onPressed: () => _back(context)),
+              SizedBox(width: t.spacing.xs),
+              CircleAvatar(
+                radius: BackOfficeTokens.avatar / 2 + 4,
+                backgroundColor: context.ext.accentSubtle,
+                child: Text(initials,
+                    style: TextStyle(fontWeight: FontWeight.w700, color: context.ext.onAccentSubtle)),
+              ),
+              SizedBox(width: t.spacing.sm),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: t.spacing.sm,
+                    children: [
+                      Text(c.name,
+                          key: const ValueKey('crm-detail-name'),
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                      if (c.erased) StatusBadge(label: l.crm_erased_badge, tone: StatusTone.danger),
+                    ],
+                  ),
+                  if (sub.isNotEmpty)
+                    Text(sub, style: TextStyle(color: t.color.content.secondary)),
+                ],
+              ),
+            ],
+          ),
+          Wrap(spacing: t.spacing.sm, runSpacing: t.spacing.sm, children: actions),
+        ],
+      ),
+    );
+  }
+
+  /// Tier and points as chips under the stats.
+  Widget _chips(BuildContext context, CrmCustomer c) {
+    final t = context.tokens;
+    return Wrap(
+      spacing: t.spacing.sm,
+      runSpacing: t.spacing.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        CrmTierBadge(tier: c.tier),
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: t.spacing.sm, vertical: 2),
+          decoration: BoxDecoration(
+            color: context.ext.brassSubtle,
+            borderRadius: BorderRadius.circular(t.radius.pill),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.workspace_premium_outlined, size: 14, color: context.ext.onBrassSubtle),
+            SizedBox(width: t.spacing.xs),
+            Text(formatCount(c.pointsBalance),
+                key: const ValueKey('crm-stat-points'),
+                style: TextStyle(fontWeight: FontWeight.w600, color: context.ext.onBrassSubtle)),
+            Text(' pts', style: TextStyle(color: context.ext.onBrassSubtle)),
+          ]),
+        ),
+      ],
     );
   }
 
@@ -187,10 +276,11 @@ class CustomerDetailScreen extends ConsumerWidget {
         spacing: gap,
         runSpacing: gap,
         children: [
-          tile('crm-stat-points', l.crm_form_points, formatCount(c.pointsBalance)),
           tile('crm-stat-visits', l.crm_col_visits, formatCount(c.visits)),
           tile('crm-stat-spend', l.crm_col_spend, formatWire(c.lifetimeSpend)),
           tile('crm-stat-last', l.crm_col_last_visit, crmLastVisitLabel(l, c.lastVisitAt)),
+          tile('crm-stat-avg', 'Avg bill',
+              c.visits == 0 ? '—' : formatRupees((num.tryParse(c.lifetimeSpend) ?? 0) / c.visits)),
         ],
       );
     });
@@ -238,6 +328,8 @@ class CustomerDetailScreen extends ConsumerWidget {
       child: Row(
         key: ValueKey('crm-visit-${v.orderId}'),
         children: [
+          Icon(Icons.circle, size: 8, color: t.color.background.accent),
+          SizedBox(width: t.spacing.sm),
           Expanded(
             child: Text(
               '${v.invoiceNumber ?? l.crm_visit_no_invoice} · $when',

@@ -152,7 +152,7 @@ describe('QueuePublicService status and cancel', () => {
     const { svc, repo } = setup();
     repo.entries = [entry({ id: 'a', partySize: 2 }), entry({ id: 'b', partySize: 2, publicToken: 'tok-b', guestName: 'Deepa Nair' })];
     const s = await svc.status('tok-b', 'ip');
-    expect(s).toEqual({ outletName: 'Pegs & Bottles', token: expect.any(String), status: 'WAITING', position: 2, etaMinutes: 20, calledAt: null, graceUntil: null });
+    expect(s).toEqual({ outletName: 'Pegs & Bottles', token: expect.any(String), status: 'WAITING', position: 2, etaMinutes: 20, calledAt: null, graceUntil: null, partySize: 2, joinedAt: expect.any(String) });
     expect(JSON.stringify(s)).not.toContain('Deepa');
   });
 

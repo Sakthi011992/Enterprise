@@ -113,6 +113,9 @@ export class QueuePublicService {
       etaMinutes: flow?.etaMinutes ?? null,
       calledAt: entry.calledAt ? entry.calledAt.toISOString() : null,
       graceUntil: entry.graceUntil ? entry.graceUntil.toISOString() : null,
+      // No name or phone here: the page is reached by link and may be shared.
+      partySize: entry.partySize,
+      joinedAt: entry.createdAt.toISOString(),
     };
   }
 

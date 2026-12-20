@@ -16,6 +16,8 @@ class SessionStore {
   static const _kDeviceKey = 'deviceKey';
   static const _kSectionTabs = 'sectionTabPins';
   static const _kSeenHints = 'seenHints';
+  static const _kKdsTextScale = 'kdsTextScale';
+  static const _kLastSignIn = 'lastSignIn';
 
   static Future<void> init() async {
     await Hive.initFlutter();
@@ -52,7 +54,46 @@ class SessionStore {
     final refresh = json['refreshToken'];
     if (access is String) updates[_kAccess] = access;
     if (refresh is String) updates[_kRefresh] = refresh;
+    final last = _lastSignInFrom(body);
+    if (last != null) updates[_kLastSignIn] = last;
     await _b.putAll(updates);
+  }
+
+  /// Venue, name and role of the last person who signed in on this device,
+  /// for the sign-in screen ("Signed in on this till last: …"). Kept on logout.
+  ({String venue, String name, String role})? get lastSignIn {
+    final m = _lastSignInMap;
+    if (m == null) return null;
+    return (venue: '${m['venue'] ?? ''}', name: '${m['name'] ?? ''}', role: '${m['role'] ?? ''}');
+  }
+
+  /// Outlet the last sign-in on this device used, listed first on the picker.
+  String? get lastOutletId {
+    final id = _lastSignInMap?['outletId']?.toString();
+    return (id == null || id.isEmpty) ? null : id;
+  }
+
+  Map? get _lastSignInMap {
+    final Map? m;
+    try {
+      m = _b.get(_kLastSignIn) as Map?;
+    } catch (_) {
+      return null; // storage not opened (tests with a fake store)
+    }
+    return m;
+  }
+
+  static Map<String, String>? _lastSignInFrom(Map<String, dynamic> body) {
+    final user = body['user'];
+    final tenant = body['tenant'];
+    if (user is! Map || tenant is! Map) return null;
+    final name = (user['displayName'] as String?)?.trim();
+    return {
+      'venue': '${tenant['name'] ?? ''}',
+      'name': (name == null || name.isEmpty) ? '${user['username'] ?? ''}' : name,
+      'role': '${(body['persona'] as Map?)?['name'] ?? ''}',
+      'outletId': '${(body['outlet'] as Map?)?['id'] ?? ''}',
+    };
   }
 
   /// Legacy writer kept for old callers.
@@ -102,6 +143,11 @@ class SessionStore {
     if (!seen.contains(key)) seen.add(key);
     return _b.put(_kSeenHints, seen);
   }
+
+  /// Kitchen display text size on this device (1.0 = normal).
+  double get kdsTextScale => ((_b.get(_kKdsTextScale) as num?) ?? 1.0).toDouble();
+
+  Future<void> setKdsTextScale(double scale) => _b.put(_kKdsTextScale, scale);
 
   /// Removes the signed-in state (tokens, session, legacy user). Keeps the
   /// device key, tab pins and hints.

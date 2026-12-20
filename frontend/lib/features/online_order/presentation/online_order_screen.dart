@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/auth/api_error.dart';
+import '../../../core/theme/glass.dart';
 import '../../../core/ui/ui.dart';
 import '../../guest/presentation/guest_theme.dart';
 import '../application/online_order_controllers.dart';
@@ -82,6 +83,7 @@ class _MenuView extends ConsumerStatefulWidget {
 
 class _MenuViewState extends ConsumerState<_MenuView> {
   final Map<String, GlobalKey> _sections = {};
+  String? _selectedCat;
 
   OrderCartController get _cart => ref.read(onlineOrderCartProvider(widget.outletCode).notifier);
 
@@ -131,6 +133,10 @@ class _MenuViewState extends ConsumerState<_MenuView> {
           GuestThemeScope(child: OrderCartSheet(outletCode: widget.outletCode, menu: widget.menu)),
     );
     if (go != true || !mounted) return;
+    await _checkout();
+  }
+
+  Future<void> _checkout() async {
     final token = await Navigator.of(context).push<String>(
       MaterialPageRoute<String>(
         builder: (_) => OnlineCheckoutPage(outletCode: widget.outletCode, menu: widget.menu),
@@ -140,6 +146,7 @@ class _MenuViewState extends ConsumerState<_MenuView> {
   }
 
   void _jump(String categoryId) {
+    setState(() => _selectedCat = categoryId);
     final ctx = _sections[categoryId]?.currentContext;
     if (ctx != null) {
       Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
@@ -161,6 +168,59 @@ class _MenuViewState extends ConsumerState<_MenuView> {
             child: LayoutBuilder(builder: (context, box) {
               final wide = box.maxWidth >= 900;
               final maxW = wide ? 1000.0 : 640.0;
+              final side = box.maxWidth >= GuestTokens.orderPanelBreakpoint;
+              if (side) {
+                // Wide screens: the menu and "Your order" side by side.
+                return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.all(t.spacing.md),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _Header(menu: menu, mode: cart.mode, onMode: _cart.setMode),
+                          SizedBox(height: t.spacing.md),
+                          if (categories.length > 1) ...[
+                            Wrap(spacing: t.spacing.sm, runSpacing: t.spacing.sm, children: [
+                              for (final c in categories)
+                                OrderPill(
+                                  key: Key('ord-cat-${c.id}'),
+                                  label: '${c.name}  ${c.items.length}',
+                                  selected: c.id == (_selectedCat ?? categories.first.id),
+                                  onTap: () => _jump(c.id),
+                                ),
+                            ]),
+                            SizedBox(height: t.spacing.md),
+                          ],
+                          if (categories.isEmpty)
+                            PublicNotice(
+                              key: const Key('ord-empty'),
+                              icon: Icons.restaurant_menu,
+                              title: l.ord_empty_title,
+                              body: l.ord_empty_body,
+                            ),
+                          for (final c in categories)
+                            _Section(
+                              key: _sections.putIfAbsent(c.id, () => GlobalKey()),
+                              category: c,
+                              wide: true,
+                              orderable: _orderable,
+                              inCart: _cart.qtyOfProduct,
+                              onAdd: _add,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: GuestTokens.orderPanelWidth,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(0, t.spacing.md, t.spacing.md, t.spacing.md),
+                      child: _OrderPanel(cart: cart, onCheckout: _checkout, onEdit: _openCart),
+                    ),
+                  ),
+                ]);
+              }
               return Stack(
                 children: [
                   Positioned.fill(
@@ -185,8 +245,8 @@ class _MenuViewState extends ConsumerState<_MenuView> {
                                           padding: EdgeInsets.only(right: t.spacing.sm),
                                           child: OrderPill(
                                             key: Key('ord-cat-${c.id}'),
-                                            label: c.name,
-                                            selected: false,
+                                            label: '${c.name}  ${c.items.length}',
+                                            selected: c.id == (_selectedCat ?? categories.first.id),
                                             onTap: () => _jump(c.id),
                                           ),
                                         ),
@@ -304,23 +364,22 @@ class _Header extends StatelessWidget {
             Text(info.join(' · '), key: const Key('ord-info'), style: secondary),
           ],
           SizedBox(height: t.spacing.md),
-          Wrap(
-            spacing: t.spacing.sm,
-            runSpacing: t.spacing.sm,
-            children: [
-              OrderPill(
-                key: const Key('ord-mode-pickup'),
-                label: l.ord_mode_pickup,
-                icon: Icons.storefront_outlined,
-                selected: mode == OrderModes.pickup,
-                onTap: menu.pickup ? () => onMode(OrderModes.pickup) : null,
-              ),
-              OrderPill(
+          AppSegmentedBar(
+            key: const Key('ord-mode'),
+            segments: [
+              AppSegment(
                 key: const Key('ord-mode-delivery'),
                 label: l.ord_mode_delivery,
                 icon: Icons.delivery_dining_outlined,
                 selected: mode == OrderModes.delivery,
                 onTap: menu.delivery ? () => onMode(OrderModes.delivery) : null,
+              ),
+              AppSegment(
+                key: const Key('ord-mode-pickup'),
+                label: l.ord_mode_pickup,
+                icon: Icons.storefront_outlined,
+                selected: mode == OrderModes.pickup,
+                onTap: menu.pickup ? () => onMode(OrderModes.pickup) : null,
               ),
             ],
           ),
@@ -428,19 +487,20 @@ class _ItemCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          FoodDot(type: item.foodType),
-                          SizedBox(width: t.spacing.sm),
-                          Expanded(
-                            child: Text(
-                              item.name,
-                              style: publicText(context, t.typography.body, t.color.content.primary,
-                                  weight: FontWeight.w700),
-                            ),
-                          ),
-                        ],
+                      if (item.foodType != FoodType.none) ...[
+                        FoodDot(type: item.foodType),
+                        SizedBox(height: t.spacing.xs),
+                      ],
+                      Text(
+                        item.name,
+                        style: publicText(context, t.typography.title, t.color.content.primary,
+                            weight: FontWeight.w700),
+                      ),
+                      SizedBox(height: t.spacing.xs / 2),
+                      Text(
+                        price,
+                        style: publicText(context, t.typography.body, t.color.content.primary,
+                            weight: FontWeight.w700),
                       ),
                       if (item.description.isNotEmpty) ...[
                         SizedBox(height: t.spacing.xs),
@@ -451,12 +511,6 @@ class _ItemCard extends StatelessWidget {
                           style: publicText(context, t.typography.caption, t.color.content.secondary),
                         ),
                       ],
-                      SizedBox(height: t.spacing.sm),
-                      Text(
-                        price,
-                        style: publicText(context, t.typography.body, t.color.content.primary,
-                            weight: FontWeight.w600),
-                      ),
                       if (!item.available) ...[
                         SizedBox(height: t.spacing.xs),
                         Text(
@@ -479,21 +533,32 @@ class _ItemCard extends StatelessWidget {
                 ),
                 SizedBox(width: t.spacing.md),
                 SizedBox(
-                  width: 96,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                  width: GuestTokens.dishPhoto,
+                  height: GuestTokens.dishPhoto + t.spacing.md,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.topCenter,
                     children: [
                       _Thumb(item: item),
-                      if (item.available) ...[
-                        SizedBox(height: t.spacing.sm),
-                        AppButton(
-                          key: Key('ord-add-${item.productId}'),
-                          label: l.ord_add,
-                          size: AppControlSize.sm,
-                          variant: AppButtonVariant.primary,
-                          onPressed: canAdd ? onAdd : null,
+                      if (item.available)
+                        Positioned(
+                          left: t.spacing.sm,
+                          right: t.spacing.sm,
+                          bottom: 0,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: t.solid(t.color.background.surface),
+                              borderRadius: BorderRadius.circular(t.radius.md),
+                            ),
+                            child: AppButton(
+                              key: Key('ord-add-${item.productId}'),
+                              label: l.ord_add.toUpperCase(),
+                              size: AppControlSize.sm,
+                              variant: AppButtonVariant.soft,
+                              onPressed: canAdd ? onAdd : null,
+                            ),
+                          ),
                         ),
-                      ],
                     ],
                   ),
                 ),
@@ -515,18 +580,18 @@ class _Thumb extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     Widget letter() => Container(
-          color: t.color.background.canvas,
+          color: context.ext.accentSubtle,
           alignment: Alignment.center,
           child: Text(
             item.name.isEmpty ? '?' : item.name.substring(0, 1).toUpperCase(),
-            style: publicText(context, t.typography.title, t.color.content.secondary, display: true),
+            style: publicText(context, t.typography.display, context.ext.onAccentSubtle, display: true),
           ),
         );
     return ClipRRect(
       borderRadius: BorderRadius.circular(t.radius.md),
       child: SizedBox(
-        width: 96,
-        height: 72,
+        width: GuestTokens.dishPhoto,
+        height: GuestTokens.dishPhoto,
         child: item.imageUrl == null
             ? letter()
             : Image.network(
@@ -583,6 +648,89 @@ class _CartBar extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Wide screens: the cart beside the menu, always in view.
+class _OrderPanel extends StatelessWidget {
+  const _OrderPanel({required this.cart, required this.onCheckout, required this.onEdit});
+
+  final OrderCartState cart;
+  final VoidCallback onCheckout;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final l = context.ordL10n;
+    final primary = t.color.content.primary;
+    final total = cart.quote != null && !cart.quoting ? ordMoney(cart.quote!.total) : ordMoney(cart.estimate);
+    return PublicCard(
+      key: const Key('ord-side-panel'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            Expanded(
+              child: Text(l.ord_cart_title,
+                  style: publicText(context, t.typography.title, primary, display: true)),
+            ),
+            if (cart.count > 0)
+              AppButton(
+                key: const Key('ord-side-edit'),
+                label: 'Edit',
+                size: AppControlSize.sm,
+                variant: AppButtonVariant.ghost,
+                onPressed: onEdit,
+              ),
+          ]),
+          SizedBox(height: t.spacing.sm),
+          if (cart.count == 0)
+            Text(l.ord_cart_empty,
+                style: publicText(context, t.typography.body, t.color.content.secondary))
+          else ...[
+            for (final line in cart.lines)
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: t.spacing.xs),
+                child: Row(children: [
+                  FoodDot(type: line.foodType, size: GuestTokens.foodMark),
+                  SizedBox(width: t.spacing.sm),
+                  Expanded(
+                    child: Text(line.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: publicText(context, t.typography.label, primary)),
+                  ),
+                  Text('× ${line.qty}',
+                      style: publicText(context, t.typography.caption, t.color.content.secondary)),
+                  SizedBox(width: t.spacing.md),
+                  Text(ordMoney(line.lineTotal),
+                      style: publicText(context, t.typography.label, primary, weight: FontWeight.w600)),
+                ]),
+              ),
+            Divider(height: t.spacing.lg, color: t.color.border.standard),
+            Row(children: [
+              Expanded(
+                child: Text(l.ord_total,
+                    style: publicText(context, t.typography.body, primary, weight: FontWeight.w700)),
+              ),
+              Text(total,
+                  key: const Key('ord-side-total'),
+                  style: publicText(context, t.typography.body, primary, weight: FontWeight.w800)),
+            ]),
+            SizedBox(height: t.spacing.md),
+            AppButton(
+              key: const Key('ord-side-checkout'),
+              label: l.ord_checkout,
+              icon: Icons.arrow_forward,
+              variant: AppButtonVariant.primary,
+              onPressed: onCheckout,
+            ),
+          ],
+        ],
       ),
     );
   }

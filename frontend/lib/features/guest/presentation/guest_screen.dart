@@ -216,6 +216,10 @@ class _PhoneOrdering extends StatelessWidget {
           _ScrollWithFooter(
             body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (order != null) BillTotals(order: order),
+              if (order != null && order.totals.grandTotal > 0) ...[
+                const SizedBox(height: 10),
+                BillSplit(order: order),
+              ],
               if (state.error != null) ...[
                 const SizedBox(height: 10),
                 GuestNote(state.error!, tone: GuestNoteTone.error),
@@ -258,8 +262,24 @@ class _ScrollWithFooter extends StatelessWidget {
 mixin _MenuBrowse<T extends StatefulWidget> on State<T> {
   String? tab;
   String query = '';
+  bool vegOnly = false;
 
-  List<GuestProduct> visible(GuestMenu menu) => productsFor(menu, tab ?? defaultTab(menu), query);
+  List<GuestProduct> visible(GuestMenu menu) {
+    final list = productsFor(menu, tab ?? defaultTab(menu), query);
+    return vegOnly ? list.where((p) => p.isVeg).toList() : list;
+  }
+
+  /// Search, with "Veg only" beside it when the menu marks any dish.
+  Widget searchRow(GuestMenu menu) {
+    final marked = menu.products.any((p) => p.foodType != null);
+    final search = MenuSearchField(onChanged: (q) => setState(() => query = q));
+    if (!marked) return search;
+    return Row(children: [
+      Expanded(child: search),
+      SizedBox(width: context.tokens.spacing.sm),
+      VegOnlyToggle(value: vegOnly, onChanged: (v) => setState(() => vegOnly = v)),
+    ]);
+  }
 
   Widget? controlFor(BuildContext context, GuestState state, GuestController controller, GuestProduct p) =>
       ProductControl(
@@ -289,10 +309,10 @@ class _PhoneMenuState extends State<_PhoneMenu> with _MenuBrowse {
     final products = visible(menu);
     final hasCart = state.cart.isNotEmpty;
     final order = state.order;
-    final showTableBar = !hasCart && order != null && order.rounds.isNotEmpty;
+    final hasBill = order != null && order.rounds.isNotEmpty;
     return Stack(children: [
-      ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 84), children: [
-        MenuSearchField(onChanged: (q) => setState(() => query = q)),
+      ListView(padding: EdgeInsets.fromLTRB(14, 14, 14, hasCart && hasBill ? 150 : 84), children: [
+        searchRow(menu),
         const SizedBox(height: 12),
         CategoryTabs(menu: menu, selected: tab ?? defaultTab(menu), onSelect: (id) => setState(() => tab = id)),
         if (menu.happyHour != null) ...[
@@ -317,51 +337,83 @@ class _PhoneMenuState extends State<_PhoneMenu> with _MenuBrowse {
             ]),
           ),
       ]),
-      if (hasCart || showTableBar)
+      if (hasCart || hasBill)
         Positioned(
           left: 10,
           right: 10,
           bottom: 12,
-          child: _CartBar(
-            key: const Key('guest-cart-bar'),
-            label: hasCart
-                ? '${state.cartCount} ${state.cartCount == 1 ? 'item' : 'items'} · ${formatRupees(state.cartTotal)}'
-                : 'Table order · ${formatRupees(order!.totals.grandTotal)}',
-            action: hasCart ? 'View cart ›' : 'View ›',
-            green: !hasCart,
-            onTap: () => widget.controller.goTo(hasCart ? GuestPage.cart : GuestPage.order),
-          ),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (hasCart)
+              _CartBar(
+                key: const Key('guest-cart-bar'),
+                label: '${state.cartCount} ${state.cartCount == 1 ? 'item' : 'items'} · ${formatRupees(state.cartTotal)}',
+                action: 'View cart ›',
+                onTap: () => widget.controller.goTo(GuestPage.cart),
+              ),
+            if (hasCart && hasBill) const SizedBox(height: 8),
+            if (hasBill)
+              _CartBar(
+                key: const Key('guest-bill-bar'),
+                icon: Icons.receipt_long_outlined,
+                caption: 'Your bill so far',
+                label: formatRupees(order.totals.grandTotal),
+                action: 'View bill ›',
+                green: true,
+                onTap: () => widget.controller.goTo(GuestPage.order),
+              ),
+          ]),
         ),
     ]);
   }
 }
 
 class _CartBar extends StatelessWidget {
-  const _CartBar({super.key, required this.label, required this.action, required this.onTap, this.green = false});
+  const _CartBar({
+    super.key,
+    required this.label,
+    required this.action,
+    required this.onTap,
+    this.green = false,
+    this.caption,
+    this.icon,
+  });
 
   final String label;
   final String action;
   final VoidCallback onTap;
   final bool green;
+  final String? caption;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
     final p = GuestPalette(context);
+    final t = context.tokens;
     final bg = green ? p.header : p.accent;
     final fg = green ? p.onHeader : p.onAccent;
     return Material(
       color: bg,
-      elevation: 6,
+      elevation: t.elevation.md,
       shadowColor: bg.withValues(alpha: 0.35),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(t.radius.md),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(t.radius.md),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          padding: EdgeInsets.symmetric(horizontal: t.spacing.md, vertical: t.spacing.md),
           child: Row(children: [
-            Expanded(child: Text(label, style: p.body(13, weight: FontWeight.w600, color: fg))),
-            Text(action, style: p.body(13, weight: FontWeight.w600, color: fg)),
+            if (icon != null) ...[
+              Icon(icon, size: t.typography.title.size * 1.2, color: fg),
+              SizedBox(width: t.spacing.sm),
+            ],
+            Expanded(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (caption != null)
+                  Text(caption!, style: p.body(t.typography.caption.size, color: fg.withValues(alpha: 0.85))),
+                Text(label, style: p.body(t.typography.label.size, weight: FontWeight.w700, color: fg)),
+              ]),
+            ),
+            Text(action, style: p.body(t.typography.label.size, weight: FontWeight.w700, color: fg)),
           ]),
         ),
       ),
@@ -634,7 +686,7 @@ class _TabletOrderingState extends State<_TabletOrdering> with _MenuBrowse {
             child: ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 88), children: [
               CategoryTabs(menu: menu, selected: tab ?? defaultTab(menu), onSelect: (id) => setState(() => tab = id)),
               const SizedBox(height: 12),
-              MenuSearchField(onChanged: (q) => setState(() => query = q)),
+              searchRow(menu),
               if (menu.happyHour != null) ...[
                 const SizedBox(height: 12),
                 HappyHourBanner(menu.happyHour!),
@@ -695,8 +747,8 @@ class _DesktopOrderingState extends State<_DesktopOrdering> with _MenuBrowse {
               Row(children: [
                 Flexible(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 340),
-                    child: MenuSearchField(onChanged: (q) => setState(() => query = q)),
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: searchRow(menu),
                   ),
                 ),
                 if (menu.happyHour != null) ...[

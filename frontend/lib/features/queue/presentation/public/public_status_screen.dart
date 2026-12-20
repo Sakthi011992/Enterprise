@@ -224,6 +224,15 @@ class _TokenHeader extends StatelessWidget {
   }
 }
 
+/// "1st", "2nd", "3rd", "4th", "11th" …
+String ordinal(int n) {
+  final mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return '${n}th';
+  return switch (n % 10) { 1 => '${n}st', 2 => '${n}nd', 3 => '${n}rd', _ => '${n}th' };
+}
+
+/// Waiting: the place in line as a big "3rd", a time bar from joining to the
+/// expected call, the WhatsApp note and the party details.
 class _WaitingCard extends StatelessWidget {
   const _WaitingCard({required this.entry});
 
@@ -233,48 +242,120 @@ class _WaitingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = context.tokens;
+    final ext = context.ext;
     final onHold = entry.status == PublicQueueStatus.onHold;
     final position = entry.position;
     final eta = entry.etaMinutes;
-    return PublicCard(
-      child: Column(
-        children: [
-          _TokenHeader(token: entry.token),
-          SizedBox(height: t.spacing.lg),
-          if (position != null)
-            Text(
-              l10n.queuePublicPosition(position),
-              key: const Key('queue-public-position'),
-              textAlign: TextAlign.center,
-              style: publicText(context, t.typography.title, t.color.content.primary),
+    final joined = entry.joinedAt?.toLocal();
+    double? progress;
+    if (joined != null && eta != null) {
+      final waited = DateTime.now().difference(joined).inSeconds / 60;
+      progress = (waited / (waited + eta)).clamp(0.05, 0.95);
+    }
+    final muted = publicText(context, t.typography.caption, t.color.content.secondary);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PublicCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text('${l10n.queuePublicYourToken} ', style: muted),
+                  Text(entry.token,
+                      key: const Key('queue-public-token'),
+                      style: publicText(context, t.typography.caption, t.color.content.primary, weight: FontWeight.w700)),
+                ],
+              ),
+              if (position != null) ...[
+                SizedBox(height: t.spacing.md),
+                Text('YOU ARE', textAlign: TextAlign.center, style: muted.copyWith(letterSpacing: 1)),
+                Semantics(
+                  label: l10n.queuePublicPosition(position),
+                  child: ExcludeSemantics(
+                    child: Text(
+                      ordinal(position),
+                      key: const Key('queue-public-position'),
+                      textAlign: TextAlign.center,
+                      style: publicText(context, t.typography.display, ext.onAccentSubtle,
+                          display: true, size: GuestTokens.positionSize, weight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+                Text(
+                  entry.partySize == null ? 'in line' : 'in line for a table for ${entry.partySize}',
+                  textAlign: TextAlign.center,
+                  style: publicText(context, t.typography.body, t.color.content.primary, weight: FontWeight.w600),
+                ),
+              ],
+              if (progress != null && !onHold) ...[
+                SizedBox(height: t.spacing.md),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(t.radius.pill),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: t.spacing.sm,
+                    color: t.color.background.accent,
+                    backgroundColor: ext.accentSubtle,
+                  ),
+                ),
+              ],
+              if (!onHold && (joined != null || eta != null)) ...[
+                SizedBox(height: t.spacing.xs),
+                Row(children: [
+                  if (joined != null)
+                    Expanded(
+                      child: Text('Joined ${DateFormat('h:mm a', 'en').format(joined).toLowerCase()}', style: muted),
+                    )
+                  else
+                    const Spacer(),
+                  if (eta != null)
+                    Text(
+                      l10n.queuePublicEta(eta),
+                      key: const Key('queue-public-eta'),
+                      style: publicText(context, t.typography.caption, t.color.content.primary, weight: FontWeight.w700),
+                    ),
+                ]),
+              ],
+              if (onHold) ...[
+                SizedBox(height: t.spacing.md),
+                Center(
+                  child: StatusBadge(
+                    key: const Key('queue-public-on-hold'),
+                    label: l10n.queuePublicOnHold,
+                    tone: StatusTone.warning,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (!onHold) ...[
+          SizedBox(height: t.spacing.sm),
+          Container(
+            padding: EdgeInsets.all(t.spacing.md),
+            decoration: BoxDecoration(
+              color: ext.accentSubtle,
+              borderRadius: BorderRadius.circular(t.radius.lg),
             ),
-          if (eta != null && !onHold) ...[
-            SizedBox(height: t.spacing.sm),
-            Text(
-              l10n.queuePublicEtaLabel,
-              style: publicText(context, t.typography.caption, t.color.content.secondary),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.chat_outlined, size: 18, color: ext.onAccentSubtle),
+                SizedBox(width: t.spacing.sm),
+                Expanded(
+                  child: Text(
+                    l10n.queuePublicWaitingNote,
+                    style: publicText(context, t.typography.body, ext.onAccentSubtle, weight: FontWeight.w600),
+                  ),
+                ),
+              ],
             ),
-            Text(
-              l10n.queuePublicEta(eta),
-              key: const Key('queue-public-eta'),
-              style: publicText(context, t.typography.title, t.color.content.primary, size: 24),
-            ),
-          ],
-          SizedBox(height: t.spacing.md),
-          if (onHold)
-            StatusBadge(
-              key: const Key('queue-public-on-hold'),
-              label: l10n.queuePublicOnHold,
-              tone: StatusTone.warning,
-            )
-          else
-            Text(
-              l10n.queuePublicWaitingNote,
-              textAlign: TextAlign.center,
-              style: publicText(context, t.typography.body, t.color.content.secondary),
-            ),
+          ),
         ],
-      ),
+      ],
     );
   }
 }

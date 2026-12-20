@@ -33,6 +33,8 @@ export interface GuestMenuProduct {
   id: string;
   name: string;
   description: string | null;
+  /** VEG | NON_VEG | EGG, or null when not set. */
+  foodType: string | null;
   categoryId: string;
   price: string;
   basePrice: string;
@@ -101,6 +103,7 @@ export class GuestMenuService {
         id: p.id,
         name: p.name,
         description: (p as { description?: string | null }).description ?? null,
+        foodType: (p as { foodType?: string | null }).foodType ?? null,
         categoryId: p.categoryId,
         price: money(unitPrice(D(p.price), ZERO, markup, hh)),
         basePrice: money(unitPrice(D(p.price), ZERO, markup, null)),

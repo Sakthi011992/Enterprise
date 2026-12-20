@@ -20,22 +20,22 @@ Future<MockHrRepository> _open(WidgetTester tester, {Size size = _wide, Session?
 }
 
 void main() {
-  testWidgets('the week grid shows staff, template-coloured pills, hours, labour cost and the published state', (tester) async {
+  testWidgets('the week grid shows staff, role-coloured shift blocks, hours, labour cost and the published state', (tester) async {
     await _open(tester);
 
-    expect(find.text('Week of 16–22 Nov'), findsOneWidget);
+    expect(find.text('16–22 Nov'), findsOneWidget);
     expect(find.byKey(const ValueKey('hr-roster-grid')), findsOneWidget);
     expect(find.byKey(const ValueKey('hr-roster-cards')), findsNothing);
-    expect(find.text('Meera · Bartender'), findsOneWidget);
-    expect(find.text('Ravi · Cashier'), findsOneWidget);
-    // Evening and Late pills, the station after the template name.
-    expect(find.text('Late · Main bar'), findsWidgets);
-    expect(find.text('Late · Rooftop bar'), findsOneWidget);
-    expect(find.text('Evening'), findsWidgets);
-    // Template legend and labour cost.
-    expect(find.text('Evening 4 pm–12 am'), findsOneWidget);
-    expect(find.text('Late 7 pm–2 am'), findsOneWidget);
+    expect(find.text('Meera'), findsOneWidget);
+    expect(find.text('Bartender'), findsOneWidget);
+    expect(find.text('Ravi'), findsOneWidget);
+    // Evening (4 pm–12 am) and Late (7 pm–2 am) blocks show short times.
+    expect(find.text('4–12'), findsWidgets);
+    expect(find.text('7–2'), findsWidgets);
+    // Role legend, the week's labour cost and the labour row under the days.
+    expect(find.byKey(const ValueKey('hr-role-legend')), findsOneWidget);
     expect(find.text('Labour cost 18.2% of sales'), findsOneWidget);
+    expect(find.byKey(const ValueKey('hr-labour-row')), findsOneWidget);
     // Hours: Meera has 3 Evening (7.5 h) and 3 Late (6.5 h) shifts.
     expect(tester.widget<Text>(find.byKey(const ValueKey('hr-hours-st-meera'))).data, '42');
     expect(tester.widget<Text>(find.byKey(const ValueKey('hr-hours-st-daniel'))).data, '45');
@@ -144,7 +144,7 @@ void main() {
     expect(find.byKey(const ValueKey('hr-off-st-meera-2026-11-21')), findsOneWidget);
   });
 
-  testWidgets('on a phone the week is one card per staff member and the drawer is a sheet', (tester) async {
+  testWidgets('on a phone it is one day at a time and the drawer is a sheet', (tester) async {
     await _open(tester, size: _phone);
 
     expect(find.byKey(const ValueKey('hr-roster-cards')), findsOneWidget);
@@ -152,6 +152,7 @@ void main() {
     expect(find.byKey(const ValueKey('hr-card-st-meera')), findsOneWidget);
     expect(find.byKey(const ValueKey('hr-card-st-ravi')), findsOneWidget);
 
+    await tapKey(tester, 'hr-day-2026-11-17');
     await tapKey(tester, 'hr-off-st-lena-2026-11-17');
     expect(find.byKey(const ValueKey('hr-shift-editor')), findsOneWidget);
     expect(find.byKey(const ValueKey('hr-shift-save')), findsOneWidget);
@@ -174,12 +175,12 @@ void main() {
   testWidgets('week arrows move the roster; an empty week has no status and no forecast', (tester) async {
     await _open(tester);
     await tapKey(tester, 'hr-week-next');
-    expect(find.text('Week of 23–29 Nov'), findsOneWidget);
+    expect(find.text('23–29 Nov'), findsOneWidget);
     expect(find.text('No shifts yet'), findsOneWidget);
     expect(find.text('Labour cost: no sales forecast yet'), findsOneWidget);
     expect(find.byKey(const ValueKey('hr-week-today')), findsOneWidget);
     await tapKey(tester, 'hr-week-today');
-    expect(find.text('Week of 16–22 Nov'), findsOneWidget);
+    expect(find.text('16–22 Nov'), findsOneWidget);
     expect(find.byKey(const ValueKey('hr-week-today')), findsNothing);
   });
 

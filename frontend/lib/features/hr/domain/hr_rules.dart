@@ -209,3 +209,38 @@ String periodLabel(String from, String to) {
   if (from == first && to == last) return '${_monthNames[a.month - 1]} ${a.year}';
   return hrDateRange(from, to);
 }
+
+/// "5" for 17:00, "5:30" for 17:30: the hour on a 12-hour clock, no am/pm.
+String shortHour(String hhmm) {
+  final p = hhmm.split(':');
+  final h = int.tryParse(p.first) ?? 0;
+  final m = p.length > 1 ? int.tryParse(p[1]) ?? 0 : 0;
+  final h12 = h % 12 == 0 ? 12 : h % 12;
+  return m == 0 ? '$h12' : '$h12:${m.toString().padLeft(2, '0')}';
+}
+
+/// "5–1" for 17:00 to 01:00, as the roster blocks show it.
+String shortTimeRange(String start, String end) => '${shortHour(start)}–${shortHour(end)}';
+
+/// The four roles the roster colours shifts by.
+enum HrRoleGroup { floor, bar, kitchen, manager }
+
+/// The roster colour group of a staff role key.
+HrRoleGroup roleGroupOf(String roleKey) {
+  final k = roleKey.toLowerCase();
+  if (k.contains('manager') || k.contains('owner') || k.contains('admin')) return HrRoleGroup.manager;
+  if (k.contains('bar')) return HrRoleGroup.bar;
+  if (k.contains('chef') || k.contains('kitchen') || k.contains('cook')) return HrRoleGroup.kitchen;
+  return HrRoleGroup.floor;
+}
+
+/// Labour cost above this share of forecast sales is flagged on the roster.
+const hrLabourWarnPercent = 23.0;
+
+/// Labour cost as a percentage of forecast sales; null without a forecast.
+double? labourPercent(String? cost, String? forecast) {
+  final c = double.tryParse(cost ?? '');
+  final f = double.tryParse(forecast ?? '');
+  if (c == null || f == null || f <= 0) return null;
+  return c / f * 100;
+}

@@ -7,6 +7,7 @@ import '../../../core/providers.dart';
 import '../../pos/data/pos_models.dart';
 import '../../reports/data/day_close_repository.dart';
 import 'accounting_models.dart';
+import 'gst_models.dart';
 import 'mock_accounting_repository.dart';
 
 /// `--dart-define=ACCOUNTING_MOCK=true` runs the accounting screens on
@@ -23,6 +24,9 @@ abstract interface class AccountingRepository {
 
   /// POST /day-close/z-lock
   Future<ZPreview> zLock(ZLockInput input);
+
+  /// GET /reports/gst-summary?month=2026-11: output GST by tax class.
+  Future<GstSummary> gstSummary(String month);
 
   /// GET /accounting/config: expense categories, tolerance and the PIN rule.
   Future<AccountingBasics> basics();
@@ -103,6 +107,12 @@ class HttpAccountingRepository implements AccountingRepository {
           queryParameters: {if (date != null) 'date': date},
         );
         return ZPreview.fromJson(asMap(r.data));
+      });
+
+  @override
+  Future<GstSummary> gstSummary(String month) => _guard(() async {
+        final r = await _dio.get<dynamic>('/reports/gst-summary', queryParameters: {'month': month});
+        return GstSummary.fromJson(asMap(r.data));
       });
 
   @override

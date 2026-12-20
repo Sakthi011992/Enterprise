@@ -16,11 +16,11 @@ import '../data/offline_count_queue.dart';
 import '../data/stock_format.dart';
 import '../domain/count_rules.dart';
 import 'inventory_messages.dart';
-import 'widgets/qty_stepper.dart';
+import 'widgets/stock_item_panel.dart' show kPegMl;
 
-/// Stock count (MobileStock board): one card per item, bottles stepper and an
-/// "open" field, Saved offline / Not counted / Check again status, outlier
-/// warning, Save & exit, and Submit when online. Every change is stored on the
+/// Stock count: a blind count, one item at a time, with a 64 dp keypad,
+/// bottles + pegs for liquor, the item list beside it on wide screens, an
+/// outlier check, Save and pause, and Review and finish when online. Every change is stored on the
 /// phone first (see [OfflineCountQueue]), so counting works without a network.
 class StockCountScreen extends ConsumerStatefulWidget {
   const StockCountScreen({super.key, this.initialCountId});
@@ -39,6 +39,10 @@ class _Draft {
   final CountLine line;
   final TextEditingController open;
   int bottles = 0;
+
+  /// What the keypad has typed for packs and pegs (pegs are 30 ml).
+  String bottlesText = '';
+  String pegsText = '';
   bool counted = false;
   String? note;
   bool confirmed = false;
@@ -59,6 +63,10 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
   bool _busy = false;
   bool _offline = false;
   String? _error;
+
+  /// Item being counted, and the keypad field: 0 packs, 1 open part or pegs.
+  String? _currentId;
+  int _field = 0;
   Timer? _flushTimer;
 
   @override
@@ -155,7 +163,9 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
         if (line.packSize > 1) {
           final packs = (v / line.packSize).floor();
           d.bottles = packs;
+          d.bottlesText = '$packs';
           d.open.text = _text(v - packs * line.packSize);
+          d.pegsText = '${((v - packs * line.packSize) / kPegMl).floor()}';
         } else {
           d.open.text = _text(v);
         }
@@ -168,6 +178,8 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
     if (!mounted) return;
     setState(() {
       _count = view;
+      // Opened by id (a link or "Start count"): show its location in the picker.
+      _locationId ??= view.summary.location?.id;
       _drafts = drafts;
       _pending = pendingLines.keys.toSet();
       _loading = false;
@@ -351,6 +363,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
     final lines = count?.lines ?? const <CountLine>[];
     final counted = [for (final d in _drafts.values) if (d.counted) d].length;
 
+    final narrow = MediaQuery.sizeOf(context).width < 600;
     return DensityScope(
       density: AppDensity.pos,
       child: Scaffold(
@@ -365,13 +378,13 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
                 actions: [
                   if (count != null && open && canEdit)
                     AppButton(
-                      label: 'Save & exit',
-                      icon: Icons.save_outlined,
+                      label: narrow ? 'Pause' : 'Save and pause',
+                      icon: Icons.pause_circle_outline,
                       onPressed: _busy ? null : _saveAndExit,
                     ),
                   if (count != null && open && canEdit)
                     AppButton(
-                      label: 'Submit count',
+                      label: narrow ? 'Finish' : 'Review and finish',
                       variant: AppButtonVariant.primary,
                       icon: Icons.cloud_upload_outlined,
                       loading: _busy,
@@ -407,13 +420,25 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
                   ),
                   if (count != null)
                     Text(
-                      '$counted of ${lines.length} items counted',
-                      style: Theme.of(context).textTheme.titleMedium,
+                      'Blind count · $counted of ${lines.length} counted',
+                      key: const ValueKey('count-progress-text'),
+                      style: Theme.of(context).textTheme.titleSmall,
                     ),
                   if (count != null && count.status != CountStatus.open)
                     StatusBadge(label: _statusText(count.status), tone: StatusTone.info),
                 ],
               ),
+              if (count != null && lines.isNotEmpty) ...[
+                SizedBox(height: t.spacing.sm),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(t.radius.pill),
+                  child: LinearProgressIndicator(
+                    value: counted / lines.length,
+                    minHeight: 6,
+                    backgroundColor: context.ext.neutralSubtle,
+                  ),
+                ),
+              ],
               SizedBox(height: t.spacing.sm),
               if (_offline)
                 AppBanner(
@@ -460,153 +485,341 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
         icon: Icons.place_outlined,
       );
     }
+    final ordered = [for (final l in lines) if (_drafts[l.stockItemId] != null) _drafts[l.stockItemId]!];
+    if (ordered.isEmpty) {
+      return const EmptyState(
+        title: 'Nothing to count here',
+        message: 'This location has no stock items yet.',
+        icon: Icons.inventory_2_outlined,
+      );
+    }
+    final current = _drafts[_currentId] ?? ordered.firstWhere((d) => !d.counted, orElse: () => ordered.first);
+    final index = ordered.indexOf(current);
+    var locationName = '';
+    for (final l in locations) {
+      if (l.id == _locationId) locationName = l.name;
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
-        final twoColumns = constraints.maxWidth >= 1024;
         final t = context.tokens;
-        final cardWidth = twoColumns ? (constraints.maxWidth - t.spacing.md) / 2 : constraints.maxWidth;
-        return SingleChildScrollView(
-          child: Wrap(
-            spacing: t.spacing.md,
-            runSpacing: t.spacing.md,
-            children: [
-              for (final line in lines)
-                if (_drafts[line.stockItemId] != null)
-                  SizedBox(
-                    width: cardWidth,
-                    child: _lineCard(
-                      context,
-                      _drafts[line.stockItemId]!,
-                      rowById[line.stockItemId],
-                      editable,
-                    ),
-                  ),
-            ],
-          ),
+        final wide = constraints.maxWidth >= 900;
+        final pane = _itemPane(
+          context,
+          current,
+          rowById[current.line.stockItemId],
+          editable,
+          index,
+          ordered,
+          locationName,
+          showListButton: !wide,
+        );
+        if (!wide) return pane;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: _countList(context, ordered, current, null)),
+            SizedBox(width: t.spacing.md),
+            SizedBox(width: KeypadTokens.maxWidth + t.spacing.md * 2, child: pane),
+          ],
         );
       },
     );
   }
 
-  Widget _lineCard(BuildContext context, _Draft d, StockItemRow? row, bool editable) {
+  /// Every line with its state; tap to count it.
+  Widget _countList(BuildContext context, List<_Draft> ordered, _Draft current, VoidCallback? afterPick) {
     final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.pos.card,
+        borderRadius: BorderRadius.circular(t.radius.lg),
+        border: Border.all(color: context.pos.cardBorder),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(t.radius.lg),
+        child: ListView.separated(
+          itemCount: ordered.length,
+          separatorBuilder: (_, __) => Divider(height: 1, color: context.pos.cardBorder),
+          itemBuilder: (context, i) {
+            final d = ordered[i];
+            final isCurrent = identical(d, current);
+            final line = d.line;
+            final String trailing;
+            if (_pending.contains(line.stockItemId) && d.counted) {
+              trailing = 'Saved offline';
+            } else if (d.counted) {
+              trailing = _shortQty(d);
+            } else {
+              trailing = isCurrent ? 'Counting' : '—';
+            }
+            return Material(
+              color: isCurrent ? context.ext.accentSubtle : Colors.transparent,
+              child: InkWell(
+                key: ValueKey('count-row-${line.stockItemId}'),
+                onTap: () {
+                  setState(() {
+                    _currentId = line.stockItemId;
+                    _field = 0;
+                  });
+                  afterPick?.call();
+                },
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: BackOfficeTokens.rowHeight),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: t.spacing.md),
+                    child: Row(children: [
+                      Icon(
+                        d.counted
+                            ? Icons.check_circle
+                            : (isCurrent ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+                        size: 20,
+                        color: d.counted
+                            ? context.ext.onSuccessSubtle
+                            : (isCurrent ? context.ext.onAccentSubtle : t.color.content.muted),
+                        semanticLabel: d.counted ? 'Counted' : 'Not counted',
+                      ),
+                      SizedBox(width: t.spacing.sm),
+                      Expanded(
+                        child: Text(line.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                      ),
+                      Text(trailing,
+                          style: text.bodyMedium?.copyWith(
+                            fontFeatures: kTabularFigures,
+                            fontWeight: d.counted ? FontWeight.w600 : null,
+                            color: d.counted ? null : t.color.content.secondary,
+                          )),
+                    ]),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  static bool _usesPegs(CountLine l) => l.baseUnit == BaseUnits.ml && l.packSize > 1;
+
+  static String _unitName(String baseUnit) => switch (baseUnit) {
+        BaseUnits.g => 'g',
+        BaseUnits.ml => 'ml',
+        _ => 'pc',
+      };
+
+  String _shortQty(_Draft d) {
+    final l = d.line;
+    if (l.packSize <= 1) return '${_text(d.value)} ${_unitName(l.baseUnit)}';
+    final open = num.tryParse(d.open.text.trim()) ?? 0;
+    final loose = _usesPegs(l) ? '${(open / kPegMl).floor()} pegs' : '${_text(open)} ${_unitName(l.baseUnit)}';
+    if (d.bottles == 0) return loose;
+    if (open == 0) return '${d.bottles} ${l.packName}';
+    return '${d.bottles} ${l.packName} + $loose';
+  }
+
+  /// Text shown for the field the keypad types into.
+  String _fieldText(_Draft d, int field) {
+    final l = d.line;
+    if (l.packSize > 1 && field == 0) return d.bottlesText;
+    if (_usesPegs(l)) return d.pegsText;
+    return d.open.text;
+  }
+
+  void _padKey(_Draft d, String key) {
+    final l = d.line;
+    final field = l.packSize > 1 ? _field : 1;
+    if (field == 0) {
+      if (key == '.') return;
+      d.bottlesText = applyPadKey(d.bottlesText, key, maxLength: 5);
+      d.bottles = int.tryParse(d.bottlesText) ?? 0;
+    } else if (_usesPegs(l)) {
+      if (key == '.') return;
+      d.pegsText = applyPadKey(d.pegsText, key, maxLength: 4);
+      d.open.text = _text((num.tryParse(d.pegsText) ?? 0) * kPegMl);
+    } else {
+      d.open.text = applyPadKey(d.open.text, key);
+    }
+    _edited(d);
+  }
+
+  void _step(List<_Draft> ordered, int index, int delta) {
+    final d = ordered[index];
+    if (delta > 0 && !d.counted) _edited(d); // An untouched item counts as zero.
+    final next = (index + delta).clamp(0, ordered.length - 1);
+    setState(() {
+      _currentId = ordered[next].line.stockItemId;
+      _field = 0;
+    });
+  }
+
+  Widget _itemPane(
+    BuildContext context,
+    _Draft d,
+    StockItemRow? row,
+    bool editable,
+    int index,
+    List<_Draft> ordered,
+    String locationName, {
+    required bool showListButton,
+  }) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
     final line = d.line;
-    final expectedDisplay = line.expectedDisplay ?? row?.onHandDisplay;
+    final twoFields = line.packSize > 1;
     final expectedQty = num.tryParse(line.expectedQty ?? '') ?? row?.onHandQty;
     final outlier = d.counted && expectedQty != null && isCountOutlier(expectedQty, d.value);
-    final percent = outlier ? countDifferencePercent(expectedQty!, d.value) : null;
+    final percent = outlier ? countDifferencePercent(expectedQty, d.value) : null;
     final showWarning = outlier && !d.confirmed;
+    final secondLabel = _usesPegs(line) ? 'Pegs ($kPegMl ml)' : 'Open (${_unitName(line.baseUnit)})';
+    final last = index == ordered.length - 1;
 
-    final StatusBadge badge;
-    if (_pending.contains(line.stockItemId)) {
-      badge = const StatusBadge(label: 'Saved offline', tone: StatusTone.info);
-    } else if (!d.counted) {
-      badge = const StatusBadge(label: 'Not counted', tone: StatusTone.neutral);
-    } else if (showWarning) {
-      badge = const StatusBadge(label: 'Check again', tone: StatusTone.warning);
-    } else {
-      badge = const StatusBadge(label: 'Counted', tone: StatusTone.success);
-    }
-
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  line.name,
-                  style: Theme.of(context).textTheme.titleMedium,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              badge,
-            ],
+    Widget big(String value, String label, bool active) => Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(
+            value.isEmpty ? '0' : value,
+            style: text.displaySmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              fontFeatures: kTabularFigures,
+              color: active ? null : t.color.content.secondary,
+            ),
           ),
-          if (expectedDisplay != null && expectedDisplay.isNotEmpty) ...[
-            SizedBox(height: t.spacing.xs),
-            Text('Expected about $expectedDisplay', style: Theme.of(context).textTheme.bodySmall),
-          ],
-          SizedBox(height: t.spacing.sm),
-          if (line.packSize > 1)
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: t.spacing.md,
-              runSpacing: t.spacing.sm,
-              children: [
-                QtyStepper(
-                  value: d.bottles,
-                  unitLabel: line.packName,
-                  enabled: editable,
-                  onChanged: (v) {
-                    d.bottles = v;
-                    _edited(d);
-                  },
-                ),
-                SizedBox(
-                  width: 160,
-                  child: AppTextField(
-                    label: '${line.baseUnit.toLowerCase()} open',
-                    controller: d.open,
-                    keyboardType: TextInputType.number,
-                    onChanged: editable ? (_) => _edited(d) : null,
+          Text(label.toUpperCase(), style: text.labelSmall?.copyWith(color: t.color.content.secondary)),
+        ]);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.pos.card,
+        borderRadius: BorderRadius.circular(t.radius.lg),
+        border: Border.all(color: context.pos.cardBorder),
+      ),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(t.spacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(
+                    'ITEM ${index + 1} OF ${ordered.length}${locationName.isEmpty ? '' : ' · ${locationName.toUpperCase()}'}',
+                    style: text.labelSmall?.copyWith(color: t.color.content.secondary),
                   ),
-                ),
-              ],
-            )
-          else
-            AppTextField(
-              label: 'Quantity (${line.baseUnit.toLowerCase()})',
-              controller: d.open,
-              keyboardType: TextInputType.number,
-              onChanged: editable ? (_) => _edited(d) : null,
-            ),
-          if (d.counted) ...[
-            SizedBox(height: t.spacing.xs),
-            Text(
-              'Counted ${formatStockQty(d.value, line.baseUnit, line.packSize, line.packName)}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-          if (showWarning) ...[
-            SizedBox(height: t.spacing.sm),
-            InlineAlert(
-              tone: StatusTone.warning,
-              message: countOutlierMessage(
-                expectedDisplay: expectedDisplay ?? 'the usual amount',
-                percent: percent ?? 0,
+                  Text(line.name,
+                      key: const ValueKey('count-current-name'),
+                      style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                ]),
               ),
-            ),
-            SizedBox(height: t.spacing.xs),
-            Wrap(
-              spacing: t.spacing.sm,
-              children: [
-                if (editable)
-                  AppButton(
-                    label: d.note == null ? 'Add note' : 'Edit note',
-                    size: AppControlSize.sm,
-                    onPressed: () => _addNote(d),
+              if (showListButton)
+                AppIconButton(
+                  key: const ValueKey('count-all-items'),
+                  icon: Icons.format_list_bulleted,
+                  tooltip: 'All items',
+                  onPressed: () => showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    useSafeArea: true,
+                    backgroundColor: context.pos.card,
+                    builder: (sheet) => FractionallySizedBox(
+                      heightFactor: 0.8,
+                      child: _countList(sheet, ordered, d, () => Navigator.pop(sheet)),
+                    ),
                   ),
-                if (editable)
-                  AppButton(
-                    label: 'Count is correct',
-                    size: AppControlSize.sm,
-                    variant: AppButtonVariant.primary,
-                    onPressed: () {
-                      d.confirmed = true;
-                      _edited(d, valueChanged: false);
-                    },
-                  ),
-              ],
-            ),
+                ),
+              if (editable)
+                AppIconButton(
+                  key: const ValueKey('count-note'),
+                  icon: d.note == null ? Icons.note_add_outlined : Icons.sticky_note_2_outlined,
+                  tooltip: d.note == null ? 'Add note' : 'Edit note',
+                  onPressed: () => _addNote(d),
+                ),
+            ]),
+            SizedBox(height: t.spacing.md),
+            if (twoFields) ...[
+              AppSegmentedBar(segments: [
+                AppSegment(
+                  key: const ValueKey('count-field-packs'),
+                  label: '${line.packName[0].toUpperCase()}${line.packName.substring(1)}s',
+                  selected: _field == 0,
+                  onTap: () => setState(() => _field = 0),
+                ),
+                AppSegment(
+                  key: const ValueKey('count-field-open'),
+                  label: secondLabel,
+                  selected: _field == 1,
+                  onTap: () => setState(() => _field = 1),
+                ),
+              ]),
+              SizedBox(height: t.spacing.md),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                big(_fieldText(d, 0), line.packName, _field == 0),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: t.spacing.md),
+                  child: Text('+', style: text.headlineMedium?.copyWith(color: t.color.content.secondary)),
+                ),
+                big(_fieldText(d, 1), _usesPegs(line) ? 'pegs' : _unitName(line.baseUnit), _field == 1),
+              ]),
+            ] else
+              Center(child: big(_fieldText(d, 1), _unitName(line.baseUnit), true)),
+            if (d.note != null && d.note!.isNotEmpty) ...[
+              SizedBox(height: t.spacing.xs),
+              Text('Note: ${d.note}', textAlign: TextAlign.center, style: text.bodySmall),
+            ],
+            if (showWarning) ...[
+              SizedBox(height: t.spacing.sm),
+              InlineAlert(
+                tone: StatusTone.warning,
+                message: 'This is ${(percent ?? 0).abs().round()}% '
+                    '${(percent ?? 0) < 0 ? 'lower' : 'higher'} than the system expects. Count again, or confirm.',
+                actionLabel: editable ? 'Count is correct' : null,
+                onAction: editable
+                    ? () {
+                        d.confirmed = true;
+                        _edited(d, valueChanged: false);
+                      }
+                    : null,
+              ),
+            ],
+            SizedBox(height: t.spacing.md),
+            Center(child: AppNumberPad(enabled: editable, decimal: !twoFields || !_usesPegs(line) && _field == 1, onKey: (k) => _padKey(d, k))),
+            SizedBox(height: t.spacing.md),
+            Row(children: [
+              Expanded(
+                flex: 2,
+                child: AppButton(
+                  key: const ValueKey('count-back'),
+                  label: 'Back',
+                  icon: Icons.arrow_back,
+                  size: AppControlSize.lg,
+                  onPressed: index == 0 ? null : () => _step(ordered, index, -1),
+                ),
+              ),
+              SizedBox(width: t.spacing.sm),
+              Expanded(
+                flex: 3,
+                child: AppButton(
+                  key: const ValueKey('count-next'),
+                  label: last ? 'Done' : 'Next item',
+                  icon: last ? Icons.check : Icons.arrow_forward,
+                  variant: AppButtonVariant.primary,
+                  size: AppControlSize.lg,
+                  onPressed: !editable
+                      ? null
+                      : () {
+                          if (last) {
+                            if (!d.counted) _edited(d);
+                            showAppToast(context, 'All items counted. Review and finish when ready.');
+                          } else {
+                            _step(ordered, index, 1);
+                          }
+                        },
+                ),
+              ),
+            ]),
           ],
-          if (d.note != null && d.note!.isNotEmpty) ...[
-            SizedBox(height: t.spacing.xs),
-            Text('Note: ${d.note}', style: Theme.of(context).textTheme.bodySmall),
-          ],
-        ],
+        ),
       ),
     );
   }

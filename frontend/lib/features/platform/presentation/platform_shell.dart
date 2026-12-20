@@ -71,6 +71,7 @@ class PlatformShell extends ConsumerWidget {
       backgroundColor: t.color.background.surface,
       body: Column(
         children: [
+          const PlatformBand(),
           _topBar(context, ref, l, t, user, selected),
           Expanded(child: child),
         ],
@@ -82,6 +83,7 @@ class PlatformShell extends ConsumerWidget {
     return Material(
       color: kPltInk,
       child: SafeArea(
+        top: false,
         bottom: false,
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: t.spacing.md, vertical: t.spacing.sm),
@@ -124,6 +126,72 @@ class PlatformShell extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Warning-striped band across the top of every platform page, so staff
+/// never mistake the console for a venue account.
+class PlatformBand extends StatelessWidget {
+  const PlatformBand({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final stripe = t.color.background.warning;
+    return Material(
+      color: kPltInk,
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          key: const ValueKey('plt-band'),
+          height: PlatformTokens.bandHeight,
+          child: CustomPaint(
+            painter: _StripePainter(stripe),
+            child: Center(
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: t.spacing.sm),
+                color: kPltInk,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.shield_outlined, size: t.typography.caption.size, color: stripe),
+                    SizedBox(width: t.spacing.xs),
+                    Text(
+                      'PLATFORM · staff console, not a venue account',
+                      style: TextStyle(color: stripe, fontSize: t.typography.caption.size, fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StripePainter extends CustomPainter {
+  _StripePainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    const w = PlatformTokens.stripeWidth;
+    for (var x = -size.height; x < size.width + size.height; x += w * 2) {
+      final path = Path()
+        ..moveTo(x, size.height)
+        ..lineTo(x + w, size.height)
+        ..lineTo(x + w + size.height, 0)
+        ..lineTo(x + size.height, 0)
+        ..close();
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_StripePainter old) => old.color != color;
 }
 
 class _TabLink extends StatelessWidget {

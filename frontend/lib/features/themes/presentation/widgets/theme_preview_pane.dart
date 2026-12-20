@@ -10,11 +10,22 @@ import '../../domain/theme_draft.dart';
 /// Deliberately shows a billing line, a total, and a form — the screens a
 /// cashier actually stares at all day — rather than abstract swatches. A palette
 /// can look fine as squares and still be unreadable on a receipt line.
+/// Which screen the preview shows. Each one is where a palette is most likely
+/// to fail: small tiles on the till, timers on the kitchen screen, a phone in
+/// a dark bar, and a big self-order screen.
+enum PreviewSurface { pos, kds, guest, kiosk }
+
 class ThemePreviewPane extends StatelessWidget {
-  const ThemePreviewPane({super.key, required this.draft, required this.mode});
+  const ThemePreviewPane({
+    super.key,
+    required this.draft,
+    required this.mode,
+    this.surface = PreviewSurface.pos,
+  });
 
   final ThemeDraft draft;
   final Brightness mode;
+  final PreviewSurface surface;
 
   @override
   Widget build(BuildContext context) {
@@ -44,15 +55,23 @@ class ThemePreviewPane extends StatelessWidget {
               child: Container(
                 color: tokens.color.background.canvas,
                 child: ListView(
+                  key: ValueKey('theme-preview-${surface.name}'),
                   padding: EdgeInsets.all(tokens.spacing.lg),
                   children: [
-                    Text('Preview', style: themeData.textTheme.labelMedium),
-                    SizedBox(height: tokens.spacing.sm),
-                    const _BillPreview(),
-                    SizedBox(height: tokens.spacing.lg),
-                    const _FormPreview(),
-                    SizedBox(height: tokens.spacing.lg),
-                    const _StatusPreview(),
+                    ...switch (surface) {
+                      PreviewSurface.pos => [
+                          const _TilesPreview(),
+                          SizedBox(height: tokens.spacing.md),
+                          const _BillPreview(),
+                          SizedBox(height: tokens.spacing.lg),
+                          const _FormPreview(),
+                          SizedBox(height: tokens.spacing.lg),
+                          const _StatusPreview(),
+                        ],
+                      PreviewSurface.kds => [const _KdsPreview()],
+                      PreviewSurface.guest => [const _GuestPreview()],
+                      PreviewSurface.kiosk => [const _KioskPreview()],
+                    },
                   ],
                 ),
               ),
@@ -126,6 +145,181 @@ class _BillPreview extends StatelessWidget {
               children: [
                 Text('Total', style: text.titleLarge),
                 Text('₹283.50', style: text.titleLarge),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+const _previewItems = [
+  ('Chicken 65', '320'),
+  ('Paneer tikka', '290'),
+  ('Kingfisher', '240'),
+  ('Old Monk', '180'),
+  ('Lime soda', '130'),
+  ('Biryani', '360'),
+];
+
+/// Till product tiles: small text on a card, the commonest contrast failure.
+class _TilesPreview extends StatelessWidget {
+  const _TilesPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    return GridView.count(
+      crossAxisCount: 3,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: t.spacing.sm,
+      crossAxisSpacing: t.spacing.sm,
+      childAspectRatio: 1.6,
+      children: [
+        for (final (name, price) in _previewItems)
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: EdgeInsets.all(t.spacing.sm),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(name, style: text.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text('₹$price', style: text.bodySmall?.copyWith(color: t.color.content.secondary)),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Two kitchen tickets: one on time, one late.
+class _KdsPreview extends StatelessWidget {
+  const _KdsPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    Widget ticket(String table, String time, Color head, List<String> lines) => Expanded(
+          child: Card(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  color: head,
+                  padding: EdgeInsets.all(t.spacing.sm),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(table, style: text.titleSmall?.copyWith(color: t.color.content.onAccent))),
+                      Text(time, style: text.titleMedium?.copyWith(color: t.color.content.onAccent)),
+                    ],
+                  ),
+                ),
+                for (final line in lines)
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: t.spacing.sm, vertical: t.spacing.xs),
+                    child: Text(line, style: text.bodyMedium),
+                  ),
+                Padding(
+                  padding: EdgeInsets.all(t.spacing.sm),
+                  child: ElevatedButton(onPressed: () {}, child: const Text('Bump')),
+                ),
+              ],
+            ),
+          ),
+        );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ticket('T4', '04:12', t.color.background.success, ['2 × Chicken 65', '1 × Biryani']),
+        SizedBox(width: t.spacing.sm),
+        ticket('T9', '17:40', t.color.background.danger, ['3 × Paneer tikka', 'No onion']),
+      ],
+    );
+  }
+}
+
+/// A guest's phone menu: dish rows with an ADD button.
+class _GuestPreview extends StatelessWidget {
+  const _GuestPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 320),
+        child: Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: EdgeInsets.all(t.spacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Table 4 · Starters', style: text.titleMedium),
+                SizedBox(height: t.spacing.sm),
+                for (final (name, price) in _previewItems.take(4))
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: t.spacing.xs),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(name, style: text.bodyMedium),
+                              Text('₹$price · Serves 2', style: text.bodySmall?.copyWith(color: t.color.content.muted)),
+                            ],
+                          ),
+                        ),
+                        OutlinedButton(onPressed: () {}, child: const Text('ADD')),
+                      ],
+                    ),
+                  ),
+                SizedBox(height: t.spacing.sm),
+                ElevatedButton(onPressed: () {}, child: const Text('View cart · 2 items')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The self-order kiosk's welcome: big type, big buttons.
+class _KioskPreview extends StatelessWidget {
+  const _KioskPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: EdgeInsets.all(t.spacing.xl),
+        child: Column(
+          children: [
+            Text('Welcome', style: text.displaySmall),
+            SizedBox(height: t.spacing.xs),
+            Text('Tap to start your order', style: text.bodyLarge?.copyWith(color: t.color.content.secondary)),
+            SizedBox(height: t.spacing.lg),
+            Row(
+              children: [
+                Expanded(child: OutlinedButton(onPressed: () {}, child: const Text('Eat here'))),
+                SizedBox(width: t.spacing.md),
+                Expanded(child: ElevatedButton(onPressed: () {}, child: const Text('Take away'))),
               ],
             ),
           ],
