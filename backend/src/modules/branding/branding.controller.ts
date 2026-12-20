@@ -47,8 +47,10 @@ export class BrandingController {
   }
 
   @Public()
-  @Get('serve/:blobPath(*)')
-  async serve(@Param('blobPath') blobPath: string, @Res() res: Response) {
+  @Get('serve/*blobPath')
+  async serve(@Param('blobPath') blobPath: string | string[], @Res() res: Response) {
+    // Express 5 gives the wildcard as path segments.
+    blobPath = Array.isArray(blobPath) ? blobPath.join('/') : blobPath;
     const { buffer, mimeType } = await this.svc.serveLogo(blobPath);
     res.setHeader('Content-Type', mimeType);
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
