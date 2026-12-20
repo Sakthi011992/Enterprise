@@ -1,0 +1,101 @@
+// Size tokens for the Dec 2026 redesigns of the Kitchen display, Dashboard
+// and Menu (Designer audit PR #30, options KDS A, Dashboard B, Menu B).
+//
+// Why a separate set: the token JSON contract (`ThemeTokens`) has no size
+// group, and a new required key would make every stored theme fail to parse.
+// Colours always come from the active theme; only sizes live here, the same
+// way `PosTokens` and `NavTokens` do.
+
+/// Kitchen display sizes, in logical px.
+abstract final class KdsTokens {
+  /// Narrowest a ticket gets before the board drops a ticket column.
+  static const double ticketMinWidth = 260;
+
+  /// Coloured ticket header (age, icon, label, timer).
+  static const double headerHeight = 48;
+
+  /// Item line text and its modifier line, at text size 100 %.
+  static const double itemText = 18;
+  static const double modifierText = 14;
+
+  /// Age timer in the ticket header.
+  static const double timerText = 22;
+
+  /// Text size steps for the A− / A+ buttons (per device).
+  static const List<double> textScales = [0.85, 1.0, 1.15, 1.3, 1.5];
+
+  /// Width at which the board shows New wider than the other columns.
+  static const double wideBoard = 1024;
+}
+
+/// Dashboard sizes, in logical px.
+abstract final class DashTokens {
+  /// Narrowest a KPI card gets before the strip wraps to two rows.
+  static const double kpiMinWidth = 200;
+
+  /// Sparkline in a KPI card.
+  static const double sparkWidth = 72;
+  static const double sparkHeight = 24;
+
+  /// Hourly sales chart height.
+  static const double chartHeight = 220;
+
+  /// Right-hand column (Right now, Payments) on tablet and web.
+  static const double sideColumn = 300;
+
+  /// Payment mix bar.
+  static const double mixBarHeight = 10;
+
+  /// Width at which the chart and the side column sit side by side.
+  static const double wideBreakpoint = 900;
+}
+
+/// Menu & products sizes, in logical px.
+abstract final class MenuTokens {
+  /// Side editor on tablet and web.
+  static const double editorWidth = 380;
+
+  /// Width at which the editor opens beside the list instead of full screen.
+  static const double sideEditorBreakpoint = 1000;
+
+  /// Price column in the product table.
+  static const double priceColumn = 120;
+
+  /// Tax column in the product table.
+  static const double taxColumn = 130;
+
+  /// Status column in the product table.
+  static const double statusColumn = 130;
+
+  /// Till tile preview in the editor.
+  static const double previewWidth = 180;
+
+  /// Category column in the product table.
+  static const double categoryColumn = 160;
+
+  /// Product table row height (also the tap target).
+  static const double rowHeight = 56;
+
+  /// Below this list width the table drops the category and tax columns.
+  static const double tableBreakpoint = 720;
+
+  /// Widest the floating bulk bar grows.
+  static const double bulkBarMaxWidth = 760;
+}
+
+/// Categorical chart colours (identity, not status), first slots of the
+/// validated default data-viz palette, in fixed order: never cycled, never
+/// reused for status. Light and dark are separately stepped for their surface.
+/// Used by the dashboard payment mix (UPI, Cash, Card); "Other" uses the
+/// theme's muted text colour.
+abstract final class ChartTokens {
+  static const List<int> seriesLight = [0xFF257DE0, 0xFFF47230, 0xFF00B894];
+  static const List<int> seriesDark = [0xFF338CED, 0xFFE76624, 0xFF00A888];
+
+  /// Rounded data end of a bar, and the surface gap between adjacent fills.
+  static const double barEndRadius = 4;
+  static const double fillGap = 2;
+
+  /// Comparison line and sparkline stroke.
+  static const double lineWidth = 2;
+}

@@ -8,6 +8,8 @@ import 'package:pos_billing/core/auth/session_controller.dart';
 import 'package:pos_billing/core/shell/outlet_switcher.dart';
 import 'package:pos_billing/core/theme/theme_providers.dart';
 import 'package:pos_billing/features/auth/presentation/outlet_picker_screen.dart';
+import 'package:pos_billing/features/reports/data/overview_models.dart';
+import 'package:pos_billing/features/reports/presentation/dashboard_overview.dart';
 import 'package:pos_billing/features/reports/presentation/dashboard_screen.dart';
 
 import '../guest_requests/guest_test_helpers.dart';
@@ -223,14 +225,20 @@ void main() {
   });
 
   group('dashboard chips', () {
-    Override dashData() => dashboardDataProvider.overrideWith((ref) async => {
-          'summary': {
-            'today': {'revenue': '12000.00', 'ordersCount': 40, 'taxCollected': '600.00'},
-            'monthly': {'revenue': '250000.00', 'taxCollected': '12500.00'},
+    Override dashData() => dashboardOverviewProvider.overrideWith((ref, period) async => Overview.fromJson({
+          'period': period,
+          'compareLabel': 'same day last week',
+          'kpis': {
+            'netSales': {'value': 12000, 'previous': 10000, 'changePct': 20, 'spark': [0, 5000, 7000]},
+            'bills': {'value': 40, 'previous': 40, 'changePct': 0, 'spark': []},
+            'avgBill': {'value': 315, 'previous': 300, 'changePct': 5, 'spark': []},
+            'guests': {'value': 90, 'previous': 0, 'changePct': null, 'spark': []},
           },
-          'top': <Map>[],
-          'recent': <Map>[],
-        });
+          'sales': {'bucket': 'hour', 'startsAt': '2026-12-20T05:00:00Z', 'current': [0, 5000, 7000], 'previous': [0, 4000, 6000]},
+          'topItems': [],
+          'payments': {'total': 0, 'rows': []},
+          'rightNow': {'openTables': 3, 'totalTables': 12},
+        }));
 
     Future<List<String>> openDashboard(WidgetTester tester, {Session? session}) async {
       final s = session ?? moSession();
@@ -255,7 +263,7 @@ void main() {
       expect(find.byKey(const ValueKey('mo-dash-chip-all')), findsOneWidget);
       // The outlet's own figures show until All is picked.
       expect(find.byKey(const ValueKey('mo-dash-all-panel')), findsNothing);
-      expect(find.text('Today Revenue'), findsOneWidget);
+      expect(find.byKey(const ValueKey('dash-kpi-net')), findsOneWidget);
     });
 
     testWidgets('All shows today across outlets from /ho/summary', (tester) async {
@@ -267,13 +275,13 @@ void main() {
       expect(moText(tester, 'mo-dash-all-line'), '301 orders · 590 covers · +8.7% vs yesterday');
       expect(find.byKey(const ValueKey('mo-dash-all-row-o-roof')), findsOneWidget);
       expect(moText(tester, 'mo-dash-all-approvals'), '2 approvals are waiting');
-      expect(find.text('Today Revenue'), findsNothing);
+      expect(find.byKey(const ValueKey('dash-kpi-net')), findsNothing);
 
       // Back to the outlet's own dashboard.
       await tapKey(tester, 'mo-dash-chip-o-main');
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('mo-dash-all-panel')), findsNothing);
-      expect(find.text('Today Revenue'), findsOneWidget);
+      expect(find.byKey(const ValueKey('dash-kpi-net')), findsOneWidget);
     });
 
     testWidgets('another outlet chip switches to that outlet', (tester) async {

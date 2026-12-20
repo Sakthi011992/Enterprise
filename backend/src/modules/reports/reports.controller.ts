@@ -4,6 +4,7 @@ import { AuthUser, CurrentUser } from '../../common/decorators/current-user.deco
 import { ChannelReportService } from './channel-report.service';
 import { ChannelReportQuery } from './dto/channel-report.dto';
 import { ReportsService } from './reports.service';
+import { OverviewService } from './overview.service';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Can } from '../../common/decorators/can.decorator';
 
@@ -16,12 +17,19 @@ export class ReportsController {
   constructor(
     private readonly reports: ReportsService,
     private readonly channelReport: ChannelReportService, // Phase 10 N-D
+    private readonly overview: OverviewService, // Dec 2026 dashboard redesign
   ) {}
 
   @Get('dashboard')
   @ApiOperation({ summary: 'Today + monthly revenue and tax' })
   dashboard() {
     return this.reports.dashboard();
+  }
+
+  @Get('overview')
+  @ApiOperation({ summary: 'Dashboard: KPIs vs the comparison window, sales by hour or day, top items, payment mix and right now (this outlet)' })
+  overviewFor(@Query('period') period: string | undefined, @CurrentUser() auth: AuthUser) {
+    return this.overview.get(auth, period ?? 'today');
   }
 
   @Get('top-products')

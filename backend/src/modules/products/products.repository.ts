@@ -8,7 +8,20 @@ export class ProductsRepository {
 
   findAll(where: Prisma.ProductWhereInput, skip: number, take: number) {
     return this.prisma.$transaction([
-      this.prisma.product.findMany({ where, skip, take, orderBy: { name: 'asc' } }),
+      // Active variants ride along so the menu list can show a price range without a call per row.
+      this.prisma.product.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { name: 'asc' },
+        include: {
+          variants: {
+            where: { isActive: true },
+            select: { id: true, name: true, price: true, isDefault: true, sortOrder: true },
+            orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+          },
+        },
+      }),
       this.prisma.product.count({ where }),
     ]);
   }
