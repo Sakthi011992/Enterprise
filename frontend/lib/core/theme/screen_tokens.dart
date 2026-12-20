@@ -143,3 +143,44 @@ abstract final class KeypadTokens {
   /// Widest the keypad grows on tablet and web.
   static const double maxWidth = 420;
 }
+
+/// Guest-facing pages: booking, queue, QR ordering, online ordering, kiosk.
+abstract final class GuestTokens {
+  /// Booking: date chips shown before "More dates", and their size.
+  static const int dateChips = 8;
+  static const double dateChipWidth = 56;
+  static const double dateChipHeight = 64;
+
+  /// Booking: party sizes shown as buttons; larger parties use a picker.
+  static const int partyButtons = 8;
+  /// Area choice on booking: names need room, so the bar scrolls on a phone.
+  static const double areaSegment = 96;
+  static const double minSegment = 36;
+
+  /// Queue status: the big position number.
+  static const double positionSize = 72;
+
+  /// Dish card photo and the veg / non-veg mark.
+  static const double dishPhoto = 96;
+  static const double foodMark = 14;
+
+  /// Online board: the accept countdown ring.
+  static const double countdownRing = 36;
+
+  /// Kiosk: headline size, QR size.
+  static const double kioskHeadline = 64;
+  static const double kioskHeadlinePhone = 36;
+  static const double kioskQr = 120;
+
+  /// Online ordering: "Your order" panel beside the menu on wide screens.
+  static const double orderPanelWidth = 340;
+  static const double orderPanelBreakpoint = 1100;
+}
+
+/// Online orders board.
+class OnlineTokens {
+  OnlineTokens._();
+
+  /// Below this card width Accept and Reject stack instead of sitting side by side.
+  static const double cardButtonsRowMin = 220;
+}

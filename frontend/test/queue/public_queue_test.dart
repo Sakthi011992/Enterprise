@@ -187,7 +187,7 @@ void main() {
       await _pumpStatus(tester, MockPublicQueueRepository(seed: _entry(PublicQueueStatus.waiting)));
       expect(find.text('Pegs & Bottles'), findsOneWidget);
       expect(find.text('W-014'), findsOneWidget);
-      expect(find.text('You are number 3 in line'), findsOneWidget);
+      expect(find.text('3rd'), findsOneWidget);
       expect(find.text('about 25 min'), findsOneWidget);
       expect(find.byKey(const Key('queue-public-leave')), findsOneWidget);
     });

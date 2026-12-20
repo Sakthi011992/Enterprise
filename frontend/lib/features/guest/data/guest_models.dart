@@ -206,6 +206,7 @@ class GuestProduct {
     this.isAlcohol = false,
     this.featured = false,
     this.imageUrl,
+    this.foodType,
     this.variants = const [],
     this.modifierGroups = const [],
   });
@@ -224,8 +225,13 @@ class GuestProduct {
   final bool isAlcohol;
   final bool featured;
   final String? imageUrl;
+
+  /// VEG, NON_VEG or EGG; null when the menu doesn't say (drinks, mostly).
+  final String? foodType;
   final List<GuestVariant> variants;
   final List<PosModifierGroup> modifierGroups;
+
+  bool get isVeg => foodType == 'VEG';
 
   bool get discounted => basePrice != null && basePrice! > price;
 
@@ -246,6 +252,7 @@ class GuestProduct {
       isAlcohol: readBool(j, 'isAlcohol'),
       featured: readBool(j, 'featured') || readBool(j, 'popular'),
       imageUrl: readStringOrNull(j, 'imageUrl'),
+      foodType: readStringOrNull(j, 'foodType')?.toUpperCase(),
       variants: variants,
       modifierGroups: [
         for (final g in asMaps(j['modifierGroups'])) PosModifierGroup.fromJson(g),

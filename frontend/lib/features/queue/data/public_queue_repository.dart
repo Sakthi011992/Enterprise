@@ -102,9 +102,13 @@ class PublicQueueEntry {
     this.etaMinutes,
     this.calledAt,
     this.graceUntil,
+    this.partySize,
+    this.joinedAt,
   });
 
   final String outletName;
+  final int? partySize;
+  final DateTime? joinedAt;
   final String token;
   final PublicQueueStatus status;
   final int? position;
@@ -126,6 +130,8 @@ class PublicQueueEntry {
         etaMinutes: (json['etaMinutes'] as num?)?.toInt(),
         calledAt: DateTime.tryParse((json['calledAt'] ?? '').toString()),
         graceUntil: DateTime.tryParse((json['graceUntil'] ?? '').toString()),
+        partySize: (json['partySize'] as num?)?.toInt(),
+        joinedAt: DateTime.tryParse((json['joinedAt'] ?? '').toString()),
       );
 }
 

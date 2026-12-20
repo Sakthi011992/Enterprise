@@ -67,11 +67,10 @@ bool _enabled(WidgetTester tester, String key) {
   return button.onPressed != null;
 }
 
-Future<void> _pickParty(WidgetTester tester, String label) async {
-  await tester.ensureVisible(find.byKey(const Key('res-pub-party')));
-  await tester.tap(find.byKey(const Key('res-pub-party')));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(label).last);
+Future<void> _pickParty(WidgetTester tester, int n) async {
+  final key = Key('res-pub-party-$n');
+  await tester.ensureVisible(find.byKey(key));
+  await tester.tap(find.byKey(key));
   await _settle(tester);
 }
 
@@ -152,7 +151,7 @@ void main() {
 
     testWidgets('a big party shows the deposit as payable at the venue', (tester) async {
       await _pump(tester, const PublicBookingScreen(outletCode: 'PB01'), MockPublicBookingRepository());
-      await _pickParty(tester, '6 people');
+      await _pickParty(tester, 6);
 
       expect(
         find.text('A deposit of ₹1,500 is payable at the venue. It is taken off your bill.'),

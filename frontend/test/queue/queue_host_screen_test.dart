@@ -109,6 +109,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.log, contains('call:q-w008'));
 
+      await tester.ensureVisible(find.byKey(const ValueKey('queue-menu-q-w012')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('queue-menu-q-w012')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('menu-q-w012-hold')));

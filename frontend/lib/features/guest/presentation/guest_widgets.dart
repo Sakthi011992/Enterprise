@@ -370,7 +370,7 @@ class GuestPrice extends StatelessWidget {
   }
 }
 
-/// Round "+" outline button.
+/// "ADD" outline button that sits on a dish photo.
 class AddButton extends StatelessWidget {
   const AddButton({super.key, required this.onTap, required this.label});
 
@@ -380,21 +380,24 @@ class AddButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = GuestPalette(context);
+    final t = p.t;
     return Semantics(
       button: true,
       label: label,
+      excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(t.radius.md),
         child: Container(
-          width: 36,
-          height: 36,
+          width: GuestTokens.dishPhoto * 0.8,
+          height: t.spacing.xl + t.spacing.xs,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            border: Border.all(color: p.accent, width: 1.5),
-            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: p.accent, width: t.borderWidth.thick * 0.75),
+            borderRadius: BorderRadius.circular(t.radius.md),
           ),
-          child: Icon(Icons.add, size: 20, color: p.accent),
+          child: Text('ADD',
+              style: p.body(t.typography.label.size, weight: FontWeight.w800, color: p.accent)),
         ),
       ),
     );

@@ -15,9 +15,18 @@ final guestLightTokensProvider = Provider<ThemeTokens?>((ref) {
   }
 });
 
-/// The guest app is light-only in v1 (Q-12). This forces the light token set
-/// and a light [ThemeData] below it, whatever the staff app's mode is, and
-/// sets the POS density (52 px touch targets).
+/// Dark tokens of the outlet's assigned theme, or null before one has loaded.
+final guestDarkTokensProvider = Provider<ThemeTokens?>((ref) {
+  try {
+    return ref.watch(themeControllerProvider).tokens?.dark;
+  } catch (_) {
+    return null;
+  }
+});
+
+/// The guest app follows the guest's phone: light, or dark when the phone is
+/// in dark mode and the outlet's theme has a dark half. The staff app's own
+/// mode doesn't matter here. Also sets the POS density (52 px touch targets).
 class GuestThemeScope extends ConsumerWidget {
   const GuestThemeScope({super.key, required this.child});
 
@@ -28,11 +37,15 @@ class GuestThemeScope extends ConsumerWidget {
     final ambient = Theme.of(context).brightness == Brightness.light
         ? _maybeTokens(context)
         : null;
-    final tokens = ref.watch(guestLightTokensProvider) ?? ambient ?? pegsLightTokens;
+    final light = ref.watch(guestLightTokensProvider) ?? ambient ?? pegsLightTokens;
+    final dark = MediaQuery.platformBrightnessOf(context) == Brightness.dark
+        ? ref.watch(guestDarkTokensProvider)
+        : null;
+    final tokens = dark ?? light;
     return TokenTheme(
       tokens: tokens,
       child: Theme(
-        data: AppTheme.from(tokens, Brightness.light),
+        data: AppTheme.from(tokens, dark == null ? Brightness.light : Brightness.dark),
         child: DensityScope(density: AppDensity.pos, child: child),
       ),
     );
