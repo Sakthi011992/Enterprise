@@ -46,7 +46,7 @@ Workstreams S-A … S-H were merged into `phase-11-saas-monitoring-ai`. Details 
 | Shared | `CHANNEL_SECRET_KEY` (also encrypts TOTP secrets) |
 
 ## Seed logins
-- **Platform:** `superadmin@platform.local` / `Platform@123` and `support@platform.local` / `Support@123`. The TOTP is enrolled at first sign-in.
+- **Platform:** no fixed login (changed Dec 2026). Console users come from `PLATFORM_ADMIN_EMAIL` / `PLATFORM_ADMIN_PASSWORD` and `PLATFORM_SUPPORT_EMAIL` / `PLATFORM_SUPPORT_PASSWORD`. A local seed without them creates `superadmin@platform.local` with a random password printed in the seed output. The TOTP is enrolled at first sign-in.
 - **Tenants:**
 
 | Tenant | Plan | Login |
