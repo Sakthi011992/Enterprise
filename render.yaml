@@ -31,6 +31,10 @@ services:
         generateValue: true
       - key: PLATFORM_JWT_SECRET
         generateValue: true
+      # Render puts one proxy in front of the service: rate limits and the platform
+      # IP allow-list need the caller's address, not the proxy's.
+      - key: TRUST_PROXY
+        value: "1"
       - key: CORS_ORIGIN
         value: "*"
       - key: STORAGE_DRIVER

@@ -106,6 +106,7 @@ export class ActionsService {
         personaKey: target.persona.key,
         tokenVersion: target.user.tokenVersion,
         imp: platformUserId,
+        sid: session.id, // checked on every request: the token dies with the session
       },
       { secret: this.config.get<string>('JWT_ACCESS_SECRET'), expiresIn: ttlSec },
     );

@@ -23,6 +23,14 @@ export class AuthRepository {
     });
   }
 
+  /** Support session behind a "view as" token (no tenant scope: runs before the tenant context is set). */
+  findSupportSessionForViewAs(id: string) {
+    return this.prisma.supportSession.findUnique({
+      where: { id },
+      select: { tenantId: true, status: true, scope: true, endsAt: true },
+    });
+  }
+
   /** Active, non-deleted user by id. Used on every authenticated request and on refresh. */
   findActiveUser(id: string) {
     return this.prisma.user.findFirst({ where: { id, deletedAt: null, isActive: true } });

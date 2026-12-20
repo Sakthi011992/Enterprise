@@ -12,9 +12,12 @@ import { hashToken } from './token.util';
 import { legacyRoleFor } from './legacy-role';
 import { PASSWORD_RESET_NOTIFIER, PasswordResetNotifier } from './password-reset.notifier';
 import { PinLoginDto } from './dto/auth.dto';
+import { LoginThrottle } from '../platform/auth/login-throttle';
 
 const MAX_PIN_ATTEMPTS = 3;
 const PIN_LOCK_MS = 5 * 60_000;
+const MAX_PASSWORD_FAILURES = 5;
+const PASSWORD_LOCK_MS = 15 * 60_000;
 const RESET_TOKEN_TTL_MS = 30 * 60_000;
 const SELECTION_TOKEN_TTL = '5m';
 
@@ -27,6 +30,11 @@ export interface DeviceOutletContext {
 
 @Injectable()
 export class AuthService {
+  /** Failed password sign-ins per username, in memory (per server process). */
+  readonly loginThrottle = new LoginThrottle(MAX_PASSWORD_FAILURES, PASSWORD_LOCK_MS);
+  /** Replaceable in specs. */
+  clock: () => Date = () => new Date();
+
   constructor(
     private repo: AuthRepository,
     private jwt: JwtService,
@@ -39,15 +47,34 @@ export class AuthService {
   // Password login, outlet selection, session
   // ---------------------------------------------------------------------------
 
+  /**
+   * Password sign-in. Five wrong passwords for one username lock that username
+   * for 15 minutes (429 TOO_MANY_ATTEMPTS), like the PIN and platform sign-ins.
+   * Unknown usernames count too, so the reply does not reveal which names exist.
+   */
   async login(username: string, password: string) {
+    const key = username.trim();
+    const now = this.clock().getTime();
+    const until = this.loginThrottle.lockedUntil(key, now);
+    if (until) throw this.tooManyAttempts(until);
+
     const user = await this.repo.findUserByUsername(username);
-    if (!user || !user.isActive || user.deletedAt || !user.tenant.isActive || !user.passwordHash) {
+    const ok =
+      !!user && user.isActive && !user.deletedAt && user.tenant.isActive && !!user.passwordHash &&
+      (await bcrypt.compare(password, user.passwordHash));
+    if (!ok || !user) {
+      const lockedUntil = this.loginThrottle.fail(key, now);
+      if (lockedUntil) throw this.tooManyAttempts(lockedUntil);
       throw apiError(401, 'INVALID_CREDENTIALS', 'Invalid credentials');
     }
-    const ok = await bcrypt.compare(password, user.passwordHash);
-    if (!ok) throw apiError(401, 'INVALID_CREDENTIALS', 'Invalid credentials');
-
+    this.loginThrottle.reset(key);
     return this.completeLogin(user.id, user.tenantId);
+  }
+
+  private tooManyAttempts(lockedUntilMs: number) {
+    return apiError(429, 'TOO_MANY_ATTEMPTS', 'Too many failed attempts. Try again in a few minutes.', {
+      lockedUntil: new Date(lockedUntilMs).toISOString(),
+    });
   }
 
   /**

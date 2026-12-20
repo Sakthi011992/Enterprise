@@ -8,6 +8,7 @@ import { apiError } from '../../common/filters/api-error';
 import { PermissionsService } from '../personas/permissions.service';
 import { AuthRepository } from './auth.repository';
 import { legacyRoleFor } from './legacy-role';
+import { ViewAsCheck } from './view-as-check';
 
 export interface JwtPayload {
   sub: string;
@@ -21,10 +22,15 @@ export interface JwtPayload {
   purpose?: string;
   /** Guest tokens carry kind 'guest' (and a separate secret); they never authenticate staff routes. */
   kind?: string;
+  /** Support "view as" tokens: the platform user id, and the support session that allows it. */
+  imp?: string;
+  sid?: string;
 }
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
+  private readonly viewAs: ViewAsCheck;
+
   constructor(
     config: ConfigService,
     private repo: AuthRepository,
@@ -35,6 +41,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       ignoreExpiration: false,
       secretOrKey: config.get<string>('JWT_ACCESS_SECRET'),
     });
+    this.viewAs = new ViewAsCheck((id) => this.repo.findSupportSessionForViewAs(id));
   }
 
   /**
@@ -45,6 +52,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     assertNotPlatformToken(payload); // Phase 11 S-B
     if (!payload || payload.purpose || payload.kind || !payload.tenantId || !payload.outletId) {
       throw new UnauthorizedException('Invalid or revoked token');
+    }
+    if (payload.imp && !(await this.viewAs.allowed(payload.sid, payload.tenantId))) {
+      throw apiError(401, 'SUPPORT_SESSION_ENDED', 'The support session has ended');
     }
 
     const user = await this.repo.findActiveUser(payload.sub);

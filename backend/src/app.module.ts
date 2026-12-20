@@ -1,6 +1,8 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AppThrottlerGuard, rateLimitOptions } from './common/security/rate-limit';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
@@ -177,8 +179,11 @@ import { SubscriptionModule } from './modules/subscription/subscription.module';
     SupportModule,
     AiModule, // Phase 11 S-E: /ai/**
     PlatformModule, // Phase 11 S-B: /platform/** (global)
+    ThrottlerModule.forRoot(rateLimitOptions()),
   ],
   providers: [
+    // Security hardening (Dec 2026): per-address rate limits run first (src/common/security/rate-limit.ts).
+    { provide: APP_GUARD, useClass: AppThrottlerGuard },
     // Registration order is run order: authenticate, then @Can, then legacy @Roles.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: PermissionGuard },
