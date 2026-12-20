@@ -5,6 +5,8 @@ import '../../../core/auth/permission_keys.dart';
 import '../../../core/auth/permissions.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/ui/ui.dart';
+import '../../accounting/data/accounting_models.dart' show dateToWire;
+import '../../pos/presentation/pos_format.dart' show formatWire;
 import '../data/hr_models.dart';
 import '../data/hr_providers.dart';
 import '../domain/hr_rules.dart';
@@ -30,13 +32,16 @@ import 'shift_editor.dart';
       return (bg: e.dangerSubtle, fg: e.onDangerSubtle);
     case 'brass':
       return (bg: e.brassSubtle, fg: e.onBrassSubtle);
+    case 'accentSubtle':
+      return (bg: e.accentSubtle, fg: e.onAccentSubtle);
     default:
       return (bg: e.neutralSubtle, fg: e.onNeutralSubtle);
   }
 }
 
-/// The Roster tab: the week grid (staff rows by days) with hours and labour cost, or one
-/// card per staff member on a phone. Tapping a pill edits it, tapping Off adds a shift.
+/// The Roster tab (board `6. Staff and shifts`): a week grid of shift blocks coloured
+/// by role, with labour cost and its share of forecast sales under each day. On a
+/// phone it is one day at a time. Tapping a block edits it, tapping Off adds a shift.
 class RosterTab extends ConsumerStatefulWidget {
   const RosterTab({super.key});
 
@@ -132,7 +137,7 @@ class _RosterTabState extends ConsumerState<RosterTab> {
                 Expanded(child: body),
                 SizedBox(width: t.spacing.md),
                 SizedBox(
-                  width: 360,
+                  width: BackOfficeTokens.detailWidth,
                   child: AppCard(
                     child: ShiftEditor(
                       key: ValueKey('hr-shift-editor-${inline.shift?.id ?? '${inline.staffId}-${inline.date}'}'),
@@ -152,7 +157,22 @@ class _RosterTabState extends ConsumerState<RosterTab> {
   }
 }
 
-/// Week navigation, the draft or published badge, the template legend and the labour cost.
+/// The role a shift block is coloured by, as a template colour name.
+String hrRoleColor(HrRoleGroup g) => switch (g) {
+      HrRoleGroup.floor => 'success',
+      HrRoleGroup.bar => 'info',
+      HrRoleGroup.kitchen => 'warning',
+      HrRoleGroup.manager => 'accentSubtle',
+    };
+
+String hrRoleLabel(HrRoleGroup g) => switch (g) {
+      HrRoleGroup.floor => 'Floor',
+      HrRoleGroup.bar => 'Bar',
+      HrRoleGroup.kitchen => 'Kitchen',
+      HrRoleGroup.manager => 'Manager',
+    };
+
+/// Week navigation, the draft or published badge and the week's labour cost.
 class _WeekBar extends ConsumerWidget {
   const _WeekBar({required this.week, required this.roster, required this.templates});
 
@@ -184,81 +204,85 @@ class _WeekBar extends ConsumerWidget {
         : (r.labourCostPercent == null
             ? l.hr_roster_labour_none
             : l.hr_roster_labour(percentText(r.labourCostPercent!)));
+    final muted = TextStyle(color: t.color.content.secondary);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final picker = Container(
+      decoration: BoxDecoration(
+        color: context.pos.card,
+        borderRadius: BorderRadius.circular(t.radius.pill),
+        border: Border.all(color: context.pos.cardBorder, width: t.borderWidth.hairline),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppIconButton(
+            key: const ValueKey('hr-week-prev'),
+            icon: Icons.chevron_left,
+            tooltip: l.hr_week_prev,
+            onPressed: () => go(addDaysWire(week, -7)),
+          ),
+          Text(
+            weekRangeLabel(week),
+            key: const ValueKey('hr-week-title'),
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          AppIconButton(
+            key: const ValueKey('hr-week-next'),
+            icon: Icons.chevron_right,
+            tooltip: l.hr_week_next,
+            onPressed: () => go(addDaysWire(week, 7)),
+          ),
+        ],
+      ),
+    );
+
+    return Wrap(
+      spacing: t.spacing.sm,
+      runSpacing: t.spacing.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Wrap(
-          spacing: t.spacing.sm,
-          runSpacing: t.spacing.sm,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            AppIconButton(
-              key: const ValueKey('hr-week-prev'),
-              icon: Icons.chevron_left,
-              tooltip: l.hr_week_prev,
-              onPressed: () => go(addDaysWire(week, -7)),
-            ),
-            Text(
-              l.hr_roster_week(weekRangeLabel(week)),
-              key: const ValueKey('hr-week-title'),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            AppIconButton(
-              key: const ValueKey('hr-week-next'),
-              icon: Icons.chevron_right,
-              tooltip: l.hr_week_next,
-              onPressed: () => go(addDaysWire(week, 7)),
-            ),
-            if (week != current)
-              AppButton(
-                key: const ValueKey('hr-week-today'),
-                label: l.hr_week_this,
-                size: AppControlSize.sm,
-                onPressed: () => go(current),
-              ),
-            status(),
-          ],
-        ),
-        SizedBox(height: t.spacing.sm),
-        Wrap(
-          spacing: t.spacing.sm,
-          runSpacing: t.spacing.xs,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            for (final tpl in templates.where((x) => x.active))
-              _LegendChip(template: tpl),
-            if (labour.isNotEmpty)
-              Text(labour, key: const ValueKey('hr-roster-labour'), style: TextStyle(color: t.color.content.secondary)),
-            if (r != null && r.uncostedStaff > 0)
-              Text(
-                l.hr_roster_uncosted(r.uncostedStaff),
-                key: const ValueKey('hr-roster-uncosted'),
-                style: TextStyle(color: t.color.content.secondary),
-              ),
-          ],
-        ),
+        picker,
+        if (week != current)
+          AppButton(
+            key: const ValueKey('hr-week-today'),
+            label: l.hr_week_this,
+            size: AppControlSize.sm,
+            onPressed: () => go(current),
+          ),
+        status(),
+        if (labour.isNotEmpty) Text(labour, key: const ValueKey('hr-roster-labour'), style: muted),
+        if (r != null && r.uncostedStaff > 0)
+          Text(l.hr_roster_uncosted(r.uncostedStaff), key: const ValueKey('hr-roster-uncosted'), style: muted),
       ],
     );
   }
 }
 
-class _LegendChip extends StatelessWidget {
-  const _LegendChip({required this.template});
-
-  final HrShiftTemplate template;
+/// "Tap a shift to change it · colours are roles: Floor Bar Kitchen Manager".
+class _RoleLegend extends StatelessWidget {
+  const _RoleLegend();
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final c = hrPillColors(context, template.color);
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: t.spacing.sm + 2, vertical: 3),
-      decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(t.radius.pill)),
-      child: Text(
-        '${template.name} ${timeRangeLabel(template.startTime, template.endTime)}',
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.fg),
-      ),
+    return Wrap(
+      key: const ValueKey('hr-role-legend'),
+      spacing: t.spacing.sm,
+      runSpacing: t.spacing.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('Tap a shift to change it, or Off to add one · colours are roles:',
+            style: TextStyle(fontSize: 12, color: t.color.content.secondary)),
+        for (final g in HrRoleGroup.values)
+          Builder(builder: (context) {
+            final c = hrPillColors(context, hrRoleColor(g));
+            return Container(
+              padding: EdgeInsets.symmetric(horizontal: t.spacing.sm, vertical: 2),
+              decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(t.radius.sm)),
+              child: Text(hrRoleLabel(g), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.fg)),
+            );
+          }),
+      ],
     );
   }
 }
@@ -281,57 +305,131 @@ class _RosterBody extends StatelessWidget {
         child: EmptyState(title: l.hr_roster_no_staff, message: l.hr_roster_no_staff_hint),
       );
     }
-    final colorOf = {for (final x in templates) x.id: x.color};
     final dates = weekDatesOf(roster.weekStart);
     return LayoutBuilder(builder: (context, c) {
       final wide = c.maxWidth >= hrTableMinWidth || MediaQuery.of(context).size.width >= hrTableMinWidth;
-      return wide
-          ? _Grid(roster: roster, dates: dates, colorOf: colorOf, canEdit: canEdit, onOpen: onOpen)
-          : _Cards(roster: roster, dates: dates, colorOf: colorOf, canEdit: canEdit, onOpen: onOpen);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          wide
+              ? _Grid(roster: roster, dates: dates, canEdit: canEdit, onOpen: onOpen)
+              : _DayView(roster: roster, dates: dates, canEdit: canEdit, onOpen: onOpen),
+          SizedBox(height: t.spacing.sm),
+          const _RoleLegend(),
+        ],
+      );
     });
   }
 }
 
-/// One shift as a pill: the template name (or the times) and the station.
-class HrShiftPill extends StatelessWidget {
-  const HrShiftPill({super.key, required this.shift, required this.color, this.onTap});
+/// Initials in a circle, as the roster's staff column shows them.
+class HrAvatar extends StatelessWidget {
+  const HrAvatar({super.key, required this.name});
 
-  final HrShift shift;
-  final String? color;
-  final VoidCallback? onTap;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
+    final initials = parts.isEmpty
+        ? '?'
+        : (parts.length == 1 ? parts.first.substring(0, 1) : '${parts.first[0]}${parts.last[0]}').toUpperCase();
+    return Container(
+      width: BackOfficeTokens.avatar,
+      height: BackOfficeTokens.avatar,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: context.ext.accentSubtle, shape: BoxShape.circle),
+      child: Text(initials, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.ext.onAccentSubtle)),
+    );
+  }
+}
+
+/// The staff cell: initials, name and role.
+class _StaffCell extends StatelessWidget {
+  const _StaffCell({required this.row, this.hours = true});
+
+  final HrRosterRow row;
+  final bool hours;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final c = hrPillColors(context, color);
-    final name = shift.templateName ?? timeRangeLabel(shift.startTime, shift.endTime);
-    final station = shift.stationName;
-    final text = station == null || station.isEmpty ? name : '$name · $station';
-    return Semantics(
-      button: onTap != null,
-      label: '${shift.staff.name} $text',
-      child: Material(
-        color: c.bg,
-        borderRadius: BorderRadius.circular(6),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(6),
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 32),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(6),
-              border: shift.isDraft
-                  ? Border.all(color: context.ext.accentSubtleBorder, width: t.borderWidth.thick)
-                  : null,
-            ),
-            alignment: Alignment.centerLeft,
-            child: ExcludeSemantics(
-              child: Text(
-                text,
+    final role = row.staff.designation?.trim().isNotEmpty == true
+        ? row.staff.designation!.trim()
+        : hrRoleLabel(roleGroupOf(row.staff.roleKey));
+    return Row(
+      children: [
+        HrAvatar(name: row.staff.name),
+        SizedBox(width: t.spacing.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(row.staff.name,
+                  key: ValueKey('hr-row-${row.staff.id}'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text(
+                hours ? '$role · ${minutesAsHours(row.minutes)} h' : role,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.fg),
+                style: TextStyle(fontSize: 12, color: t.color.content.secondary),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One shift as a block: the short times, coloured by the person's role. The
+/// station shows after the times when there is one.
+class HrShiftPill extends StatelessWidget {
+  const HrShiftPill({super.key, required this.shift, required this.group, this.onTap, this.showStation = true});
+
+  final HrShift shift;
+  final HrRoleGroup group;
+  final VoidCallback? onTap;
+  final bool showStation;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = hrPillColors(context, hrRoleColor(group));
+    final times = shortTimeRange(shift.startTime, shift.endTime);
+    final station = shift.stationName;
+    final text = !showStation || station == null || station.isEmpty ? times : '$times · $station';
+    final long = '${shift.templateName ?? ''} ${timeRangeLabel(shift.startTime, shift.endTime)}'.trim();
+    return Semantics(
+      button: onTap != null,
+      label: '${shift.staff.name} $long${station == null ? '' : ' $station'}',
+      child: Tooltip(
+        message: station == null || station.isEmpty ? long : '$long · $station',
+        child: Material(
+          color: c.bg,
+          borderRadius: BorderRadius.circular(t.radius.sm),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(t.radius.sm),
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: BackOfficeTokens.shiftBlockHeight),
+              padding: EdgeInsets.symmetric(horizontal: t.spacing.sm),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(t.radius.sm),
+                border: shift.isDraft
+                    ? Border.all(color: context.ext.accentSubtleBorder, width: t.borderWidth.thick)
+                    : null,
+              ),
+              alignment: Alignment.centerLeft,
+              child: ExcludeSemantics(
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.fg),
+                ),
               ),
             ),
           ),
@@ -341,7 +439,7 @@ class HrShiftPill extends StatelessWidget {
   }
 }
 
-/// The dashed "Off" cell; tapping it adds a shift for that day.
+/// A quiet "Off"; tapping it adds a shift for that day.
 class _OffCell extends StatelessWidget {
   const _OffCell({required this.staffId, required this.date, required this.canEdit, required this.onOpen});
 
@@ -356,43 +454,36 @@ class _OffCell extends StatelessWidget {
     final t = context.tokens;
     return InkWell(
       key: ValueKey('hr-off-$staffId-$date'),
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(t.radius.sm),
       onTap: canEdit ? () => onOpen(HrShiftTarget(staffId: staffId, date: date)) : null,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 32),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        constraints: const BoxConstraints(minHeight: BackOfficeTokens.shiftBlockHeight),
+        padding: EdgeInsets.symmetric(horizontal: t.spacing.sm),
         alignment: Alignment.centerLeft,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: t.color.border.standard, width: t.borderWidth.hairline),
-        ),
-        child: Text(l.hr_off, style: TextStyle(fontSize: 12, color: t.color.content.secondary)),
+        child: Text(l.hr_off, style: TextStyle(fontSize: 12, color: t.color.content.muted)),
       ),
     );
   }
 }
 
-Widget _dayCell(
-  HrRosterRow row,
-  String date,
-  Map<String, String?> colorOf,
-  bool canEdit,
-  void Function(HrShiftTarget) onOpen,
-) {
+Widget _dayCell(HrRosterRow row, String date, bool canEdit, void Function(HrShiftTarget) onOpen,
+    {bool showStation = true}) {
   final shifts = row.onDate(date);
   if (shifts.isEmpty) {
     return _OffCell(staffId: row.staff.id, date: date, canEdit: canEdit, onOpen: onOpen);
   }
+  final group = roleGroupOf(row.staff.roleKey);
   return Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      for (final s in shifts)
+      for (final (i, s) in shifts.indexed)
         Padding(
-          padding: const EdgeInsets.only(bottom: 4),
+          padding: EdgeInsets.only(top: i == 0 ? 0 : 4),
           child: HrShiftPill(
             key: ValueKey('hr-pill-${s.id}'),
             shift: s,
-            color: colorOf[s.templateId],
+            group: group,
+            showStation: showStation,
             onTap: canEdit ? () => onOpen(HrShiftTarget(shift: s)) : null,
           ),
         ),
@@ -419,18 +510,64 @@ class _HoursCell extends StatelessWidget {
   }
 }
 
+/// A day's labour cost and its share of forecast sales, with a warning above
+/// [hrLabourWarnPercent].
+class _LabourCell extends StatelessWidget {
+  const _LabourCell({required this.day, this.inline = false});
+
+  final HrRosterDay? day;
+  final bool inline;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final cost = day?.scheduledCost;
+    final pct = labourPercent(cost, day?.forecastSales);
+    final high = pct != null && pct > hrLabourWarnPercent;
+    final costText = cost == null ? '—' : formatWire(cost);
+    final pctText = pct == null ? 'no forecast' : '${pct.round()}%';
+    final pctWidget = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (high) ...[
+          Icon(Icons.warning_amber_rounded, size: 14, color: context.ext.onWarningSubtle),
+          const SizedBox(width: 2),
+        ],
+        Flexible(
+          child: Text(pctText,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: high ? FontWeight.w700 : FontWeight.w400,
+              color: high ? context.ext.onWarningSubtle : t.color.content.secondary,
+            )),
+        ),
+      ],
+    );
+    if (inline) {
+      return Row(mainAxisSize: MainAxisSize.min, children: [
+        Text(costText, style: TextStyle(fontSize: 12, color: t.color.content.secondary)),
+        Text(' · ', style: TextStyle(fontSize: 12, color: t.color.content.secondary)),
+        pctWidget,
+      ]);
+    }
+    return Column(
+      key: ValueKey('hr-labour-${day?.date}'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(costText, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+        pctWidget,
+      ],
+    );
+  }
+}
+
 class _Grid extends StatelessWidget {
-  const _Grid({
-    required this.roster,
-    required this.dates,
-    required this.colorOf,
-    required this.canEdit,
-    required this.onOpen,
-  });
+  const _Grid({required this.roster, required this.dates, required this.canEdit, required this.onOpen});
 
   final HrRoster roster;
   final List<String> dates;
-  final Map<String, String?> colorOf;
   final bool canEdit;
   final void Function(HrShiftTarget) onOpen;
 
@@ -438,122 +575,203 @@ class _Grid extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.hrL10n;
     final t = context.tokens;
-    final head = TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.color.content.secondary);
+    final head = TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.color.content.secondary, letterSpacing: 0.4);
+    final dayOf = {for (final d in roster.days) d.date: d};
+    Widget cell(Widget child) => Expanded(child: Padding(padding: EdgeInsets.symmetric(horizontal: t.spacing.xs / 2), child: child));
+    final divider = Divider(color: t.color.border.standard, height: t.borderWidth.hairline, thickness: t.borderWidth.hairline);
     return AppCard(
-      padding: EdgeInsets.all(t.spacing.md),
+      padding: EdgeInsets.zero,
       child: Column(
         key: const ValueKey('hr-roster-grid'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              SizedBox(width: 168, child: Text(l.hr_col_staff, style: head)),
-              for (final d in dates)
-                Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: Text(hrColumnLabel(d), style: head))),
-              SizedBox(width: 64, child: Text(l.hr_col_hours, style: head, textAlign: TextAlign.end)),
-            ],
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: t.spacing.md, vertical: t.spacing.sm),
+            child: Row(
+              children: [
+                SizedBox(width: BackOfficeTokens.staffColumn, child: Text(l.hr_col_staff.toUpperCase(), style: head)),
+                for (final d in dates) cell(Text(hrColumnLabel(d).toUpperCase(), style: head)),
+                SizedBox(width: BackOfficeTokens.hoursColumn, child: Text(l.hr_col_hours.toUpperCase(), style: head, textAlign: TextAlign.end)),
+              ],
+            ),
           ),
-          Divider(color: t.color.border.standard, height: t.spacing.md),
-          for (final row in roster.staff)
+          divider,
+          for (final row in roster.staff) ...[
             Padding(
-              padding: EdgeInsets.symmetric(vertical: t.spacing.xs),
+              padding: EdgeInsets.symmetric(horizontal: t.spacing.md, vertical: t.spacing.sm),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
+                  SizedBox(width: BackOfficeTokens.staffColumn, child: _StaffCell(row: row, hours: false)),
+                  for (final d in dates) cell(_dayCell(row, d, canEdit, onOpen, showStation: false)),
                   SizedBox(
-                    width: 168,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(row.staff.label, key: ValueKey('hr-row-${row.staff.id}'), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ),
-                  ),
-                  for (final d in dates)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: _dayCell(row, d, colorOf, canEdit, onOpen),
-                      ),
-                    ),
-                  SizedBox(
-                    width: 64,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Align(alignment: Alignment.centerRight, child: _HoursCell(row: row)),
-                    ),
+                    width: BackOfficeTokens.hoursColumn,
+                    child: Align(alignment: Alignment.centerRight, child: _HoursCell(row: row)),
                   ),
                 ],
               ),
             ),
+            divider,
+          ],
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: t.spacing.md, vertical: t.spacing.sm),
+            child: Row(
+              key: const ValueKey('hr-labour-row'),
+              children: [
+                SizedBox(
+                  width: BackOfficeTokens.staffColumn,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Labour cost', style: TextStyle(fontWeight: FontWeight.w600)),
+                      Text('% of forecast sales', style: TextStyle(fontSize: 12, color: t.color.content.secondary)),
+                    ],
+                  ),
+                ),
+                for (final d in dates) cell(_LabourCell(day: dayOf[d])),
+                const SizedBox(width: BackOfficeTokens.hoursColumn),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// Phone layout: one card per staff member with the week's pills.
-class _Cards extends StatelessWidget {
-  const _Cards({
-    required this.roster,
-    required this.dates,
-    required this.colorOf,
-    required this.canEdit,
-    required this.onOpen,
-  });
+/// Phone layout: a strip of the week's days, then who works the picked day.
+class _DayView extends ConsumerStatefulWidget {
+  const _DayView({required this.roster, required this.dates, required this.canEdit, required this.onOpen});
 
   final HrRoster roster;
   final List<String> dates;
-  final Map<String, String?> colorOf;
   final bool canEdit;
   final void Function(HrShiftTarget) onOpen;
 
   @override
+  ConsumerState<_DayView> createState() => _DayViewState();
+}
+
+class _DayViewState extends ConsumerState<_DayView> {
+  String? _day;
+
+  @override
   Widget build(BuildContext context) {
-    final l = context.hrL10n;
     final t = context.tokens;
+    final today = dateToWire(ref.watch(hrClockProvider)());
+    final day = _day != null && widget.dates.contains(_day)
+        ? _day!
+        : (widget.dates.contains(today) ? today : widget.dates.first);
+    final rows = widget.roster.staff;
+    final on = [for (final r in rows) if (r.onDate(day).isNotEmpty) r];
+    final off = [for (final r in rows) if (r.onDate(day).isEmpty) r];
+    final info = widget.roster.days.where((d) => d.date == day).firstOrNull;
+    final parts = hrColumnLabel(day).split(' ');
+
     return Column(
       key: const ValueKey('hr-roster-cards'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final row in roster.staff)
-          HrCardRow(
-            child: Column(
+        Row(
+          children: [
+            for (final d in widget.dates)
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: t.spacing.xs / 2),
+                  child: _DayChip(
+                    key: ValueKey('hr-day-$d'),
+                    date: d,
+                    selected: d == day,
+                    onTap: () => setState(() => _day = d),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        SizedBox(height: t.spacing.sm),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '${parts.first} ${parts.length > 1 ? parts[1] : ''} · ${on.length} on shift',
+                key: const ValueKey('hr-day-title'),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            _LabourCell(day: info, inline: true),
+          ],
+        ),
+        SizedBox(height: t.spacing.sm),
+        for (final row in [...on, ...off])
+          Padding(
+            padding: EdgeInsets.only(bottom: t.spacing.sm),
+            child: Container(
               key: ValueKey('hr-card-${row.staff.id}'),
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: Text(row.staff.label, style: const TextStyle(fontWeight: FontWeight.w600))),
-                    Text(l.hr_roster_hours_short(minutesAsHours(row.minutes)),
-                        key: ValueKey('hr-hours-${row.staff.id}'),
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: row.overHours ? t.color.content.danger : t.color.content.primary,
-                        )),
-                  ],
-                ),
-                SizedBox(height: t.spacing.sm),
-                Wrap(
-                  spacing: t.spacing.sm,
-                  runSpacing: t.spacing.sm,
-                  children: [
-                    for (final d in dates)
-                      SizedBox(
-                        width: 104,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(hrColumnLabel(d), style: TextStyle(fontSize: 12, color: t.color.content.secondary)),
-                            const SizedBox(height: 2),
-                            _dayCell(row, d, colorOf, canEdit, onOpen),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ],
+              padding: EdgeInsets.all(t.spacing.sm),
+              decoration: BoxDecoration(
+                color: context.pos.card,
+                borderRadius: BorderRadius.circular(t.radius.md),
+                border: Border.all(color: context.pos.cardBorder, width: t.borderWidth.hairline),
+              ),
+              child: Row(
+                children: [
+                  Expanded(child: _StaffCell(row: row)),
+                  SizedBox(width: t.spacing.sm),
+                  SizedBox(
+                    width: BackOfficeTokens.dayShiftWidth,
+                    child: _dayCell(row, day, widget.canEdit, widget.onOpen, showStation: false),
+                  ),
+                  Offstage(child: _HoursCell(row: row)),
+                ],
+              ),
             ),
           ),
       ],
+    );
+  }
+}
+
+class _DayChip extends StatelessWidget {
+  const _DayChip({super.key, required this.date, required this.selected, required this.onTap});
+
+  final String date;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final parts = hrColumnLabel(date).split(' ');
+    final fg = selected ? context.ext.onAccentSubtle : t.color.content.primary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? context.ext.accentSubtle : context.pos.card,
+        borderRadius: BorderRadius.circular(t.radius.md),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(t.radius.md),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: BackOfficeTokens.dayChipHeight),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(t.radius.md),
+              border: Border.all(
+                color: selected ? context.ext.accentSubtleBorder : context.pos.cardBorder,
+                width: t.borderWidth.hairline,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(parts.first, style: TextStyle(fontSize: 11, color: fg)),
+                Text(parts.length > 1 ? parts[1] : '', style: TextStyle(fontWeight: FontWeight.w700, color: fg)),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

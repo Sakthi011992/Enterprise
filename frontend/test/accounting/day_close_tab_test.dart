@@ -63,10 +63,10 @@ void main() {
       expect(textOf(tester, 'acc-z-drawer-expenses'), 'Drawer expenses ₹1,800');
     });
 
-    testWidgets('also shows the expenses of the week under the table', (tester) async {
+    testWidgets('keeps the page to the count and the close (expenses live in Accounting)', (tester) async {
       await pumpTab(tester, demoAccounting());
-      expect(find.text('Expenses this week'), findsOneWidget);
-      expect(find.text('Ice supplier'), findsOneWidget);
+      expect(find.byKey(const ValueKey('acc-count-card')), findsOneWidget);
+      expect(find.text('Expenses this week'), findsNothing);
     });
 
     testWidgets('narrow screens stack the panels and still show the table', (tester) async {
@@ -128,6 +128,8 @@ void main() {
       await pumpTab(tester, demoAccounting());
       expect(pressedOf(tester, 'acc-save-count'), isNull);
       await enterBoardCount(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey('acc-save-count')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('acc-save-count')));
       await tester.pumpAndSettle();
       expect(find.text('Count saved on this device.'), findsOneWidget);
@@ -148,6 +150,8 @@ void main() {
       ));
       await tester.pumpAndSettle();
       await enterBoardCount(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey('acc-save-count')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('acc-save-count')));
       await tester.pumpAndSettle();
 

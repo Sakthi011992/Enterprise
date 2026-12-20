@@ -7,6 +7,10 @@ import '../../data/inventory_models.dart';
 class StockStatusBadge extends StatelessWidget {
   const StockStatusBadge({super.key, required this.status});
 
+  /// Badge for a row: "Out" when nothing is left, else the server status.
+  factory StockStatusBadge.forRow(StockItemRow row, {Key? key}) =>
+      StockStatusBadge(key: key, status: stockDisplayStatus(row));
+
   final String status;
 
   @override
@@ -16,8 +20,19 @@ class StockStatusBadge extends StatelessWidget {
       StockStatus.variance => ('Variance', StatusTone.warning),
       StockStatus.expires => ('Expires soon', StatusTone.warning),
       StockStatus.negative => ('Negative', StatusTone.danger),
-      _ => ('OK', StatusTone.success),
+      kStockOut => ('Out', StatusTone.danger),
+      _ => ('In stock', StatusTone.success),
     };
     return StatusBadge(label: label, tone: tone);
   }
+}
+
+/// Display-only status for a row with nothing on hand.
+const kStockOut = 'OUT';
+
+/// The status a person sees: negative stock stays "Negative", zero is "Out".
+String stockDisplayStatus(StockItemRow row) {
+  if (row.status == StockStatus.negative) return row.status;
+  if (row.onHandQty <= 0) return kStockOut;
+  return row.status;
 }

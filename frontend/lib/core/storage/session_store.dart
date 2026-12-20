@@ -16,6 +16,7 @@ class SessionStore {
   static const _kDeviceKey = 'deviceKey';
   static const _kSectionTabs = 'sectionTabPins';
   static const _kSeenHints = 'seenHints';
+  static const _kKdsTextScale = 'kdsTextScale';
 
   static Future<void> init() async {
     await Hive.initFlutter();
@@ -102,6 +103,11 @@ class SessionStore {
     if (!seen.contains(key)) seen.add(key);
     return _b.put(_kSeenHints, seen);
   }
+
+  /// Kitchen display text size on this device (1.0 = normal).
+  double get kdsTextScale => ((_b.get(_kKdsTextScale) as num?) ?? 1.0).toDouble();
+
+  Future<void> setKdsTextScale(double scale) => _b.put(_kKdsTextScale, scale);
 
   /// Removes the signed-in state (tokens, session, legacy user). Keeps the
   /// device key, tab pins and hints.

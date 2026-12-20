@@ -88,7 +88,7 @@ void main() {
 
     await tapKey(tester, 'hr-copy-close');
     expect(find.text('Draft changes'), findsOneWidget);
-    expect(find.text('Week of 23–29 Nov'), findsOneWidget);
+    expect(find.text('23–29 Nov'), findsOneWidget);
     expect(find.byKey(const ValueKey('hr-roster-grid')), findsOneWidget);
   });
 
