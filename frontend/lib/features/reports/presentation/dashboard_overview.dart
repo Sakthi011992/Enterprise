@@ -35,7 +35,7 @@ class DashboardOverview extends ConsumerWidget {
     final period = ref.watch(dashboardPeriodProvider);
     final data = ref.watch(dashboardOverviewProvider(period));
     return LayoutBuilder(builder: (context, c) {
-      final pad = c.maxWidth < 600 ? t.spacing.sm : t.spacing.md;
+      final pad = c.maxWidth < DashTokens.phoneBreakpoint ? t.spacing.sm : t.spacing.md;
       return ListView(
         padding: EdgeInsets.fromLTRB(pad, t.spacing.sm, pad, t.spacing.lg),
         children: [
@@ -223,7 +223,14 @@ class _KpiCard extends StatelessWidget {
             Row(children: [
               Icon(icon, size: 18, color: t.color.content.secondary),
               SizedBox(width: t.spacing.xs),
-              Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: t.color.content.secondary)),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(color: t.color.content.secondary),
+                ),
+              ),
             ]),
             SizedBox(height: t.spacing.xs),
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [

@@ -126,12 +126,16 @@ class OutletSwitcher extends ConsumerWidget {
               decoration: BoxDecoration(color: ext.statusGreen, shape: BoxShape.circle),
             ),
             SizedBox(width: t.spacing.xs),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: narrow ? 110 : 160),
-              child: Text(
-                key: const ValueKey('mo-switcher-label'),
-                headOfficeActive ? l.mo_switch_all_outlets : (s?.outlet.name ?? l.mo_switch_outlet),
-                overflow: TextOverflow.ellipsis,
+            // Flexible: on a phone the top bar lets this shrink before the
+            // section name does.
+            Flexible(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: narrow ? 110 : 160),
+                child: Text(
+                  key: const ValueKey('mo-switcher-label'),
+                  headOfficeActive ? l.mo_switch_all_outlets : (s?.outlet.name ?? l.mo_switch_outlet),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
             const Icon(Icons.arrow_drop_down),

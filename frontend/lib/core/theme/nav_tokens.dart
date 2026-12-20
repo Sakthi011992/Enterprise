@@ -21,6 +21,10 @@ abstract final class NavTokens {
   /// Height of the top bar.
   static const double topBar = 56;
 
+  /// Phone top bar: most of the bar's width the section name may take. The
+  /// name keeps its full width up to this share; the outlet name shrinks first.
+  static const double narrowTitleShare = 0.4;
+
   /// Width of the "N more" dropdown on a phone.
   static const double moreMenuWidth = 300;
 

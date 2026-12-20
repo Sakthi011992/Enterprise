@@ -35,7 +35,6 @@ class DashboardScreen extends ConsumerWidget {
       ),
     );
   }
-
 }
 
 /// Chips for each outlet the person works at plus "All" (needs `ho.view`).
@@ -53,37 +52,44 @@ class _OutletChips extends ConsumerWidget {
     final t = context.tokens;
     final l = context.moL10n;
     final all = ref.watch(dashboardAllProvider);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(t.spacing.lg, 0, t.spacing.lg, t.spacing.sm),
-      child: AppSegmentedBar(
-        key: const ValueKey('mo-dash-chips'),
-        segments: [
-          for (final o in outlets)
-            AppSegment(
-              key: ValueKey('mo-dash-chip-${o.id}'),
-              label: o.name,
-              selected: !all && o.id == session?.outlet.id,
-              onTap: () async {
-                ref.read(dashboardAllProvider.notifier).state = false;
-                if (o.id == session?.outlet.id) return;
-                final ok = await ref.read(sessionProvider.notifier).switchOutlet(o.id);
-                if (!context.mounted) return;
-                showAppToast(
-                  context,
-                  ok ? l.mo_switch_done : (ref.read(sessionProvider).error ?? l.mo_switch_failed),
-                );
-              },
-            ),
-          if (canAll)
-            AppSegment(
-              key: const ValueKey('mo-dash-chip-all'),
-              label: l.mo_dash_all,
-              selected: all,
-              onTap: () => ref.read(dashboardAllProvider.notifier).state = true,
-            ),
-        ],
-      ),
-    );
+    // Same side margin as the overview below (sm on a phone, md wider) and a
+    // gap above, so the bar doesn't touch the page tabs.
+    return LayoutBuilder(builder: (context, c) {
+      final pad = c.maxWidth < DashTokens.phoneBreakpoint ? t.spacing.sm : t.spacing.md;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(pad, t.spacing.sm, pad, 0),
+        child: AppSegmentedBar(
+          key: const ValueKey('mo-dash-chips'),
+          // Long outlet names on a phone: a dropdown instead of a clipped bar.
+          overflowSelectLabel: l.mo_switch_outlet,
+          segments: [
+            for (final o in outlets)
+              AppSegment(
+                key: ValueKey('mo-dash-chip-${o.id}'),
+                label: o.name,
+                selected: !all && o.id == session?.outlet.id,
+                onTap: () async {
+                  ref.read(dashboardAllProvider.notifier).state = false;
+                  if (o.id == session?.outlet.id) return;
+                  final ok = await ref.read(sessionProvider.notifier).switchOutlet(o.id);
+                  if (!context.mounted) return;
+                  showAppToast(
+                    context,
+                    ok ? l.mo_switch_done : (ref.read(sessionProvider).error ?? l.mo_switch_failed),
+                  );
+                },
+              ),
+            if (canAll)
+              AppSegment(
+                key: const ValueKey('mo-dash-chip-all'),
+                label: l.mo_dash_all,
+                selected: all,
+                onTap: () => ref.read(dashboardAllProvider.notifier).state = true,
+              ),
+          ],
+        ),
+      );
+    });
   }
 }
 

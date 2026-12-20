@@ -48,6 +48,9 @@ abstract final class DashTokens {
 
   /// Width at which the chart and the side column sit side by side.
   static const double wideBreakpoint = 900;
+
+  /// Below this content width the page uses the phone side margin (sm).
+  static const double phoneBreakpoint = 600;
 }
 
 /// Menu & products sizes, in logical px.
