@@ -16,9 +16,7 @@ import {
 } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { createHash, randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { validateTokenPayload } from '../src/themes/theme-tokens.schema';
+import { upsertBuiltinThemes } from './builtin-themes';
 import { DEFAULT_PERSONAS, PERMISSION_CATALOG } from '../src/common/permissions/catalog';
 import { businessDateFor, localParts, toDateOnly } from '../src/common/pricing/business-date';
 import { newQrToken } from '../src/modules/guest-auth/guest-utils';
@@ -2179,25 +2177,9 @@ async function main() {
     });
   }
 
-  // Themes an admin can pick in Appearance. The first is the default (same values as the app's
-  // built-in fallback); it is assigned only to platforms that have no theme yet, so a chosen theme is kept.
-  const themes = [
-    { file: 'pegs-and-bottles.json', name: 'Pegs & Bottles', description: 'Default theme: bottle-green header and sidebar, lacquer-red accent; a green room with brass accents in dark mode.' },
-    { file: 'ink-emerald.json', name: 'Ink & Emerald', description: 'Ink navigation, white cards, one emerald accent.' },
-    { file: 'copper-bar.json', name: 'Copper Bar', description: 'Latte page, espresso header and sidebar, copper accent.' },
-    { file: 'frosted-glass.json', name: 'Frosted Glass', description: 'See-through frosted panels over a soft indigo, violet and teal glow; translucent top bar and sidebar.' },
-  ];
-  const themeIds: string[] = [];
-  for (const t of themes) {
-    const tokens = JSON.parse(readFileSync(join(__dirname, 'themes', t.file), 'utf8'));
-    validateTokenPayload(tokens);
-    const row = await prisma.theme.upsert({
-      where: { name: t.name },
-      create: { name: t.name, description: t.description, tokens, schemaVersion: tokens.schemaVersion, createdById: admin.id },
-      update: {},
-    });
-    themeIds.push(row.id);
-  }
+  // Themes an admin can pick in Appearance (prisma/builtin-themes.ts). The first is the default;
+  // it is assigned only to platforms that have no theme yet, so a chosen theme is kept.
+  const { ids: themeIds } = await upsertBuiltinThemes(prisma, admin.id);
   for (const platform of [Platform.WEB, Platform.ANDROID, Platform.IOS]) {
     const assigned = await prisma.themeAssignment.findUnique({ where: { platform } });
     if (!assigned) {
