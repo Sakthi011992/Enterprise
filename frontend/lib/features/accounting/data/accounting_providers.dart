@@ -4,6 +4,7 @@ import '../../reports/data/day_close_repository.dart';
 import '../domain/accounting_rules.dart';
 import 'accounting_models.dart';
 import 'accounting_repository.dart';
+import 'gst_models.dart';
 
 /// Nav id of "Accounting" (nav_registry.dart).
 const accountingNavId = 'accounting';
@@ -12,6 +13,11 @@ const accountingNavId = 'accounting';
 final accountingClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 /// `GET /day-close/z-preview` for one date; null means today's business date.
+/// Output GST for a month ("2026-11").
+final gstSummaryProvider = FutureProvider.autoDispose.family<GstSummary, String>(
+  (ref, month) => ref.watch(accountingRepositoryProvider).gstSummary(month),
+);
+
 final zPreviewProvider = FutureProvider.autoDispose.family<ZPreview, String?>(
   (ref, date) => ref.watch(accountingRepositoryProvider).zPreview(date: date),
 );

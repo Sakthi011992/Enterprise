@@ -343,6 +343,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           // Phase 7 (A-E): accounting & day close; `?tab=` picks the first tab.
           GoRoute(
             path: '/accounting',
+            // Day close moved to its own page; keep old links working.
+            redirect: (_, state) =>
+                state.uri.queryParameters['tab'] == 'day-close' ? '/reports/day-close' : null,
             builder: (_, state) => AccountingScreen(
               initialTab: AccountingScreen.tabFromQuery(state.uri.queryParameters['tab']),
             ),
