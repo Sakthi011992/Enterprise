@@ -117,14 +117,6 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                   ),
                   SizedBox(height: t.spacing.md),
                 ],
-                SubscriptionPlanCards(
-                  view: v,
-                  cycle: cycle,
-                  canEdit: canEdit,
-                  onCycle: (c) => setState(() => _cycle = c),
-                  onRequest: (plan, kind) => _request(kind, plan: plan, cycle: cycle),
-                ),
-                SizedBox(height: t.spacing.md),
                 SubscriptionFeaturesSection(
                   features: v.features,
                   outlets: session?.outlets ?? const [],
@@ -136,6 +128,14 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                     final target = _planByKey(v, ref.read(entitlementsProvider).features[f.key]?.upgradeTo) ?? next;
                     _request(PlanRequestKinds.upgrade, plan: target, cycle: cycle);
                   },
+                ),
+                SizedBox(height: t.spacing.md),
+                SubscriptionPlanCards(
+                  view: v,
+                  cycle: cycle,
+                  canEdit: canEdit,
+                  onCycle: (c) => setState(() => _cycle = c),
+                  onRequest: (plan, kind) => _request(kind, plan: plan, cycle: cycle),
                 ),
                 SizedBox(height: t.spacing.md),
                 SubscriptionUsageSection(

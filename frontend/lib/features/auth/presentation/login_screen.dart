@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/auth/session_controller.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/ui.dart';
@@ -43,6 +44,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     await ref.read(sessionProvider.notifier).loginWithPassword(username, password);
   }
 
+  /// "hophouse.example.in" from "https://hophouse.example.in/api/v1".
+  static String _host(String url) {
+    final host = Uri.tryParse(url)?.host ?? '';
+    return host.isEmpty ? url : host;
+  }
+
   static const _knownCodes = {
     'INVALID_CREDENTIALS',
     'NO_OUTLET_ACCESS',
@@ -61,6 +68,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final genericError = state.error != null && !_knownCodes.contains(code);
 
     return AuthScaffold(
+      title: 'Sign in',
+      subtitle: 'Use your username and password',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -117,9 +126,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
           if (hasDeviceKey) ...[
             SizedBox(height: t.spacing.md),
+            Divider(height: t.spacing.lg, color: t.color.border.standard),
             AppButton(
-              label: 'Use staff PIN',
-              variant: AppButtonVariant.ghost,
+              key: const Key('login-staff-pin'),
+              label: 'Staff PIN sign-in',
+              variant: AppButtonVariant.secondary,
               icon: Icons.dialpad,
               onPressed: () => context.go('/pin'),
             ),
@@ -127,8 +138,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           SizedBox(height: t.spacing.md),
           Center(
             child: TextButton.icon(
+              key: const Key('login-server'),
               icon: const Icon(Icons.dns_outlined, size: 18),
-              label: const Text('Server address'),
+              label: Text('Server: ${_host(AppConfig.apiBaseUrl)} · change'),
               onPressed: () => showServerAddressDialog(context),
             ),
           ),

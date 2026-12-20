@@ -184,3 +184,39 @@ class OnlineTokens {
   /// Below this card width Accept and Reject stack instead of sitting side by side.
   static const double cardButtonsRowMin = 220;
 }
+
+/// Sign-in screens.
+class SignInTokens {
+  SignInTokens._();
+
+  /// From this width the brand panel sits beside the form.
+  static const double splitBreakpoint = 900;
+  static const double formMaxWidth = 400;
+  static const double logoTile = 36;
+  static const double brandHeadline = 44;
+
+  /// Outlet picker shows a search box from this many outlets.
+  static const int pickerSearchFrom = 4;
+}
+
+/// Settings > Subscription.
+class SubTokens {
+  SubTokens._();
+
+  static const double moduleCardMinWidth = 260;
+  static const double moduleIcon = 36;
+  static const double outletSelectWidth = 220;
+}
+
+/// Platform console: the striped band that tells staff they are not in a
+/// venue account.
+abstract final class PlatformTokens {
+  static const double bandHeight = 24;
+  static const double stripeWidth = 12;
+}
+
+/// Theme editor.
+abstract final class ThemeEditorTokens {
+  /// Room under the app bar for the Light / Dark bar.
+  static const double modeBarHeight = 56;
+}

@@ -32,4 +32,9 @@ abstract final class NavTokens {
   /// Width at and above which the rail and full tab row replace the phone
   /// bottom bar and "3 + N more" tabs.
   static const double railBreakpoint = 768;
+
+  /// Settings pages: the list of the area's other pages beside the page, from
+  /// this content width up.
+  static const double settingsSideBreakpoint = 960;
+  static const double settingsSideWidth = 232;
 }

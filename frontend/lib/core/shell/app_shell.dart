@@ -135,7 +135,11 @@ class AppShell extends ConsumerWidget {
                           const SupportSessionStrip(),
                           // phase 10 N-F: new online orders ring on every screen.
                           const OnlineAlertBanner(),
-                          Expanded(child: child),
+                          Expanded(
+                            child: current?.section.id == settingsSectionId && location != settingsHomeRoute
+                                ? SettingsPageFrame(location: location, visible: visible, child: child)
+                                : child,
+                          ),
                         ],
                       ),
                     ),
@@ -427,5 +431,86 @@ class _SearchField extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// A settings page with the other pages of its area listed on the left, on
+/// wide screens. Phones keep the page alone; the top bar's "Settings ›" crumb
+/// goes back.
+class SettingsPageFrame extends StatelessWidget {
+  const SettingsPageFrame({super.key, required this.location, required this.visible, required this.child});
+
+  final String location;
+  final List<NavItem> visible;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = navItemForPath(location);
+    final area = item == null ? null : settingsAreas.where((a) => a.pageIds.contains(item.id)).firstOrNull;
+    if (area == null) return child;
+    final byId = {for (final i in visible) i.id: i};
+    final pages = [for (final id in area.pageIds) if (byId[id] != null) byId[id]!];
+    return LayoutBuilder(builder: (context, box) {
+      if (box.maxWidth < NavTokens.settingsSideBreakpoint || pages.length < 2) return child;
+      final t = context.tokens;
+      final ext = context.ext;
+      return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(
+          width: NavTokens.settingsSideWidth,
+          child: ListView(
+            key: const ValueKey('settings-side'),
+            padding: EdgeInsets.fromLTRB(t.spacing.md, t.spacing.md, t.spacing.sm, t.spacing.md),
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(t.spacing.sm, 0, t.spacing.sm, t.spacing.sm),
+                child: Row(children: [
+                  Icon(area.icon, size: t.typography.title.size, color: t.color.content.muted),
+                  SizedBox(width: t.spacing.sm),
+                  Expanded(
+                    child: Text(area.label,
+                        style: TextStyle(
+                            color: t.color.content.muted,
+                            fontSize: t.typography.label.size,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                ]),
+              ),
+              for (final p in pages)
+                Padding(
+                  padding: EdgeInsets.only(bottom: t.spacing.xs),
+                  child: Material(
+                    color: isOnRoute(location, p.route) ? ext.accentSubtle : Colors.transparent,
+                    borderRadius: BorderRadius.circular(t.radius.md),
+                    child: InkWell(
+                      key: ValueKey('settings-side-${p.id}'),
+                      borderRadius: BorderRadius.circular(t.radius.md),
+                      onTap: () => context.go(p.route),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: t.spacing.sm, vertical: t.spacing.sm + t.spacing.xs),
+                        child: Row(children: [
+                          Icon(p.icon,
+                              size: t.typography.title.size,
+                              color: isOnRoute(location, p.route) ? ext.onAccentSubtle : t.color.content.secondary),
+                          SizedBox(width: t.spacing.sm),
+                          Expanded(
+                            child: Text(p.label,
+                                style: TextStyle(
+                                  fontSize: t.typography.label.size,
+                                  fontWeight: isOnRoute(location, p.route) ? FontWeight.w700 : FontWeight.w500,
+                                  color: isOnRoute(location, p.route) ? ext.onAccentSubtle : t.color.content.primary,
+                                )),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Expanded(child: child),
+      ]);
+    });
   }
 }

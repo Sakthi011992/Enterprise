@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_mode_toggle.dart';
+import '../../../core/theme/theme_tokens.dart';
+import '../../../core/ui/ui.dart';
+import '../domain/contrast_checks.dart';
 import '../domain/theme_admin_providers.dart';
 import '../domain/theme_draft.dart';
 import 'widgets/token_field_group.dart';
@@ -27,7 +29,60 @@ class ThemeEditorPage extends ConsumerStatefulWidget {
 class _ThemeEditorPageState extends ConsumerState<ThemeEditorPage> {
   ThemeDraft? _draft;
   Brightness _editingMode = Brightness.light;
+  PreviewSurface _surface = PreviewSurface.pos;
   bool _saving = false;
+
+  /// Contrast checks for the mode being edited; empty while a token is invalid.
+  List<ContrastCheck> _checks(ThemeDraft draft) {
+    try {
+      final tokens = ThemeTokens.fromJson(
+        draft.toJson()['modes'][_editingMode == Brightness.dark ? 'dark' : 'light'],
+        'checks',
+      );
+      return runContrastChecks(tokens);
+    } on TokenParseException {
+      return const [];
+    }
+  }
+
+  /// Surface picker, preview and the fix hint, stacked.
+  Widget _previewColumn(ThemeDraft draft, List<ContrastCheck> checks) {
+    final t = context.tokens;
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final hint = contrastFixHint(checks);
+    final labels = {
+      PreviewSurface.pos: 'POS',
+      PreviewSurface.kds: 'KDS',
+      PreviewSurface.guest: narrow ? 'Guest' : 'Guest phone',
+      PreviewSurface.kiosk: 'Kiosk',
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(t.spacing.md, t.spacing.md, t.spacing.md, 0),
+          child: AppSegmentedBar(
+            key: const ValueKey('theme-surface'),
+            segments: [
+              for (final s in PreviewSurface.values)
+                AppSegment(
+                  key: ValueKey('theme-surface-${s.name}'),
+                  label: labels[s]!,
+                  selected: _surface == s,
+                  onTap: () => setState(() => _surface = s),
+                ),
+            ],
+          ),
+        ),
+        Expanded(child: ThemePreviewPane(draft: draft, mode: _editingMode, surface: _surface)),
+        if (hint != null)
+          Padding(
+            padding: EdgeInsets.all(t.spacing.md),
+            child: InlineAlert(key: const ValueKey('theme-contrast-hint'), message: hint, tone: StatusTone.warning),
+          ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,13 +97,14 @@ class _ThemeEditorPageState extends ConsumerState<ThemeEditorPage> {
       ),
       data: (theme) {
         final draft = _draft ??= ThemeDraft.from(theme);
+        final checks = _checks(draft);
         final isWide = MediaQuery.sizeOf(context).width >= 900;
 
         return Scaffold(
           appBar: AppBar(
             title: Text(theme.name),
             bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(48),
+              preferredSize: const Size.fromHeight(ThemeEditorTokens.modeBarHeight),
               child: _ModeTabs(
                 mode: _editingMode,
                 onChanged: (m) => setState(() => _editingMode = m),
@@ -58,15 +114,21 @@ class _ThemeEditorPageState extends ConsumerState<ThemeEditorPage> {
               if (theme.livePlatforms.isNotEmpty)
                 Padding(
                   padding: EdgeInsets.only(right: t.spacing.sm),
-                  child: TextButton.icon(
-                    onPressed: _duplicate,
-                    icon: const Icon(Icons.copy_all_outlined),
-                    label: const Text('Duplicate'),
-                  ),
+                  child: isWide
+                      ? TextButton.icon(
+                          onPressed: _duplicate,
+                          icon: const Icon(Icons.copy_all_outlined),
+                          label: const Text('Duplicate'),
+                        )
+                      : IconButton(
+                          tooltip: 'Duplicate',
+                          onPressed: _duplicate,
+                          icon: const Icon(Icons.copy_all_outlined),
+                        ),
                 ),
               FilledButton(
                 onPressed: draft.isDirty && !_saving ? _save : null,
-                child: Text(_saving ? 'Saving…' : 'Save changes'),
+                child: Text(_saving ? 'Saving…' : isWide ? 'Save changes' : 'Save'),
               ),
               SizedBox(width: t.spacing.md),
               const ThemeModeToggle(),
@@ -81,9 +143,9 @@ class _ThemeEditorPageState extends ConsumerState<ThemeEditorPage> {
                     ? Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(flex: 3, child: _fields(draft)),
+                          Expanded(flex: 2, child: _fields(draft, checks)),
                           VerticalDivider(width: t.borderWidth.hairline),
-                          Expanded(flex: 2, child: ThemePreviewPane(draft: draft, mode: _editingMode)),
+                          Expanded(flex: 3, child: _previewColumn(draft, checks)),
                         ],
                       )
                     : DefaultTabController(
@@ -94,8 +156,8 @@ class _ThemeEditorPageState extends ConsumerState<ThemeEditorPage> {
                             Expanded(
                               child: TabBarView(
                                 children: [
-                                  _fields(draft),
-                                  ThemePreviewPane(draft: draft, mode: _editingMode),
+                                  _fields(draft, checks),
+                                  _previewColumn(draft, checks),
                                 ],
                               ),
                             ),
@@ -110,13 +172,17 @@ class _ThemeEditorPageState extends ConsumerState<ThemeEditorPage> {
     );
   }
 
-  Widget _fields(ThemeDraft draft) {
+  Widget _fields(ThemeDraft draft, List<ContrastCheck> checks) {
     final t = context.tokens;
     final mode = draft.mode(_editingMode);
 
     return ListView(
       padding: EdgeInsets.all(t.spacing.lg),
       children: [
+        if (checks.isNotEmpty) ...[
+          _ContrastCard(checks: checks),
+          SizedBox(height: t.spacing.lg),
+        ],
         TokenFieldGroup.color(
           title: 'Background',
           caption: 'Surfaces the app paints behind content.',
@@ -240,14 +306,67 @@ class _ModeTabs extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: t.spacing.md, vertical: t.spacing.xs),
       child: Align(
         alignment: Alignment.centerLeft,
-        child: SegmentedButton<Brightness>(
-          segments: const [
-            ButtonSegment(value: Brightness.light, label: Text('Light'), icon: Icon(Icons.light_mode)),
-            ButtonSegment(value: Brightness.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode)),
+        child: AppSegmentedBar(
+          key: const ValueKey('theme-mode'),
+          maxWidth: 240,
+          segments: [
+            AppSegment(
+              key: const ValueKey('theme-mode-light'),
+              label: 'Light',
+              selected: mode == Brightness.light,
+              onTap: () => onChanged(Brightness.light),
+            ),
+            AppSegment(
+              key: const ValueKey('theme-mode-dark'),
+              label: 'Dark',
+              selected: mode == Brightness.dark,
+              onTap: () => onChanged(Brightness.dark),
+            ),
           ],
-          selected: {mode},
-          onSelectionChanged: (s) => onChanged(s.first),
         ),
+      ),
+    );
+  }
+}
+
+/// Pass/fail list of the readability checks, with each pair's ratio.
+class _ContrastCard extends StatelessWidget {
+  const _ContrastCard({required this.checks});
+  final List<ContrastCheck> checks;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    final passing = checks.where((c) => c.passes).length;
+    final good = toneColorsOf(context, StatusTone.success);
+    final bad = toneColorsOf(context, StatusTone.danger);
+    return AppCard(
+      key: const ValueKey('theme-contrast'),
+      title: 'Contrast checks · $passing of ${checks.length} pass',
+      child: Column(
+        children: [
+          for (final c in checks)
+            Padding(
+              key: ValueKey('theme-contrast-${c.id}'),
+              padding: EdgeInsets.symmetric(vertical: t.spacing.xs),
+              child: Row(
+                children: [
+                  Icon(
+                    c.passes ? Icons.check_circle : Icons.cancel,
+                    size: t.typography.body.size,
+                    color: c.passes ? good.foreground : bad.foreground,
+                  ),
+                  SizedBox(width: t.spacing.sm),
+                  Expanded(child: Text(c.label, style: text.bodyMedium)),
+                  Text(
+                    '${c.ratio.toStringAsFixed(1)} : 1',
+                    style: text.bodyMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }
