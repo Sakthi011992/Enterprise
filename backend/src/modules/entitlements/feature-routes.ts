@@ -75,6 +75,7 @@ export const FEATURE_ROUTES: readonly RouteEntry[] = [
 /** Core POS routes: always allowed by plan (the mode check still applies). */
 export const CORE_ROUTES: readonly string[] = [
   'orders',
+  'files', // private uploads, own tenant only (uploads/files.controller.ts, Dec 2026)
   'payments',
   'invoices',
   'reports',

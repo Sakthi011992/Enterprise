@@ -2,7 +2,6 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
-import { join } from 'path';
 import * as express from 'express';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
@@ -11,6 +10,9 @@ import { JsonLogger } from './common/logging/json-logger';
 import { requestLogMiddleware } from './common/logging/request-log.middleware';
 import { DiagnosticsService } from './modules/diagnostics/diagnostics.service';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
+import { storageDriver } from './common/storage/object-store';
+import { STORAGE_SERVICE } from './modules/uploads/storage.interface';
+import { UploadStorageService } from './modules/uploads/upload-storage.service';
 
 async function bootstrap() {
   // Raw body needed for Razorpay webhook signature verification — must come before JSON parser
@@ -37,9 +39,24 @@ async function bootstrap() {
   app.useGlobalFilters(new AllExceptionsFilter(app.get(DiagnosticsService, { strict: false })));
   app.useGlobalInterceptors(new LoggingInterceptor(), new TransformInterceptor());
 
-  // Serve uploaded files
-  const uploadDir = config.get<string>('UPLOAD_DIR', './uploads');
-  app.use('/uploads', express.static(join(process.cwd(), uploadDir.replace('./', ''))));
+  // Public uploads (product photos) from disk or the bucket. Private folders answer 404 here and are
+  // served to their own tenant by FilesController (Dec 2026).
+  const uploads = app.get<UploadStorageService>(STORAGE_SERVICE);
+  app.use('/uploads', async (req: express.Request, res: express.Response) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(405).end();
+    try {
+      const { body, contentType } = await uploads.readPublic(decodeURIComponent(req.path.replace(/^\/+/, '')));
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.send(body);
+    } catch {
+      res.status(404).json({ statusCode: 404, message: 'File not found' });
+    }
+  });
+  if (process.env.NODE_ENV === 'production' && storageDriver(process.env) === 'local' && process.env.RENDER) {
+    logger.warn('STORAGE_DRIVER is local on Render: uploaded files are lost on every deploy or restart. Use s3.', 'Security');
+  }
 
   // The blob store (invoices, AI uploads, logos, product images) is not served as a folder (Dec 2026):
   // each kind of file has its own route that checks what may be shown, and to whom.

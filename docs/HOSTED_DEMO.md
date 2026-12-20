@@ -22,6 +22,23 @@ The seed's demo accounts, for example `admin` / `Admin@123`, `cashier1` / `Cashi
 `manager1` / `Manager@123`. The full list is printed in the Render logs at first boot.
 This is demo data with published passwords: do not put real business data in it.
 
+## Keeping files (logos, product photos, invoices, receipts)
+
+With `STORAGE_DRIVER=local` files are written to the container's disk, which Render wipes on every
+deploy or restart. To keep them, create a private bucket and set in Render's Environment tab:
+
+| Variable | Example (Cloudflare R2, free tier) |
+| --- | --- |
+| `STORAGE_DRIVER` | `s3` |
+| `S3_BUCKET` | `enterprise-files` |
+| `S3_ENDPOINT` | `https://<account id>.r2.cloudflarestorage.com` |
+| `S3_REGION` | `auto` |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | an R2 API token with read and write on that bucket |
+
+Keep the bucket private: the API reads from it and decides who sees what. Product photos and logos
+are public; receipts, stock photos, invoices and AI uploads are only served to signed-in staff of
+their own venue.
+
 ## Free tier limits
 
 - The API sleeps after 15 minutes idle; the first request after that takes about a minute.

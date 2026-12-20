@@ -33,6 +33,8 @@ services:
         generateValue: true
       - key: CORS_ORIGIN
         value: "*"
+      # local = files on the container disk, LOST on every deploy or restart. For anything beyond a
+      # throwaway demo set STORAGE_DRIVER=s3 and the S3_* values (docs/HOSTED_DEMO.md, "Keeping files").
       - key: STORAGE_DRIVER
         value: local
       - key: UPLOAD_DIR

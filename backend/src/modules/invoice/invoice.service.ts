@@ -63,7 +63,8 @@ export class InvoiceService {
         grandTotal: order.grandTotal.toString(),
       });
 
-      const stored = await this.blobs.store(buffer, { mimeType: 'application/pdf', folder: 'invoices' });
+      // Tenant folder: identical PDFs of two tenants never share a blob (Dec 2026).
+      const stored = await this.blobs.store(buffer, { mimeType: 'application/pdf', folder: `invoices/${order.tenantId}` });
 
       return tx.invoice.create({
         data: {
