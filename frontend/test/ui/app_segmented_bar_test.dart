@@ -41,6 +41,24 @@ void main() {
     expect(tapped, 'C');
   });
 
+  testWidgets('four icon options fit a 360 dp phone with page padding, no clipping', (tester) async {
+    // POS "Start an order": 360 dp phone minus 16 dp padding each side.
+    await _pump(
+      tester,
+      const Size(328, 700),
+      AppSegmentedBar(
+        segments: _segs(['Dine-in', 'Bar counter', 'Takeaway', 'Delivery'], selected: 'Dine-in', onTap: (_) {}, icons: true),
+      ),
+    );
+    expect(find.byType(SingleChildScrollView), findsNothing, reason: 'no sideways scroll');
+    final first = tester.getRect(find.byKey(const ValueKey('seg-Dine-in')));
+    final last = tester.getRect(find.byKey(const ValueKey('seg-Delivery')));
+    expect(first.top, last.top, reason: 'all segments on one line');
+    expect(first.width, closeTo(last.width, 1), reason: 'equal width');
+    expect(last.right, lessThanOrEqualTo(328));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('is capped and left-aligned on a wide screen, icon beside label', (tester) async {
     await _pump(
       tester,
