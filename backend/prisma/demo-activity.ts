@@ -4,7 +4,8 @@
  * The seed runs once, on an empty database, so a demo that has been up for a while shows empty
  * sales screens and an empty floor. This step keeps the demo looking like a busy pub *today*:
  *
- * 1. Names the demo venue (only while it still has the seed's placeholder names).
+ * 1. Names the demo venue: DEMO_VENUE_NAME / DEMO_OUTLET_NAME when set, else "Demo Tap House"
+ *    (only while it still has the seed's placeholder names).
  * 2. Adds a fuller pub menu (looked up by name; existing products are never changed).
  * 3. Back-fills 21 days of paid bills up to "now" (dashboard, reports, GST, day close, CRM history).
  *    Every bill is keyed by Order.offlineId "demo-hist-<date>-<n>" and generated from a seeded random
@@ -30,8 +31,9 @@ const money = (v: Prisma.Decimal) => v.toFixed(2);
 
 const TZ = 'Asia/Kolkata';
 const HISTORY_DAYS = 21;
-const VENUE_NAME = 'Pegs & Bottles (demo)';
-const OUTLET_NAME = 'Pegs & Bottles, RS Puram';
+// Render env DEMO_VENUE_NAME / DEMO_OUTLET_NAME rename the demo venue (for example to a prospect's pub name).
+const VENUE_NAME = process.env.DEMO_VENUE_NAME?.trim() || 'Demo Tap House';
+const OUTLET_NAME = process.env.DEMO_OUTLET_NAME?.trim() || 'Demo Tap House, Main floor';
 
 // ---------------------------------------------------------------------------
 // Menu
@@ -608,9 +610,11 @@ async function main() {
   const tenantId = tenant.id;
   const outletId = outlet.id;
 
-  // 1. Venue names, only while they are still the seed's placeholders.
-  if (tenant.name === 'Default venue') await prisma.tenant.update({ where: { id: tenantId }, data: { name: VENUE_NAME } });
-  if (outlet.name === 'Main outlet') await prisma.outlet.update({ where: { id: outletId }, data: { name: OUTLET_NAME } });
+  // 1. Venue names: the env names when set, else only while the seed's placeholders are still there.
+  const renameTenant = process.env.DEMO_VENUE_NAME?.trim() ? tenant.name !== VENUE_NAME : tenant.name === 'Default venue';
+  const renameOutlet = process.env.DEMO_OUTLET_NAME?.trim() ? outlet.name !== OUTLET_NAME : outlet.name === 'Main outlet';
+  if (renameTenant) await prisma.tenant.update({ where: { id: tenantId }, data: { name: VENUE_NAME } });
+  if (renameOutlet) await prisma.outlet.update({ where: { id: outletId }, data: { name: OUTLET_NAME } });
 
   // 2. Menu
   await ensureMenu(tenantId);
