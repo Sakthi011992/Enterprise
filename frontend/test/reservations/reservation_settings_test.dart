@@ -139,7 +139,8 @@ void main() {
     final item = navItems.firstWhere((i) => i.id == 'reservation-settings');
     expect(item.route, '/settings/reservations');
     expect(item.permission, Perm.adminSettings);
-    expect(item.group, 'Settings');
+    expect(item.section, 'settings');
+    expect(item.area, 'guests');
     expect(navItemForPath('/settings/reservations')?.id, 'reservation-settings');
   });
 }

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_billing/core/auth/permission_keys.dart';
 import 'package:pos_billing/core/auth/session.dart';
-import 'package:pos_billing/core/shell/mobile_nav.dart';
 import 'package:pos_billing/core/shell/nav_registry.dart';
+import 'package:pos_billing/core/shell/nav_sections.dart';
 
 /// Builds a session whose permissions are the default matrix column (PLAN 1.2)
 /// for one persona. Keys not listed are NONE.
@@ -250,7 +250,7 @@ void main() {
     expect(queue.route, '/queue');
     expect(queue.permission, Perm.guestsQueue);
     expect(queue.min, AccessLevel.view);
-    expect(queue.group, 'Guests & displays');
+    expect(queue.section, 'guests');
     expect(visibleIds(bartenderMatrix()), contains('queue'));
     expect(visibleIds(bartenderMatrix()), isNot(contains('queue-settings')));
     expect(visibleIds(chefMatrix()), isNot(contains('queue')));
@@ -260,7 +260,7 @@ void main() {
   test('Customers & bookings shows for crm.customers or reservations VIEW, and for no one else', () {
     final item = navItems.firstWhere((i) => i.id == 'customers');
     expect(item.route, '/customers');
-    expect(item.group, 'Guests & displays');
+    expect(item.section, 'guests');
     expect(item.permission, Perm.crmCustomers);
     expect(item.alsoPermissions, [Perm.reservations]);
     expect(visibleIds({Perm.crmCustomers: g(AccessLevel.view)}), contains('customers'));
@@ -270,10 +270,10 @@ void main() {
     expect(visibleIds(storekeeperMatrix()), isNot(contains('customers')));
   });
 
-  test('Accounting shows for accounting.view or reports.view VIEW, under People & money', () {
+  test('Accounting shows for accounting.view or reports.view VIEW, under Money', () {
     final item = navItems.firstWhere((i) => i.id == 'accounting');
     expect(item.route, '/accounting');
-    expect(item.group, 'People & money');
+    expect(item.section, 'money');
     expect(item.permission, Perm.accountingView);
     expect(item.alsoPermissions, [Perm.reportsView]);
     expect(item.min, AccessLevel.view);
@@ -290,7 +290,7 @@ void main() {
     }
   });
 
-  test('the accountant gets Accounting first in the phone footer bar', () {
+  test('the accountant gets Money first in the phone bottom bar', () {
     final session = Session(
       user: const SessionUser(id: 'u', username: 'riya', displayName: 'Riya'),
       tenant: const NamedRef(id: 't', name: 'Default venue'),
@@ -300,11 +300,14 @@ void main() {
       outlets: const [],
       role: 'USER',
     );
-    final tabs = mobileTabs(session, visibleNavItems(session)).map((i) => i.id).toList();
-    expect(tabs, ['accounting', 'procurement', 'customers', 'accounting-settings']);
+    final sections = visibleSections(visibleNavItems(session));
+    final tabs = bottomBarEntries(session, sections).map((e) => e.section.id).toList();
+    expect(tabs.first, 'money');
+    // No hr.* key, so no Team section.
+    expect(tabs, ['money', 'stock', 'guests']);
   });
 
-  test('the hr persona footer bar opens Staff & shifts first, then the pages it can open', () {
+  test('the hr persona bottom bar opens Team first, then the sections it can open', () {
     final session = Session(
       user: const SessionUser(id: 'u', username: 'lena', displayName: 'Lena'),
       tenant: const NamedRef(id: 't', name: 'Default venue'),
@@ -314,16 +317,17 @@ void main() {
       outlets: const [],
       role: 'USER',
     );
-    final tabs = mobileTabs(session, visibleNavItems(session)).map((i) => i.id).toList();
-    expect(tabs, ['staff', 'accounting', 'users', 'personas']);
-    expect(tabs, isNot(contains('dashboard')));
-    expect(tabs, isNot(contains('pos')));
+    final sections = visibleSections(visibleNavItems(session));
+    final tabs = bottomBarEntries(session, sections).map((e) => e.section.id).toList();
+    expect(tabs, ['team', 'money', 'settings']);
+    expect(tabs, isNot(contains('home')));
+    expect(tabs, isNot(contains('sell')));
   });
 
-  test('Staff & shifts shows for any hr.* key at VIEW, under People & money', () {
+  test('Staff & shifts shows for any hr.* key at VIEW, under Team', () {
     final item = navItems.firstWhere((i) => i.id == 'staff');
     expect(item.route, '/staff');
-    expect(item.group, 'People & money');
+    expect(item.section, 'team');
     expect(item.placeholder, isFalse);
     expect(item.min, AccessLevel.view);
     for (final key in [Perm.hrRoster, Perm.hrAttendance, Perm.hrLeave, Perm.hrTips, Perm.hrPayroll]) {
@@ -343,7 +347,8 @@ void main() {
   test('HR settings needs hr.roster and has its own route', () {
     final item = navItems.firstWhere((i) => i.id == 'hr-settings');
     expect(item.route, '/settings/hr');
-    expect(item.group, 'Settings');
+    expect(item.section, 'settings');
+    expect(item.area, 'people');
     expect(item.permission, Perm.hrRoster);
     expect(visibleIds({Perm.hrRoster: g(AccessLevel.view)}), contains('hr-settings'));
     expect(visibleIds({Perm.hrTips: g(AccessLevel.edit)}), isNot(contains('hr-settings')));
@@ -366,7 +371,7 @@ void main() {
   test('My shifts is a real page for anyone who can take orders', () {
     final item = navItems.firstWhere((i) => i.id == 'my-shifts');
     expect(item.route, '/my-shifts');
-    expect(item.group, 'People & money');
+    expect(item.section, 'team');
     expect(item.placeholder, isFalse);
     // The nav model can't say "has a staff profile", so it follows sales.orders.take.
     expect(item.permission, Perm.salesOrdersTake);
@@ -432,10 +437,10 @@ void main() {
   });
 
   // Phase 9 (M-E): head office.
-  test('head office needs ho.view and sits under Sales', () {
+  test('head office needs ho.view and sits under Home', () {
     final item = navItems.firstWhere((i) => i.id == 'ho');
     expect(item.route, '/ho');
-    expect(item.group, 'Sales');
+    expect(item.section, 'home');
     expect(item.permission, Perm.hoView);
     expect(item.min, AccessLevel.view);
     expect(visibleIds({Perm.hoView: g(AccessLevel.view)}), contains('ho'));

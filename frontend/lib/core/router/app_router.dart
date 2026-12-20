@@ -83,6 +83,7 @@ import '../../features/personas/presentation/personas_screen.dart';
 import '../../features/products/presentation/products_screen.dart';
 import '../../features/reports/presentation/dashboard_screen.dart';
 import '../../features/reports/presentation/day_close_screen.dart';
+import '../../features/settings/presentation/settings_home_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/tax/presentation/tax_settings_screen.dart';
 import '../../features/themes/presentation/appearance_settings_page.dart';
@@ -271,6 +272,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, child) => AppShell(location: state.uri.path, child: child),
         routes: [
           GoRoute(path: '/dashboard', builder: (_, __) => const DashboardScreen()),
+          // Navigation option C: Settings home with every setting in 6 cards.
+          GoRoute(path: '/settings', builder: (_, __) => const SettingsHomeScreen()),
           // phase 11 S-G
           GoRoute(
             path: '/locked',

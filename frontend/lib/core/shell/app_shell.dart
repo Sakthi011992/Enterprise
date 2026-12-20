@@ -3,37 +3,34 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/crm/data/crm_providers.dart' show customersNavId;
-import '../../features/crm/presentation/crm_nav_badge.dart';
-import '../../features/online/data/online_providers.dart' show onlineNavId;
 import '../../features/online/presentation/online_alert_banner.dart';
-import '../../features/queue/data/queue_providers.dart' show queueNavId;
-import '../../features/queue/presentation/queue_nav_badge.dart';
 import '../../features/monitoring/presentation/support_session_strip.dart'; // phase 11 S-G
 import '../auth/session.dart';
 import '../auth/session_controller.dart';
-import '../entitlements/sub_l10n.dart'; // phase 11 S-G
 import '../entitlements/subscription_banner.dart'; // phase 11 S-G
-import '../theme/theme_mode_toggle.dart';
 import '../theme/glass.dart';
+import '../theme/nav_tokens.dart';
+import '../theme/theme_providers.dart';
 import '../ui/ui.dart';
+import '../ui/ui_style.dart';
 import 'command_palette.dart';
 import 'mobile_nav.dart';
 import 'nav_registry.dart';
+import 'nav_sections.dart';
 import 'notifications.dart';
 import 'notifications_panel.dart';
 import 'outlet_switcher.dart';
-import 'pinned_nav.dart';
+import 'section_nav.dart';
 
-/// Breakpoints from the Shell board: >=1280 full nav, 768-1279 icon rail,
-/// <768 footer bar.
-const _wideBreakpoint = 1280.0;
-const _railBreakpoint = 768.0;
-const _railWidth = 72.0;
-const _sideNavWidth = 248.0;
-
-/// Shell around every signed-in page. [location] is the matched path, used to
-/// pick the nav selection and the density.
+/// Shell around every signed-in page (navigation option C from
+/// agents/designer/designs/navigation/HANDOFF.md):
+///
+/// * >= 768 px: section rail on the left, the section's pages as a full tab
+///   row under the top bar.
+/// * < 768 px: four sections in the bottom bar plus More, and the phone tab
+///   rules ("3 + N more") under the top bar.
+///
+/// [location] is the matched path, used to pick the section, tab and density.
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.location, required this.child});
 
@@ -48,6 +45,13 @@ class AppShell extends ConsumerWidget {
     // phase 11 S-G: plan and outlet entitlements hide or lock nav items.
     final navView = ref.watch(entitledNavProvider);
     final visible = navView.items;
+    final entries = visibleSections(visible, lockedIds: navView.lockedIds);
+    final sectionId = sectionIdForPath(location);
+    SectionEntry? current;
+    for (final e in entries) {
+      if (e.section.id == sectionId) current = e;
+    }
+    _rememberLastPage(ref, sectionId);
     final density =
         location.startsWith('/pos') ? AppDensity.pos : AppDensity.comfortable;
 
@@ -59,35 +63,39 @@ class AppShell extends ConsumerWidget {
               showCommandPalette(context, visible),
           const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
               showCommandPalette(context, visible),
+          for (var i = 0; i < entries.length && i < 9; i++)
+            SingleActivator(LogicalKeyboardKey(LogicalKeyboardKey.digit1.keyId + i), alt: true): () => context.go(
+                  sectionLandingRoute(entries[i],
+                      lastRoute: ref.read(lastSectionRouteProvider)[entries[i].section.id],
+                      lockedIds: navView.lockedIds),
+                ),
         },
         child: Focus(
           autofocus: true,
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final width = constraints.maxWidth;
-              final narrow = width < _railBreakpoint;
-              final compact = !narrow && width < _wideBreakpoint;
+              final narrow = constraints.maxWidth < NavTokens.railBreakpoint;
               final t = context.tokens;
 
               return Scaffold(
                 backgroundColor: t.color.background.canvas,
                 bottomNavigationBar: narrow
                     ? MobileNavBar(
-                        visible: visible, location: location, session: session)
+                        entries: entries,
+                        visible: visible,
+                        location: location,
+                        session: session,
+                        lockedIds: navView.lockedIds,
+                      )
                     : null,
                 body: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (!narrow)
-                      SizedBox(
-                        width: compact ? _railWidth : _sideNavWidth,
-                        child: _SideNav(
-                          items: visible,
-                          lockedIds: navView.lockedIds,
-                          location: location,
-                          compact: compact,
-                          session: session,
-                        ),
+                      SectionRail(
+                        entries: entries,
+                        currentSectionId: sectionId,
+                        lockedIds: navView.lockedIds,
                       ),
                     Expanded(
                       child: Column(
@@ -112,9 +120,16 @@ class AppShell extends ConsumerWidget {
                             session: session,
                             narrow: narrow,
                             visible: visible,
-                            title: navItemForPath(location)?.label,
                             location: location,
+                            section: current?.section ?? sectionById(sectionId ?? ''),
                           ),
+                          if (current != null && current.section.id != settingsSectionId)
+                            SectionTabs(
+                              key: ValueKey('tabs-${current.section.id}'),
+                              entry: current,
+                              location: location,
+                              narrow: narrow,
+                            ),
                           // phase 11 S-G: subscription status and live support session.
                           const SubscriptionBanner(),
                           const SupportSessionStrip(),
@@ -133,25 +148,16 @@ class AppShell extends ConsumerWidget {
       ),
     );
   }
-}
 
-/// Emerald rounded square with the venue glyph.
-class _BrandMark extends StatelessWidget {
-  const _BrandMark();
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Container(
-      width: 32,
-      height: 32,
-      decoration: BoxDecoration(
-        color: t.color.background.accent,
-        borderRadius: BorderRadius.circular(t.radius.md),
-      ),
-      child:
-          Icon(Icons.point_of_sale, size: 18, color: t.color.content.onAccent),
-    );
+  /// Remembers [location] as the last page used in its section, so a tap on
+  /// the section brings the user back to it.
+  void _rememberLastPage(WidgetRef ref, String? sectionId) {
+    if (sectionId == null || sectionId == settingsSectionId) return;
+    final last = ref.read(lastSectionRouteProvider);
+    if (last[sectionId] == location) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(lastSectionRouteProvider.notifier).state = {...ref.read(lastSectionRouteProvider), sectionId: location};
+    });
   }
 }
 
@@ -160,15 +166,15 @@ class _TopBar extends ConsumerWidget {
     required this.session,
     required this.narrow,
     required this.visible,
-    required this.title,
     required this.location,
+    required this.section,
   });
 
   final String location;
   final Session? session;
   final bool narrow;
   final List<NavItem> visible;
-  final String? title;
+  final NavSection? section;
 
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
     await ref.read(sessionProvider.notifier).logout();
@@ -181,78 +187,146 @@ class _TopBar extends ConsumerWidget {
     final ext = context.ext;
     final s = session;
     final unread = ref.watch(notificationsProvider).unreadCount;
+    final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
     final name = s?.user.label ?? '';
     final initial = name.isEmpty ? '?' : name.substring(0, 1).toUpperCase();
 
     final header = t.color.background.header;
     final onHeader = t.color.content.onHeader;
     final plainHeader = header == t.color.background.surface;
+    final item = navItemForPath(location);
+    final ai = visible.where((i) => i.section == assistantSectionId).firstOrNull;
+    final titleStyle = kitTextStyle(t, t.typography.title, onHeader, display: true);
+
+    // Title: the section name; on a settings page "Settings › page" with a
+    // tappable crumb back to Settings home.
+    final Widget title;
+    if (section?.id == settingsSectionId && item != null && location != settingsHomeRoute) {
+      title = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            key: const ValueKey('crumb-settings'),
+            borderRadius: BorderRadius.circular(t.radius.sm),
+            onTap: () => context.go(settingsHomeRoute),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: t.spacing.xs, vertical: t.spacing.xs),
+              child: Text('Settings', style: titleStyle.copyWith(color: onHeader.withValues(alpha: 0.7))),
+            ),
+          ),
+          Icon(Icons.chevron_right, size: 20, color: onHeader.withValues(alpha: 0.7)),
+          Flexible(child: Text(item.label, overflow: TextOverflow.ellipsis, style: titleStyle)),
+        ],
+      );
+    } else {
+      title = Text(
+        (narrow ? section?.shortLabel : section?.label) ?? item?.label ?? s?.tenant.name ?? 'POS Billing',
+        overflow: TextOverflow.ellipsis,
+        style: titleStyle,
+      );
+    }
+
+    final account = PopupMenuButton<String>(
+      key: const ValueKey('account-menu'),
+      tooltip: 'Account',
+      onSelected: (v) {
+        if (v == 'signout') _signOut(context, ref);
+        if (v == 'theme') ref.read(themeModeProvider.notifier).toggle();
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem<String>(
+          enabled: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(s?.user.label ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text('${s?.persona.name ?? ''} · ${s?.outlet.name ?? ''}'),
+            ],
+          ),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem<String>(
+          value: 'theme',
+          child: Row(children: [
+            Icon(isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, size: 18),
+            SizedBox(width: t.spacing.sm),
+            Text(isDark ? 'Light mode' : 'Dark mode'),
+          ]),
+        ),
+        const PopupMenuItem<String>(
+          enabled: false,
+          child: Row(children: [
+            Icon(Icons.translate, size: 18),
+            SizedBox(width: 8),
+            Text('English · Tamil, Hindi soon'),
+          ]),
+        ),
+        const PopupMenuDivider(),
+        const PopupMenuItem<String>(
+          value: 'signout',
+          child: Row(children: [Icon(Icons.logout, size: 18), SizedBox(width: 8), Text('Sign out')]),
+        ),
+      ],
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: t.spacing.xs),
+        child: CircleAvatar(
+          radius: 18,
+          backgroundColor: ext.neutralSubtle,
+          foregroundColor: ext.onNeutralSubtle,
+          child: Text(initial, style: const TextStyle(fontWeight: FontWeight.w600)),
+        ),
+      ),
+    );
 
     return GlassBlur(
       child: Container(
-        height: 56,
-        padding: EdgeInsets.symmetric(horizontal: t.spacing.sm),
+        height: NavTokens.topBar,
+        padding: EdgeInsets.symmetric(horizontal: narrow ? t.spacing.sm : t.spacing.md),
         decoration: BoxDecoration(
           color: header,
           border: Border(
-            bottom:
-                BorderSide(color: plainHeader ? t.color.border.standard : header),
+            bottom: BorderSide(color: plainHeader ? t.color.border.standard : header, width: t.borderWidth.hairline),
           ),
         ),
         child: IconButtonTheme(
-          data: IconButtonThemeData(
-              style: IconButton.styleFrom(foregroundColor: onHeader)),
+          data: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: onHeader)),
           child: IconTheme.merge(
             data: IconThemeData(color: onHeader),
             child: DefaultTextStyle.merge(
               style: TextStyle(color: onHeader),
               child: Row(
                 children: [
-                  if (narrow) ...[
-                    const _BrandMark(),
+                  Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: title)),
+                  if (narrow)
+                    AppIconButton(
+                      icon: Icons.search,
+                      tooltip: 'Search pages',
+                      onPressed: () => showCommandPalette(context, visible),
+                    )
+                  else ...[
+                    // A fixed share of the bar, so the title keeps the rest and
+                    // nothing is left empty after the avatar.
+                    SizedBox(
+                      width: (MediaQuery.sizeOf(context).width * 0.28).clamp(160.0, 360.0),
+                      child: _SearchField(onTap: () => showCommandPalette(context, visible)),
+                    ),
                     SizedBox(width: t.spacing.sm),
-                    Expanded(
-                      child: Text(
-                        title ?? s?.tenant.name ?? 'POS Billing',
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
-                            ?.copyWith(color: onHeader),
-                      ),
-                    ),
-                  ] else
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: _SearchField(
-                            onTap: () => showCommandPalette(context, visible)),
-                      ),
-                    ),
+                  ],
                   OutletSwitcher(
                     session: s,
                     narrow: narrow,
                     headOfficeActive: location == '/ho' || location.startsWith('/ho/'),
                   ),
-                  if (!narrow)
-                    PopupMenuButton<String>(
-                      tooltip: 'Language',
-                      icon: const Icon(Icons.translate),
-                      onSelected: (_) {},
-                      itemBuilder: (_) => const [
-                        PopupMenuItem<String>(
-                            value: 'en', child: Text('English')),
-                        PopupMenuItem<String>(
-                            enabled: false,
-                            value: 'ta',
-                            child: Text('Tamil (coming soon)')),
-                        PopupMenuItem<String>(
-                            enabled: false,
-                            value: 'hi',
-                            child: Text('Hindi (coming soon)')),
-                      ],
+                  if (ai != null)
+                    IconButton(
+                      key: const ValueKey('topbar-ai'),
+                      tooltip: ai.label,
+                      isSelected: isOnRoute(location, ai.route),
+                      icon: Icon(Icons.auto_awesome_outlined, color: t.color.border.accent),
+                      selectedIcon: Icon(Icons.auto_awesome, color: t.color.border.accent),
+                      onPressed: () => context.go(ai.route),
                     ),
-                  if (!narrow) const ThemeModeToggle(),
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -280,44 +354,7 @@ class _TopBar extends ConsumerWidget {
                         ),
                     ],
                   ),
-                  if (!narrow)
-                    PopupMenuButton<String>(
-                      tooltip: 'Account',
-                      onSelected: (v) {
-                        if (v == 'signout') _signOut(context, ref);
-                      },
-                      itemBuilder: (_) => [
-                        PopupMenuItem<String>(
-                          enabled: false,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(s?.user.label ?? '',
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w600)),
-                              Text(s?.persona.name ?? ''),
-                            ],
-                          ),
-                        ),
-                        const PopupMenuDivider(),
-                        const PopupMenuItem<String>(
-                          value: 'signout',
-                          child: Row(children: [
-                            Icon(Icons.logout, size: 18),
-                            SizedBox(width: 8),
-                            Text('Sign out')
-                          ]),
-                        ),
-                      ],
-                      child: CircleAvatar(
-                        radius: 16,
-                        backgroundColor: ext.neutralSubtle,
-                        foregroundColor: ext.onNeutralSubtle,
-                        child: Text(initial,
-                            style: const TextStyle(fontWeight: FontWeight.w600)),
-                      ),
-                    ),
+                  account,
                 ],
               ),
             ),
@@ -387,366 +424,6 @@ class _SearchField extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Ink side nav, or icon rail when [compact].
-class _SideNav extends ConsumerStatefulWidget {
-  const _SideNav({
-    required this.items,
-    this.lockedIds = const {},
-    required this.location,
-    required this.compact,
-    required this.session,
-  });
-
-  final List<NavItem> items;
-
-  /// Ids of [items] that are not in the plan (admins see them with an Upgrade chip).
-  final Set<String> lockedIds;
-  final String location;
-  final bool compact;
-  final Session? session;
-
-  @override
-  ConsumerState<_SideNav> createState() => _SideNavState();
-}
-
-class _SideNavState extends ConsumerState<_SideNav> {
-  final Set<String> _collapsed = {};
-
-  bool _isSelected(NavItem item) =>
-      widget.location == item.route ||
-      widget.location.startsWith('${item.route}/');
-
-  void _go(NavItem item) {
-    context.go(item.route);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final ext = context.ext;
-    final compact = widget.compact;
-    final pinned = ref.watch(pinnedNavProvider);
-    final pinnedItems = [
-      for (final id in pinned)
-        for (final item in widget.items)
-          if (item.id == id) item,
-    ];
-
-    final children = <Widget>[];
-    if (!compact && pinnedItems.isNotEmpty) {
-      children.add(const _GroupLabel(label: 'Pinned'));
-      for (final item in pinnedItems) {
-        children.add(_NavTile(
-          item: item,
-          selected: _isSelected(item),
-          pinned: true,
-          compact: false,
-          locked: widget.lockedIds.contains(item.id),
-          onTap: () => _go(item),
-        ));
-      }
-    }
-    for (final group in navGroups) {
-      final groupItems = widget.items
-          .where((i) => i.group == group && !pinnedItems.contains(i))
-          .toList();
-      if (groupItems.isEmpty) continue;
-      final open = !_collapsed.contains(group);
-      if (!compact) {
-        children.add(_GroupLabel(
-          label: group,
-          expanded: open,
-          onTap: () => setState(() {
-            if (!_collapsed.add(group)) _collapsed.remove(group);
-          }),
-        ));
-      }
-      if (open || compact) {
-        for (final item in groupItems) {
-          children.add(_NavTile(
-            item: item,
-            selected: _isSelected(item),
-            pinned: pinned.contains(item.id),
-            compact: compact,
-            locked: widget.lockedIds.contains(item.id),
-            onTap: () => _go(item),
-          ));
-        }
-      }
-      if (compact) children.add(SizedBox(height: t.spacing.sm));
-    }
-
-    final s = widget.session;
-    final name = s?.user.label ?? '';
-    final initial = name.isEmpty ? '?' : name.substring(0, 1).toUpperCase();
-
-    return GlassBlur(
-      child: Container(
-        color: ext.navBackground,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              height: 56,
-              padding:
-                  EdgeInsets.symmetric(horizontal: compact ? 0 : t.spacing.md),
-              alignment: compact ? Alignment.center : Alignment.centerLeft,
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: ext.navDivider)),
-              ),
-              child: Row(
-                mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
-                children: [
-                  const _BrandMark(),
-                  if (!compact) ...[
-                    SizedBox(width: t.spacing.sm),
-                    Expanded(
-                      child: Text(
-                        s?.tenant.name ?? 'POS Billing',
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleSmall
-                            ?.copyWith(color: ext.navForegroundActive),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.symmetric(
-                    vertical: t.spacing.sm, horizontal: t.spacing.xs),
-                children: children,
-              ),
-            ),
-            Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: compact ? 0 : t.spacing.md,
-                vertical: t.spacing.sm,
-              ),
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: ext.navDivider)),
-              ),
-              child: Row(
-                mainAxisAlignment:
-                    compact ? MainAxisAlignment.center : MainAxisAlignment.start,
-                children: [
-                  CircleAvatar(
-                    radius: 16,
-                    backgroundColor: ext.navActive,
-                    foregroundColor: ext.navForegroundActive,
-                    child: Text(initial,
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
-                  ),
-                  if (!compact) ...[
-                    SizedBox(width: t.spacing.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            name,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: ext.navForegroundActive,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            s?.persona.name ?? '',
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: ext.navMuted, fontSize: 12),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _GroupLabel extends StatelessWidget {
-  const _GroupLabel({required this.label, this.expanded, this.onTap});
-
-  final String label;
-  final bool? expanded;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final ext = context.ext;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(t.radius.sm),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-            t.spacing.sm, t.spacing.md, t.spacing.sm, t.spacing.xs),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                label.toUpperCase(),
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: ext.navMuted,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.8,
-                    ),
-              ),
-            ),
-            if (expanded != null)
-              Icon(
-                expanded! ? Icons.expand_less : Icons.expand_more,
-                size: 16,
-                color: ext.navMuted,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _NavTile extends ConsumerStatefulWidget {
-  const _NavTile({
-    required this.item,
-    required this.selected,
-    required this.pinned,
-    required this.compact,
-    this.locked = false,
-    required this.onTap,
-  });
-
-  final NavItem item;
-  final bool selected;
-  final bool pinned;
-  final bool compact;
-  final bool locked;
-  final VoidCallback onTap;
-
-  @override
-  ConsumerState<_NavTile> createState() => _NavTileState();
-}
-
-class _NavTileState extends ConsumerState<_NavTile> {
-  bool _hover = false;
-
-  void _togglePin() {
-    final ok = ref.read(pinnedNavProvider.notifier).toggle(widget.item.id);
-    if (!ok) {
-      showAppToast(context,
-          'Unpin something first. You can pin up to $maxPinnedNav items.');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final ext = context.ext;
-    final item = widget.item;
-    final fg = widget.selected ? ext.navForegroundActive : ext.navForeground;
-
-    if (widget.compact) {
-      return Tooltip(
-        message: widget.locked ? '${item.label} · ${context.subL10n.sub_upgrade}' : item.label,
-        child: Center(
-          child: Container(
-            margin: const EdgeInsets.symmetric(vertical: 2),
-            decoration: BoxDecoration(
-              color: widget.selected ? ext.navActive : null,
-              borderRadius: BorderRadius.circular(t.radius.md),
-            ),
-            child: IconButton(
-              icon: Icon(widget.locked ? Icons.lock_outline : item.icon, color: fg),
-              isSelected: widget.selected,
-              onPressed: widget.onTap,
-              selectedIcon: Icon(item.icon, color: ext.navAccent),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 2),
-        decoration: BoxDecoration(
-          color: widget.selected
-              ? ext.navActive
-              : (_hover ? ext.navSubActive : null),
-          borderRadius: BorderRadius.circular(t.radius.md),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            ListTile(
-              dense: true,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(t.radius.md)),
-              iconColor: fg,
-              textColor: fg,
-              leading: Icon(
-                item.icon,
-                color: widget.selected ? ext.navAccent : ext.navMuted,
-              ),
-              title: Text(
-                item.label,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: fg,
-                  fontWeight:
-                      widget.selected ? FontWeight.w600 : FontWeight.w500,
-                ),
-              ),
-              onTap: widget.onTap,
-              trailing: widget.locked
-                  ? NavUpgradeChip(itemId: item.id)
-                  : (_hover || widget.pinned)
-                  ? IconButton(
-                      tooltip: widget.pinned ? 'Unpin' : 'Pin to top',
-                      color: ext.navMuted,
-                      icon: Icon(
-                        widget.pinned
-                            ? Icons.push_pin
-                            : Icons.push_pin_outlined,
-                        size: 18,
-                      ),
-                      onPressed: _togglePin,
-                    )
-                  : (item.id == queueNavId
-                      ? const QueueNavBadge()
-                      : (item.id == customersNavId
-                          ? const CrmNavBadge()
-                          // phase 10 N-F
-                          : (item.id == onlineNavId ? const OnlineNavBadge() : null))),
-            ),
-            if (widget.selected)
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                child: IgnorePointer(
-                    child: Container(width: 2, color: ext.navAccent)),
-              ),
-          ],
         ),
       ),
     );

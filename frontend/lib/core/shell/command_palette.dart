@@ -4,6 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../ui/ui.dart';
 import 'nav_registry.dart';
+import 'nav_sections.dart';
+
+String _sectionLabel(NavItem item) => switch (item.section) {
+      assistantSectionId => 'Top bar',
+      _ => sectionById(item.section)?.label ?? '',
+    };
 
 /// Opens the jump-to dialog with the pages the user may see.
 Future<void> showCommandPalette(BuildContext context, List<NavItem> items) {
@@ -40,7 +46,8 @@ class _CommandPaletteState extends State<CommandPalette> {
     return widget.items
         .where((i) =>
             i.label.toLowerCase().contains(q) ||
-            i.group.toLowerCase().contains(q))
+            i.keywords.contains(q) ||
+            _sectionLabel(i).toLowerCase().contains(q))
         .toList();
   }
 
@@ -123,7 +130,7 @@ class _CommandPaletteState extends State<CommandPalette> {
                                   selectedColor: t.color.background.accent,
                                   leading: Icon(item.icon),
                                   title: Text(item.label),
-                                  subtitle: Text(item.group),
+                                  subtitle: Text(_sectionLabel(item)),
                                   onTap: () => _open(item),
                                 );
                               },

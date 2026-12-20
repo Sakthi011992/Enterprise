@@ -3,25 +3,32 @@ import 'package:flutter/material.dart';
 import '../auth/permission_keys.dart';
 import '../auth/session.dart';
 
-/// One entry in the side nav, command palette and route guard.
+/// One page in the nav: a tab in its section, a row in the command palette
+/// and the route guard's permission rule.
 class NavItem {
   const NavItem({
     required this.id,
     required this.label,
     required this.icon,
     required this.route,
-    required this.group,
+    required this.section,
     required this.permission,
     this.min = AccessLevel.view,
     this.placeholder = false,
     this.alsoPermissions = const [],
+    this.shortLabel,
+    this.area,
+    this.keywords = '',
   });
 
   final String id;
   final String label;
   final IconData icon;
   final String route;
-  final String group;
+
+  /// Id of the [NavSection] this page belongs to (see `nav_sections.dart`):
+  /// one of the rail sections, `settings`, or `assistant` (top bar only).
+  final String section;
   final String permission;
   final AccessLevel min;
   final bool placeholder;
@@ -29,6 +36,18 @@ class NavItem {
   /// Phase 6: further permission keys that also open this item, each at [min].
   /// "Customers & bookings" shows for `crm.customers` or `reservations`.
   final List<String> alsoPermissions;
+
+  /// Label for the narrow phone tab row. Falls back to [label].
+  final String? shortLabel;
+
+  /// Settings only: the Settings home card the row sits on.
+  final String? area;
+
+  /// Extra words the Settings search and the command palette match
+  /// (for example "gst" finds Tax).
+  final String keywords;
+
+  String get tabLabel => shortLabel ?? label;
 
   /// True when [session] holds [permission], or any of [alsoPermissions],
   /// at [min] or above.
@@ -41,22 +60,14 @@ class NavItem {
   }
 }
 
-/// Nav groups in display order. "Pinned" is built at runtime from pinned ids.
-const navGroups = <String>[
-  'Sales',
-  'Menu & stock',
-  'Guests & displays',
-  'People & money',
-  'Settings',
-];
-
 const navItems = <NavItem>[
   NavItem(
     id: 'dashboard',
     label: 'Dashboard',
     icon: Icons.dashboard_outlined,
     route: '/dashboard',
-    group: 'Sales',
+    section: 'home',
+    shortLabel: 'Dashboard',
     permission: Perm.reportsView,
     min: AccessLevel.limited,
   ),
@@ -65,7 +76,8 @@ const navItems = <NavItem>[
     label: 'POS billing',
     icon: Icons.point_of_sale,
     route: '/pos',
-    group: 'Sales',
+    section: 'sell',
+    shortLabel: 'POS',
     permission: Perm.salesOrdersTake,
     min: AccessLevel.edit,
   ),
@@ -74,15 +86,17 @@ const navItems = <NavItem>[
     label: 'Orders',
     icon: Icons.receipt_long_outlined,
     route: '/orders',
-    group: 'Sales',
+    section: 'sell',
+    shortLabel: 'Orders',
     permission: Perm.salesOrdersTake,
   ),
   NavItem(
     id: 'guest-orders',
-    label: 'Guest orders',
+    label: 'QR orders',
     icon: Icons.qr_code_2,
     route: '/service/guest-orders',
-    group: 'Sales',
+    section: 'sell',
+    shortLabel: 'QR orders',
     permission: Perm.guestsOrdersConfirm,
   ),
   NavItem(
@@ -90,7 +104,8 @@ const navItems = <NavItem>[
     label: 'Floor plan',
     icon: Icons.table_restaurant_outlined,
     route: '/floor',
-    group: 'Sales',
+    section: 'sell',
+    shortLabel: 'Floor',
     permission: Perm.salesOrdersTake,
   ),
   NavItem(
@@ -98,7 +113,8 @@ const navItems = <NavItem>[
     label: 'Bar tabs',
     icon: Icons.local_bar_outlined,
     route: '/tabs',
-    group: 'Sales',
+    section: 'sell',
+    shortLabel: 'Bar tabs',
     permission: Perm.salesTabOpen,
   ),
   NavItem(
@@ -106,7 +122,8 @@ const navItems = <NavItem>[
     label: 'Kitchen display',
     icon: Icons.soup_kitchen_outlined,
     route: '/kds',
-    group: 'Sales',
+    section: 'kitchen',
+    shortLabel: 'Kitchen',
     permission: Perm.kdsBump,
   ),
   NavItem(
@@ -114,7 +131,8 @@ const navItems = <NavItem>[
     label: 'Ready to serve',
     icon: Icons.room_service_outlined,
     route: '/service/ready',
-    group: 'Sales',
+    section: 'kitchen',
+    shortLabel: 'Ready',
     permission: Perm.kdsBump,
   ),
   NavItem(
@@ -122,7 +140,8 @@ const navItems = <NavItem>[
     label: 'Day close',
     icon: Icons.event_available_outlined,
     route: '/reports/day-close',
-    group: 'Sales',
+    section: 'money',
+    shortLabel: 'Day close',
     permission: Perm.reportsView,
     min: AccessLevel.limited,
   ),
@@ -132,7 +151,8 @@ const navItems = <NavItem>[
     label: 'Walk-in queue',
     icon: Icons.groups_2_outlined,
     route: '/queue',
-    group: 'Guests & displays',
+    section: 'guests',
+    shortLabel: 'Queue',
     permission: Perm.guestsQueue,
   ),
   // Phase 6 (R-D): customers, loyalty and bookings in one screen.
@@ -141,7 +161,8 @@ const navItems = <NavItem>[
     label: 'Customers & bookings',
     icon: Icons.contacts_outlined,
     route: '/customers',
-    group: 'Guests & displays',
+    section: 'guests',
+    shortLabel: 'Customers',
     permission: Perm.crmCustomers,
     alsoPermissions: [Perm.reservations],
   ),
@@ -150,7 +171,8 @@ const navItems = <NavItem>[
     label: 'Menu & products',
     icon: Icons.inventory_2_outlined,
     route: '/menu',
-    group: 'Menu & stock',
+    section: 'stock',
+    shortLabel: 'Menu',
     permission: Perm.menuEdit,
   ),
   NavItem(
@@ -158,7 +180,8 @@ const navItems = <NavItem>[
     label: 'Availability',
     icon: Icons.toggle_on_outlined,
     route: '/menu/availability',
-    group: 'Menu & stock',
+    section: 'stock',
+    shortLabel: 'Availability',
     permission: Perm.menuMark86,
     min: AccessLevel.edit,
   ),
@@ -167,7 +190,8 @@ const navItems = <NavItem>[
     label: 'Stock count',
     icon: Icons.fact_check_outlined,
     route: '/stock-count',
-    group: 'Menu & stock',
+    section: 'stock',
+    shortLabel: 'Count',
     permission: Perm.stockCount,
     min: AccessLevel.edit,
   ),
@@ -176,15 +200,17 @@ const navItems = <NavItem>[
     label: 'Inventory',
     icon: Icons.warehouse_outlined,
     route: '/inventory',
-    group: 'Menu & stock',
+    section: 'stock',
+    shortLabel: 'Inventory',
     permission: Perm.stockCount,
   ),
   NavItem(
     id: 'procurement',
-    label: 'Procurement',
+    label: 'Purchasing',
     icon: Icons.local_shipping_outlined,
     route: '/procurement',
-    group: 'Menu & stock',
+    section: 'stock',
+    shortLabel: 'Purchasing',
     permission: Perm.stockPurchaseOrders,
   ),
   // phase 9 M-F: Supply (requests, incoming, dispatch board, production) and
@@ -194,7 +220,8 @@ const navItems = <NavItem>[
     label: 'Supply',
     icon: Icons.hub_outlined,
     route: '/supply',
-    group: 'Menu & stock',
+    section: 'stock',
+    shortLabel: 'Supply',
     permission: Perm.supplyIndent,
     alsoPermissions: [Perm.supplyDispatch, Perm.supplyProduction],
   ),
@@ -203,7 +230,8 @@ const navItems = <NavItem>[
     label: 'Franchise',
     icon: Icons.handshake_outlined,
     route: '/franchise',
-    group: 'People & money',
+    section: 'money',
+    shortLabel: 'Franchise',
     permission: Perm.franchiseManage,
   ),
   // end phase 9 M-F
@@ -213,7 +241,8 @@ const navItems = <NavItem>[
     label: 'Online orders',
     icon: Icons.delivery_dining_outlined,
     route: '/online',
-    group: 'Sales',
+    section: 'sell',
+    shortLabel: 'Online',
     permission: Perm.onlineOrders,
   ),
   NavItem(
@@ -221,7 +250,8 @@ const navItems = <NavItem>[
     label: 'Channel menu',
     icon: Icons.storefront_outlined,
     route: '/online/menu',
-    group: 'Menu & stock',
+    section: 'stock',
+    shortLabel: 'Channel',
     permission: Perm.onlineManage,
   ),
   NavItem(
@@ -229,7 +259,8 @@ const navItems = <NavItem>[
     label: 'Settlements',
     icon: Icons.payments_outlined,
     route: '/online/settlements',
-    group: 'People & money',
+    section: 'money',
+    shortLabel: 'Settle',
     permission: Perm.onlineSettlements,
   ),
   NavItem(
@@ -237,7 +268,9 @@ const navItems = <NavItem>[
     label: 'Online channels',
     icon: Icons.delivery_dining_outlined,
     route: '/settings/online',
-    group: 'Settings',
+    section: 'settings',
+    area: 'guests',
+    keywords: 'swiggy zomato urbanpiper aggregator delivery',
     permission: Perm.onlineManage,
   ),
   // end phase 10 N-F
@@ -246,7 +279,8 @@ const navItems = <NavItem>[
     label: 'My shifts',
     icon: Icons.schedule_outlined,
     route: '/my-shifts',
-    group: 'People & money',
+    section: 'team',
+    shortLabel: 'My shifts',
     // Phase 8 (H-E): the staff app is real now. The nav model can't say "has a
     // staff profile", so it stays on sales.orders.take; a user without a profile
     // sees an explanation on the page itself.
@@ -257,7 +291,9 @@ const navItems = <NavItem>[
     label: 'Users',
     icon: Icons.people_outline,
     route: '/users',
-    group: 'People & money',
+    section: 'settings',
+    area: 'people',
+    keywords: 'staff login password pin',
     permission: Perm.adminUsers,
   ),
   NavItem(
@@ -265,7 +301,9 @@ const navItems = <NavItem>[
     label: 'Personas & permissions',
     icon: Icons.admin_panel_settings_outlined,
     route: '/settings/personas',
-    group: 'People & money',
+    section: 'settings',
+    area: 'people',
+    keywords: 'roles permissions access',
     permission: Perm.adminUsers,
   ),
   // Phase 7 (A-E): accounting and day close. Opens with accounting.view or
@@ -275,7 +313,8 @@ const navItems = <NavItem>[
     label: 'Accounting',
     icon: Icons.account_balance_outlined,
     route: '/accounting',
-    group: 'People & money',
+    section: 'money',
+    shortLabel: 'Accounts',
     permission: Perm.accountingView,
     alsoPermissions: [Perm.reportsView],
   ),
@@ -285,7 +324,8 @@ const navItems = <NavItem>[
     label: 'Staff & shifts',
     icon: Icons.groups_outlined,
     route: '/staff',
-    group: 'People & money',
+    section: 'team',
+    shortLabel: 'Staff',
     permission: Perm.hrRoster,
     alsoPermissions: [Perm.hrAttendance, Perm.hrLeave, Perm.hrTips, Perm.hrPayroll],
   ),
@@ -294,7 +334,9 @@ const navItems = <NavItem>[
     label: 'Outlets',
     icon: Icons.storefront_outlined,
     route: '/settings/outlets',
-    group: 'Settings',
+    section: 'settings',
+    area: 'venue',
+    keywords: 'branch location address gstin',
     permission: Perm.adminSettings,
   ),
   NavItem(
@@ -302,7 +344,9 @@ const navItems = <NavItem>[
     label: 'Devices',
     icon: Icons.tablet_mac_outlined,
     route: '/settings/devices',
-    group: 'Settings',
+    section: 'settings',
+    area: 'venue',
+    keywords: 'tablet till kds device key',
     permission: Perm.adminSettings,
   ),
   NavItem(
@@ -310,7 +354,9 @@ const navItems = <NavItem>[
     label: 'Tax',
     icon: Icons.percent,
     route: '/settings/tax',
-    group: 'Settings',
+    section: 'settings',
+    area: 'tax',
+    keywords: 'gst vat cess hsn',
     permission: Perm.adminSettings,
   ),
   NavItem(
@@ -318,7 +364,9 @@ const navItems = <NavItem>[
     label: 'Appearance',
     icon: Icons.palette_outlined,
     route: '/settings/appearance',
-    group: 'Settings',
+    section: 'settings',
+    area: 'look',
+    keywords: 'theme dark light colours glass',
     permission: Perm.adminThemes,
   ),
   NavItem(
@@ -326,7 +374,9 @@ const navItems = <NavItem>[
     label: 'General settings',
     icon: Icons.settings_outlined,
     route: '/settings/general',
-    group: 'Settings',
+    section: 'settings',
+    area: 'look',
+    keywords: 'business day rounding',
     permission: Perm.adminSettings,
   ),
   NavItem(
@@ -334,7 +384,9 @@ const navItems = <NavItem>[
     label: 'Branding & logos',
     icon: Icons.brush_outlined,
     route: '/settings/branding',
-    group: 'Settings',
+    section: 'settings',
+    area: 'look',
+    keywords: 'logo brand colours',
     permission: Perm.adminSettings,
   ),
   NavItem(
@@ -342,15 +394,19 @@ const navItems = <NavItem>[
     label: 'Localisation',
     icon: Icons.translate,
     route: '/settings/localisation',
-    group: 'Settings',
+    section: 'settings',
+    area: 'look',
+    keywords: 'language currency date format tamil hindi',
     permission: Perm.adminSettings,
   ),
   NavItem(
     id: 'hardware',
-    label: 'Hardware',
+    label: 'Hardware & printers',
     icon: Icons.print_outlined,
     route: '/settings/hardware',
-    group: 'Settings',
+    section: 'settings',
+    area: 'venue',
+    keywords: 'printer kot receipt cash drawer scale',
     permission: Perm.adminSettings,
   ),
   NavItem(
@@ -358,7 +414,9 @@ const navItems = <NavItem>[
     label: 'Floor setup',
     icon: Icons.dashboard_customize_outlined,
     route: '/settings/floor',
-    group: 'Settings',
+    section: 'settings',
+    area: 'venue',
+    keywords: 'tables areas sections',
     permission: Perm.adminSettings,
   ),
   NavItem(
@@ -366,7 +424,9 @@ const navItems = <NavItem>[
     label: 'Kiosk',
     icon: Icons.tv_outlined,
     route: '/settings/kiosk',
-    group: 'Settings',
+    section: 'settings',
+    area: 'venue',
+    keywords: 'self order screen',
     permission: Perm.adminSettings,
   ),
   NavItem(
@@ -374,7 +434,9 @@ const navItems = <NavItem>[
     label: 'Queue settings',
     icon: Icons.groups_2_outlined,
     route: '/settings/queue',
-    group: 'Settings',
+    section: 'settings',
+    area: 'guests',
+    keywords: 'walk-in waitlist sms',
     permission: Perm.adminSettings,
   ),
   // Phase 6 (R-E): reservation rules and opening hours.
@@ -383,7 +445,9 @@ const navItems = <NavItem>[
     label: 'Reservation settings',
     icon: Icons.event_seat_outlined,
     route: '/settings/reservations',
-    group: 'Settings',
+    section: 'settings',
+    area: 'guests',
+    keywords: 'booking opening hours deposit',
     permission: Perm.adminSettings,
   ),
   // Phase 7 (A-F): tax class to revenue account mapping, expense categories, Tally names.
@@ -392,7 +456,9 @@ const navItems = <NavItem>[
     label: 'Accounting settings',
     icon: Icons.account_balance_outlined,
     route: '/settings/accounting',
-    group: 'Settings',
+    section: 'settings',
+    area: 'tax',
+    keywords: 'ledger tally expense revenue accounts',
     permission: Perm.accountingLedger,
   ),
   // Phase 8 (H-D): roles, leave types, attendance rules, tips split.
@@ -401,7 +467,9 @@ const navItems = <NavItem>[
     label: 'HR settings',
     icon: Icons.badge_outlined,
     route: '/settings/hr',
-    group: 'Settings',
+    section: 'settings',
+    area: 'people',
+    keywords: 'leave attendance tips payroll',
     permission: Perm.hrRoster,
   ),
   // phase 11 S-G: Settings -> Subscription & features, and Monitoring & support.
@@ -410,7 +478,9 @@ const navItems = <NavItem>[
     label: 'Subscription',
     icon: Icons.workspace_premium_outlined,
     route: '/settings/subscription',
-    group: 'Settings',
+    section: 'settings',
+    area: 'plan',
+    keywords: 'plan billing upgrade add-on features',
     permission: Perm.subscriptionView,
   ),
   NavItem(
@@ -418,7 +488,9 @@ const navItems = <NavItem>[
     label: 'Monitoring',
     icon: Icons.monitor_heart_outlined,
     route: '/settings/monitoring',
-    group: 'Settings',
+    section: 'settings',
+    area: 'plan',
+    keywords: 'support logs diagnostics health',
     permission: Perm.supportManage,
   ),
   // end phase 11 S-G
@@ -428,7 +500,8 @@ const navItems = <NavItem>[
     label: 'Head office',
     icon: Icons.domain_outlined,
     route: '/ho',
-    group: 'Sales',
+    section: 'home',
+    shortLabel: 'Head office',
     permission: Perm.hoView,
   ),
   // phase 11 S-H: AI Assistant (`ai.use`; S-G maps the id `ai` to the feature `ai_assistant`).
@@ -437,7 +510,7 @@ const navItems = <NavItem>[
     label: 'AI Assistant',
     icon: Icons.auto_awesome_outlined,
     route: '/ai',
-    group: 'Settings',
+    section: 'assistant',
     permission: Perm.aiUse,
   ),
   // end phase 11 S-H
