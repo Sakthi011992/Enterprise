@@ -4,80 +4,48 @@ import 'package:go_router/go_router.dart';
 
 import '../auth/session.dart';
 import '../auth/session_controller.dart';
+import '../entitlements/subscription_banner.dart' show NavUpgradeChip;
+import '../theme/glass.dart';
+import '../theme/nav_tokens.dart';
 import '../theme/theme_providers.dart';
 import '../ui/ui.dart';
+import '../ui/ui_style.dart';
 import '../../features/guest_requests/presentation/guest_orders_badge.dart';
 import 'nav_registry.dart';
+import 'nav_sections.dart';
 
-/// The four pages each persona gets in the phone footer bar. Anything missing
-/// from the persona's permissions is skipped and the gap is filled in menu order.
-const _personaTabs = <String, List<String>>{
-  'admin': ['dashboard', 'pos', 'orders', 'menu'],
-  'manager': ['dashboard', 'pos', 'orders', 'floor'],
-  'cashier': ['pos', 'orders', 'floor', 'bar-tabs'],
-  'bartender': ['bar-tabs', 'pos', 'orders', 'availability'],
-  'captain': ['floor', 'pos', 'guest-orders', 'bar-tabs'],
-  'waiter': ['floor', 'pos', 'guest-orders', 'ready'],
-  'chef': ['kds', 'ready', 'availability', 'stock-count'],
-  'storekeeper': ['stock-count', 'inventory', 'procurement', 'availability'],
-  // Phase 7: the accountant's reports.view is VIEW, below the dashboard's LIMITED, so no dashboard tab.
-  'accountant': ['accounting', 'procurement', 'customers', 'accounting-settings'],
-  // Phase 8: hr holds hr.* EDIT, admin.users VIEW and accounting.view VIEW, but no sales, reports or stock keys.
-  // 'staff' is added by H-D (visible with any hr.* VIEW) and is skipped until then; the rest are pages hr can open.
-  'hr': ['staff', 'accounting', 'users', 'personas'],
-};
-
-const _tabCount = 4;
-
-/// Tabs share a fifth of the screen each, so the longest names get a shorter label.
-const _shortLabels = <String, String>{
-  'kds': 'Kitchen',
-  'ready': 'Ready',
-  'menu': 'Menu',
-};
-
-/// The pages shown as tabs in the footer bar for [session].
-List<NavItem> mobileTabs(Session? session, List<NavItem> visible) {
-  final byId = {for (final i in visible) i.id: i};
-  final tabs = <NavItem>[
-    for (final id in _personaTabs[session?.persona.key] ?? const <String>[])
-      if (byId[id] != null) byId[id]!,
-  ];
-  for (final item in visible) {
-    if (tabs.length >= _tabCount) break;
-    if (!item.placeholder && !tabs.contains(item)) tabs.add(item);
-  }
-  return tabs.take(_tabCount).toList();
-}
-
-bool _isOn(String location, NavItem item) =>
-    location == item.route || location.startsWith('${item.route}/');
-
-/// Footer bar for phones: four pages plus More, which opens every other page.
+/// Phone bottom bar: four sections picked per persona, plus More, which opens
+/// every section, Settings and the account actions.
 class MobileNavBar extends ConsumerWidget {
   const MobileNavBar({
     super.key,
+    required this.entries,
     required this.visible,
     required this.location,
     required this.session,
+    this.lockedIds = const {},
   });
 
+  /// Sections the user can see (from `visibleSections`).
+  final List<SectionEntry> entries;
+
+  /// Every page the user can see, for the search in More.
   final List<NavItem> visible;
   final String location;
   final Session? session;
+  final Set<String> lockedIds;
 
-  void _openMore(BuildContext context, List<NavItem> tabs) {
+  void _openMore(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
       builder: (_) => _MoreSheet(
-        pages: [
-          for (final i in visible)
-            if (!tabs.contains(i)) i
-        ],
+        entries: entries,
+        pages: visible,
         location: location,
+        lockedIds: lockedIds,
       ),
     );
   }
@@ -86,94 +54,85 @@ class MobileNavBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
     final ext = context.ext;
-    final tabs = mobileTabs(session, visible);
+    final tabs = bottomBarEntries(session, entries);
+    final last = ref.watch(lastSectionRouteProvider);
+    final currentSection = sectionIdForPath(location);
 
-    if (tabs.isEmpty) {
-      return Material(
-        color: t.color.background.surface,
-        child: SafeArea(
-          child: SizedBox(
-            height: 56,
-            child: Center(
-              child: TextButton.icon(
-                onPressed: () => _openMore(context, tabs),
-                icon: const Icon(Icons.menu),
-                label: const Text('More'),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    final onTab = tabs.indexWhere((i) => _isOn(location, i));
+    final onTab = tabs.indexWhere((e) => e.section.id == currentSection);
     final selected = onTab == -1 ? tabs.length : onTab;
-    final accent = t.color.background.accent;
+    final accent = t.color.border.accent;
     final muted = t.color.content.muted;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: t.color.border.standard)),
-      ),
-      child: NavigationBarTheme(
-        data: NavigationBarThemeData(
-          backgroundColor: t.color.background.surface,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          height: 68,
-          indicatorColor: ext.accentSubtle,
-          iconTheme: WidgetStateProperty.resolveWith(
-            (s) => IconThemeData(
-                size: 24,
-                color: s.contains(WidgetState.selected) ? accent : muted),
-          ),
-          labelTextStyle: WidgetStateProperty.resolveWith(
-            (s) => TextStyle(
-              fontSize: 11,
-              fontWeight: s.contains(WidgetState.selected)
-                  ? FontWeight.w600
-                  : FontWeight.w500,
-              color: s.contains(WidgetState.selected) ? accent : muted,
-            ),
-          ),
+    return GlassBlur(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: t.color.background.header,
+          border: Border(top: BorderSide(color: t.color.border.standard, width: t.borderWidth.hairline)),
         ),
-        child: NavigationBar(
-          selectedIndex: selected,
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          onDestinationSelected: (i) {
-            if (i < tabs.length) {
-              context.go(tabs[i].route);
-            } else {
-              _openMore(context, tabs);
-            }
-          },
-          destinations: [
-            for (final item in tabs)
-              NavigationDestination(
-                icon: item.id == guestOrdersNavId
-                    ? GuestOrdersTabIcon(icon: item.icon)
-                    : Icon(item.icon),
-                label: _shortLabels[item.id] ?? item.label,
-                tooltip: item.label,
-              ),
-            const NavigationDestination(
-              icon: Icon(Icons.menu),
-              label: 'More',
-              tooltip: 'More pages',
+        child: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            height: 68,
+            indicatorColor: ext.accentSubtle,
+            indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(t.radius.pill)),
+            iconTheme: WidgetStateProperty.resolveWith(
+              (s) => IconThemeData(size: 24, color: s.contains(WidgetState.selected) ? accent : muted),
             ),
-          ],
+            labelTextStyle: WidgetStateProperty.resolveWith(
+              (s) => kitTextStyle(t, t.typography.caption, s.contains(WidgetState.selected) ? t.color.content.primary : muted)
+                  .copyWith(fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500),
+            ),
+          ),
+          child: NavigationBar(
+            selectedIndex: selected,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            onDestinationSelected: (i) {
+              if (i < tabs.length) {
+                final e = tabs[i];
+                context.go(sectionLandingRoute(e, lastRoute: last[e.section.id], lockedIds: lockedIds));
+              } else {
+                _openMore(context);
+              }
+            },
+            destinations: [
+              for (final e in tabs)
+                NavigationDestination(
+                  key: ValueKey('bottom-${e.section.id}'),
+                  // Sell carries the live QR orders count, selected or not.
+                  icon: e.pages.any((p) => p.id == guestOrdersNavId)
+                      ? GuestOrdersTabIcon(icon: e.section.icon)
+                      : Icon(e.section.icon),
+                  selectedIcon: e.pages.any((p) => p.id == guestOrdersNavId)
+                      ? GuestOrdersTabIcon(icon: e.section.selectedIcon)
+                      : Icon(e.section.selectedIcon),
+                  label: e.section.shortLabel,
+                  tooltip: e.section.label,
+                ),
+              const NavigationDestination(
+                key: ValueKey('bottom-more'),
+                icon: Icon(Icons.apps),
+                label: 'More',
+                tooltip: 'All sections and settings',
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Everything not in the footer bar, plus language, dark mode and sign out.
+/// Every section and Settings, a page search, plus language, dark mode and
+/// sign out.
 class _MoreSheet extends ConsumerStatefulWidget {
-  const _MoreSheet({required this.pages, required this.location});
+  const _MoreSheet({required this.entries, required this.pages, required this.location, required this.lockedIds});
 
+  final List<SectionEntry> entries;
   final List<NavItem> pages;
   final String location;
+  final Set<String> lockedIds;
 
   @override
   ConsumerState<_MoreSheet> createState() => _MoreSheetState();
@@ -189,10 +148,62 @@ class _MoreSheetState extends ConsumerState<_MoreSheet> {
     router.go('/login');
   }
 
-  void _open(NavItem item) {
+  void _go(String route) {
     final router = GoRouter.of(context);
     Navigator.of(context).pop();
-    router.go(item.route);
+    router.go(route);
+  }
+
+  Widget _row({
+    required Key key,
+    required IconData icon,
+    required String label,
+    String? detail,
+    required bool on,
+    bool locked = false,
+    required VoidCallback onTap,
+  }) {
+    final t = context.tokens;
+    final ext = context.ext;
+    final text = Theme.of(context).textTheme;
+    return Material(
+      key: key,
+      color: on ? ext.accentSubtle : Colors.transparent,
+      borderRadius: BorderRadius.circular(t.radius.md),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(t.radius.md),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: NavTokens.navTarget + 8),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: t.spacing.sm),
+            child: Row(
+              children: [
+                Icon(locked ? Icons.lock_outline : icon,
+                    size: 22, color: on ? t.color.border.accent : t.color.content.secondary),
+                SizedBox(width: t.spacing.md),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label,
+                          style: text.bodyLarge?.copyWith(
+                            color: on ? t.color.border.accent : null,
+                            fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                          )),
+                      if (detail != null)
+                        Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodySmall),
+                    ],
+                  ),
+                ),
+                if (locked) NavUpgradeChip(itemId: label) else Icon(Icons.chevron_right, color: t.color.content.muted),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -202,71 +213,41 @@ class _MoreSheetState extends ConsumerState<_MoreSheet> {
     final text = Theme.of(context).textTheme;
     final session = ref.watch(sessionProvider).session;
     final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
+    final last = ref.watch(lastSectionRouteProvider);
     final name = session?.user.label ?? '';
     final initial = name.isEmpty ? '?' : name.substring(0, 1).toUpperCase();
+    final currentSection = sectionIdForPath(widget.location);
 
     final q = _query.trim().toLowerCase();
-    final shown = [
-      for (final p in widget.pages)
-        if (q.isEmpty || p.label.toLowerCase().contains(q)) p,
-    ];
-
     final rows = <Widget>[];
-    for (final group in navGroups) {
-      final inGroup = shown.where((p) => p.group == group).toList();
-      if (inGroup.isEmpty) continue;
-      rows.add(Padding(
-        padding: EdgeInsets.fromLTRB(
-            t.spacing.sm, t.spacing.md, t.spacing.sm, t.spacing.xs),
-        child: Text(
-          group.toUpperCase(),
-          style: text.labelSmall
-              ?.copyWith(fontWeight: FontWeight.w600, letterSpacing: 0.5),
-        ),
-      ));
-      for (final p in inGroup) {
-        final on = _isOn(widget.location, p);
-        rows.add(Material(
-          color: on ? ext.accentSubtle : Colors.transparent,
-          borderRadius: BorderRadius.circular(t.radius.md),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(t.radius.md),
-            onTap: () => _open(p),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: t.spacing.sm),
-                child: Row(
-                  children: [
-                    Icon(
-                      p.icon,
-                      size: 20,
-                      color: on
-                          ? t.color.background.accent
-                          : t.color.content.secondary,
-                    ),
-                    SizedBox(width: t.spacing.sm + 4),
-                    Expanded(
-                      child: Text(
-                        p.label,
-                        style: text.bodyMedium?.copyWith(
-                          color: on ? t.color.background.accent : null,
-                          fontWeight: on ? FontWeight.w600 : null,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+    if (q.isEmpty) {
+      for (final e in widget.entries) {
+        rows.add(_row(
+          key: ValueKey('more-section-${e.section.id}'),
+          icon: e.section.icon,
+          label: e.section.label,
+          detail: e.section.id == settingsSectionId ? null : [for (final p in e.pages) p.tabLabel].join(' · '),
+          on: e.section.id == currentSection,
+          locked: e.locked,
+          onTap: () => _go(sectionLandingRoute(e, lastRoute: last[e.section.id], lockedIds: widget.lockedIds)),
+        ));
+      }
+    } else {
+      for (final p in widget.pages) {
+        if (!(p.label.toLowerCase().contains(q) || p.keywords.contains(q))) continue;
+        rows.add(_row(
+          key: ValueKey('more-page-${p.id}'),
+          icon: p.icon,
+          label: p.label,
+          detail: sectionById(p.section)?.label,
+          on: isOnRoute(widget.location, p.route),
+          onTap: () => _go(p.route),
         ));
       }
     }
 
     return ConstrainedBox(
-      constraints:
-          BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.9),
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.9),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -278,18 +259,15 @@ class _MoreSheetState extends ConsumerState<_MoreSheet> {
                 CircleAvatar(
                   radius: 18,
                   backgroundColor: ext.accentSubtle,
-                  foregroundColor: t.color.background.accent,
-                  child: Text(initial,
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  foregroundColor: t.color.border.accent,
+                  child: Text(initial, style: const TextStyle(fontWeight: FontWeight.w700)),
                 ),
                 SizedBox(width: t.spacing.sm),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(name,
-                          style: text.titleSmall,
-                          overflow: TextOverflow.ellipsis),
+                      Text(name, style: text.titleSmall, overflow: TextOverflow.ellipsis),
                       Text(
                         '${session?.persona.name ?? ''} · ${session?.outlet.name ?? ''}',
                         style: text.bodySmall,
@@ -301,7 +279,7 @@ class _MoreSheetState extends ConsumerState<_MoreSheet> {
               ],
             ),
           ),
-          SizedBox(height: t.spacing.sm + 4),
+          SizedBox(height: t.spacing.sm),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: t.spacing.md),
             child: Row(
@@ -311,27 +289,17 @@ class _MoreSheetState extends ConsumerState<_MoreSheet> {
                     tooltip: 'Language',
                     onSelected: (_) {},
                     itemBuilder: (_) => const [
-                      PopupMenuItem<String>(
-                          value: 'en', child: Text('English')),
-                      PopupMenuItem<String>(
-                          enabled: false,
-                          value: 'ta',
-                          child: Text('Tamil (coming soon)')),
-                      PopupMenuItem<String>(
-                          enabled: false,
-                          value: 'hi',
-                          child: Text('Hindi (coming soon)')),
+                      PopupMenuItem<String>(value: 'en', child: Text('English')),
+                      PopupMenuItem<String>(enabled: false, value: 'ta', child: Text('Tamil (coming soon)')),
+                      PopupMenuItem<String>(enabled: false, value: 'hi', child: Text('Hindi (coming soon)')),
                     ],
-                    child: const _QuickAction(
-                        icon: Icons.translate, label: 'English'),
+                    child: const _QuickAction(icon: Icons.translate, label: 'English'),
                   ),
                 ),
                 SizedBox(width: t.spacing.sm),
                 Expanded(
                   child: _QuickAction(
-                    icon: isDark
-                        ? Icons.light_mode_outlined
-                        : Icons.dark_mode_outlined,
+                    icon: isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
                     label: isDark ? 'Light mode' : 'Dark mode',
                     onTap: () => ref.read(themeModeProvider.notifier).toggle(),
                   ),
@@ -348,7 +316,7 @@ class _MoreSheetState extends ConsumerState<_MoreSheet> {
               ],
             ),
           ),
-          SizedBox(height: t.spacing.sm + 4),
+          SizedBox(height: t.spacing.sm),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: t.spacing.md),
             child: TextField(
@@ -361,22 +329,14 @@ class _MoreSheetState extends ConsumerState<_MoreSheet> {
             ),
           ),
           Flexible(
-            child: shown.isEmpty
+            child: rows.isEmpty
                 ? Padding(
                     padding: EdgeInsets.all(t.spacing.lg),
-                    child: Center(
-                      child: Text('No page matches "$_query".',
-                          style: text.bodySmall),
-                    ),
+                    child: Center(child: Text('No page matches "$_query".', style: text.bodySmall)),
                   )
                 : ListView(
                     shrinkWrap: true,
-                    padding: EdgeInsets.fromLTRB(
-                      t.spacing.sm,
-                      0,
-                      t.spacing.sm,
-                      t.spacing.md,
-                    ),
+                    padding: EdgeInsets.fromLTRB(t.spacing.sm, t.spacing.sm, t.spacing.sm, t.spacing.md),
                     children: rows,
                   ),
           ),

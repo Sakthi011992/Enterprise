@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_billing/core/auth/permission_keys.dart';
 import 'package:pos_billing/core/auth/session.dart';
 import 'package:pos_billing/core/shell/mobile_nav.dart';
+import 'package:pos_billing/core/shell/nav_sections.dart';
 import 'package:pos_billing/core/shell/nav_registry.dart';
 import 'package:pos_billing/features/floor/data/floor_repository.dart';
 import 'package:pos_billing/features/guest_requests/data/guest_models.dart';
@@ -166,23 +167,24 @@ void main() {
         if (['floor', 'pos', 'orders', 'guest-orders', 'ready', 'bar-tabs'].contains(i.id)) i
     ];
 
-    test('waiter and captain get Guest orders instead of Orders', () {
+    test('waiter and captain get QR orders in their 3 Sell tabs instead of Orders', () {
       for (final persona in ['waiter', 'captain']) {
-        final ids = mobileTabs(testSession(persona: persona), visible).map((i) => i.id).toList();
+        final ids = chosenTabs(sectionId: 'sell', pages: visible, persona: persona).map((i) => i.id).toList();
         expect(ids, contains('guest-orders'), reason: persona);
         expect(ids, isNot(contains('orders')), reason: persona);
       }
     });
 
     test('a waiter without the guest permission keeps Orders', () {
-      final ids = mobileTabs(testSession(),
-              [for (final i in visible) if (i.id != 'guest-orders') i])
-          .map((i) => i.id)
-          .toList();
+      final ids = chosenTabs(
+        sectionId: 'sell',
+        pages: [for (final i in visible) if (i.id != 'guest-orders') i],
+        persona: 'waiter',
+      ).map((i) => i.id).toList();
       expect(ids, contains('orders'));
     });
 
-    testWidgets('the Guest orders tab shows the live count', (tester) async {
+    testWidgets('the Sell section shows the live QR orders count', (tester) async {
       final session = testSession();
       await tester.pumpWidget(guestTestApp(
         repo: demoRepo(),
@@ -190,13 +192,17 @@ void main() {
         child: Consumer(
           builder: (_, __, ___) => Align(
             alignment: Alignment.bottomCenter,
-            child: MobileNavBar(visible: visible, location: '/floor', session: session),
+            child: MobileNavBar(
+              entries: visibleSections(visible),
+              visible: visible,
+              location: '/floor',
+              session: session,
+            ),
           ),
         ),
       ));
       await tester.pumpAndSettle();
-      expect(find.text('Guest orders'), findsOneWidget);
-      expect(find.text('Orders'), findsNothing);
+      expect(find.text('Sell'), findsOneWidget);
       // 2 pending rounds + 2 unacknowledged service requests.
       expect(find.byKey(const ValueKey('guest-orders-badge')), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
