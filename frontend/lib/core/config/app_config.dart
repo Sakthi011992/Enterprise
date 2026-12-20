@@ -28,11 +28,11 @@ class AppConfig {
     if (saved != null && saved.trim().isNotEmpty) _apiBaseUrl = saved.trim();
   }
 
-  /// Saves a server address (null or empty resets to the default). The app
-  /// must restart for existing network clients to pick it up.
+  /// Saves a server address (null or empty resets to the default). The app's
+  /// network clients read [apiBaseUrl] on every request, so it applies at once.
   static Future<void> saveApiBaseUrl(String? url) async {
     final box = Hive.box(_box);
-    final v = url?.trim() ?? '';
+    final v = normalizeApiBaseUrl(url ?? '');
     if (v.isEmpty) {
       await box.delete(_kApiBaseUrl);
       _apiBaseUrl = defaultApiBaseUrl;
@@ -40,6 +40,26 @@ class AppConfig {
       await box.put(_kApiBaseUrl, v);
       _apiBaseUrl = v;
     }
+  }
+
+  /// Tidies a typed server address: adds a scheme when it is missing (http for
+  /// localhost and LAN IPs, https otherwise), drops a trailing slash, and adds
+  /// /api/v1 when only the host was given.
+  /// "enterprise-pos-demo.onrender.com" -> "https://enterprise-pos-demo.onrender.com/api/v1".
+  static String normalizeApiBaseUrl(String input) {
+    var v = input.trim();
+    if (v.isEmpty) return '';
+    if (!v.contains('://')) {
+      final host = v.split(RegExp(r'[:/]')).first;
+      final local = host == 'localhost' || RegExp(r'^\d+\.\d+\.\d+\.\d+$').hasMatch(host);
+      v = '${local ? 'http' : 'https'}://$v';
+    }
+    while (v.endsWith('/')) {
+      v = v.substring(0, v.length - 1);
+    }
+    final uri = Uri.tryParse(v);
+    if (uri != null && (uri.path.isEmpty || uri.path == '/')) v = '$v/api/v1';
+    return v;
   }
 
   static const String storeName = String.fromEnvironment(
