@@ -23,4 +23,7 @@ else
   node dist/prisma/seed.js
 fi
 
+# Themes added to prisma/themes after the first seed (for example Frosted Glass).
+node dist/prisma/sync-themes.js
+
 exec node dist/src/main
