@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/ui/ui.dart';
 import '../../pos/presentation/pos_format.dart';
 import '../application/guest_controller.dart';
 import '../data/guest_models.dart';
@@ -315,6 +316,102 @@ class BillTotals extends StatelessWidget {
           const SizedBox(height: 8),
           Text('Includes ${formatRupees(pending)} waiting for the waiter to confirm (estimate).',
               style: p.body(11, color: p.ext.onWarningSubtle)),
+        ],
+      ]),
+    );
+  }
+}
+
+/// How the guest wants to see their part of the bill.
+enum BillSplitMode { full, equal, mine }
+
+/// The amount one guest pays: the whole bill, an equal share, or their own
+/// items plus the same share of tax and charges. Rounded up to the rupee for
+/// a share, so the shares never add up to less than the bill.
+double billShare(GuestOrderView order, BillSplitMode mode, {int ways = 2}) {
+  final total = order.totals.due > 0 || order.totals.paid > 0 ? order.totals.due : order.totals.grandTotal;
+  switch (mode) {
+    case BillSplitMode.full:
+      return total;
+    case BillSplitMode.equal:
+      return ways <= 1 ? total : (total / ways).ceilToDouble();
+    case BillSplitMode.mine:
+      final subtotal = order.totals.subtotal;
+      if (subtotal <= 0) return 0;
+      final mine = order.rounds
+          .where((r) => r.mine && r.status != GuestRoundStatus.rejected && r.status != GuestRoundStatus.cancelled)
+          .expand((r) => r.lines)
+          .where((l) => l.state != GuestLineState.cancelled)
+          .fold<double>(0, (sum, l) => sum + l.lineTotal);
+      return (total * (mine / subtotal)).ceilToDouble().clamp(0, total);
+  }
+}
+
+/// Full bill / Split equally / My items, with the guest's share. It only
+/// works the share out: the waiter still takes the payment.
+class BillSplit extends StatefulWidget {
+  const BillSplit({super.key, required this.order});
+
+  final GuestOrderView order;
+
+  @override
+  State<BillSplit> createState() => _BillSplitState();
+}
+
+class _BillSplitState extends State<BillSplit> {
+  BillSplitMode _mode = BillSplitMode.full;
+  late int _ways = (widget.order.atTable ?? 2).clamp(2, 20);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = GuestPalette(context);
+    final t = context.tokens;
+    final share = billShare(widget.order, _mode, ways: _ways);
+    AppSegment seg(BillSplitMode m, String label) => AppSegment(
+          key: Key('guest-split-${m.name}'),
+          label: label,
+          selected: _mode == m,
+          onTap: () => setState(() => _mode = m),
+        );
+    return GuestCard(
+      key: const Key('guest-bill-split'),
+      padding: EdgeInsets.all(t.spacing.md),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        AppSegmentedBar(segments: [
+          seg(BillSplitMode.full, 'Full bill'),
+          seg(BillSplitMode.equal, 'Split'),
+          seg(BillSplitMode.mine, 'My items'),
+        ]),
+        if (_mode == BillSplitMode.equal) ...[
+          SizedBox(height: t.spacing.md),
+          Row(children: [
+            Expanded(
+              child: Text('Split $_ways ways',
+                  style: p.body(t.typography.body.size, weight: FontWeight.w600)),
+            ),
+            GuestStepper(
+              key: const Key('guest-split-ways'),
+              value: _ways,
+              name: 'person',
+              onMinus: _ways > 2 ? () => setState(() => _ways--) : null,
+              onPlus: _ways < 20 ? () => setState(() => _ways++) : null,
+            ),
+          ]),
+        ],
+        SizedBox(height: t.spacing.md),
+        Row(children: [
+          Expanded(
+            child: Text(_mode == BillSplitMode.full ? 'To pay' : 'Your share',
+                style: p.body(t.typography.body.size, weight: FontWeight.w600)),
+          ),
+          Text(formatRupees(share),
+              key: const Key('guest-bill-share'),
+              style: p.mono(t.typography.display.size * 0.8, weight: FontWeight.w800)),
+        ]),
+        if (_mode == BillSplitMode.mine) ...[
+          SizedBox(height: t.spacing.xs),
+          Text('Your items plus the same share of tax and charges.',
+              style: p.body(t.typography.caption.size, color: p.muted)),
         ],
       ]),
     );

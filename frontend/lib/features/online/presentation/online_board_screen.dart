@@ -15,6 +15,7 @@ import 'online_dialogs.dart';
 import 'online_l10n.dart';
 import 'online_order_card.dart';
 import 'online_order_drawer.dart';
+import '../../pos/presentation/pos_format.dart';
 
 /// Width from which the five columns sit side by side.
 const _columnsMinWidth = 1000.0;
@@ -34,6 +35,9 @@ class _OnlineBoardScreenState extends ConsumerState<OnlineBoardScreen> {
   BoardColumn _tab = BoardColumn.fresh;
   String? _openId;
   Timer? _ticker;
+
+  /// "Snooze 1 min" hides the new-order alert until then.
+  DateTime? _snoozedUntil;
 
   @override
   void initState() {
@@ -157,7 +161,18 @@ class _OnlineBoardScreenState extends ConsumerState<OnlineBoardScreen> {
                 error: (e, _) => ErrorState(message: onlErrorMessage(l, e), onRetry: () => refreshOnline(ref)),
                 data: (all) {
                   final groups = _group(all, now);
-                  return LayoutBuilder(
+                  final fresh = groups[BoardColumn.fresh]!;
+                  final snoozed = _snoozedUntil != null && now.isBefore(_snoozedUntil!);
+                  final alert = fresh.isEmpty || snoozed || !canAct
+                      ? null
+                      : _NewOrderAlert(
+                          order: fresh.first,
+                          more: fresh.length - 1,
+                          now: now,
+                          onOpen: () => _open(fresh.first),
+                          onSnooze: () => setState(() => _snoozedUntil = now.add(const Duration(minutes: 1))),
+                        );
+                  final board = LayoutBuilder(
                     builder: (context, c) {
                       if (c.maxWidth >= _columnsMinWidth) {
                         return Row(
@@ -182,10 +197,18 @@ class _OnlineBoardScreenState extends ConsumerState<OnlineBoardScreen> {
                         children: [
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: t.spacing.md),
-                            child: _Tabs(
-                              selected: _tab,
-                              labels: {for (final col in BoardColumn.values) col: '${_columnTitle(col)} · ${groups[col]!.length}'},
-                              onSelect: (col) => setState(() => _tab = col),
+                            child: AppSegmentedBar(
+                              key: const ValueKey('onl-tabs'),
+                              maxWidth: double.infinity,
+                              segments: [
+                                for (final col in BoardColumn.values)
+                                  AppSegment(
+                                    key: ValueKey('onl-tab-${col.name}'),
+                                    label: '${_columnTitle(col)} ${groups[col]!.length}',
+                                    selected: col == _tab,
+                                    onTap: () => setState(() => _tab = col),
+                                  ),
+                              ],
                             ),
                           ),
                           Expanded(
@@ -202,10 +225,72 @@ class _OnlineBoardScreenState extends ConsumerState<OnlineBoardScreen> {
                       );
                     },
                   );
+                  if (alert == null) return board;
+                  return Stack(children: [
+                    Positioned.fill(child: board),
+                    Positioned(left: t.spacing.md, right: t.spacing.md, bottom: t.spacing.md, child: Center(child: alert)),
+                  ]);
                 },
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The loud bar for a new order waiting to be accepted, with Snooze.
+class _NewOrderAlert extends StatelessWidget {
+  const _NewOrderAlert({required this.order, required this.more, required this.now, required this.onOpen, required this.onSnooze});
+
+  final OnlineOrderSummary order;
+  final int more;
+  final DateTime now;
+  final VoidCallback onOpen;
+  final VoidCallback onSnooze;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.onlL10n;
+    final t = context.tokens;
+    final text = [
+      'New ${onlKindLabel(l, order.kind)} order',
+      formatWire(order.total),
+      'accept within ${countdownLabel(order.secondsLeftAt(now))}',
+      if (more > 0) '+$more more',
+    ].join(' · ');
+    return Semantics(
+      liveRegion: true,
+      child: Material(
+        key: const ValueKey('onl-new-alert'),
+        color: t.color.background.danger,
+        elevation: t.elevation.md,
+        borderRadius: BorderRadius.circular(t.radius.lg),
+        child: InkWell(
+          onTap: onOpen,
+          borderRadius: BorderRadius.circular(t.radius.lg),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: t.spacing.md, vertical: t.spacing.sm),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.notifications_active, color: t.color.content.onAccent),
+                SizedBox(width: t.spacing.sm),
+                Flexible(
+                  child: Text(text,
+                      style: TextStyle(color: t.color.content.onAccent, fontWeight: FontWeight.w700)),
+                ),
+                SizedBox(width: t.spacing.sm),
+                AppButton(
+                  key: const ValueKey('onl-snooze'),
+                  label: 'Snooze 1 min',
+                  size: AppControlSize.sm,
+                  onPressed: onSnooze,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -241,11 +326,13 @@ class _Column extends StatelessWidget {
         if (title != null)
           Padding(
             padding: EdgeInsets.fromLTRB(t.spacing.xs, t.spacing.xs, t.spacing.xs, t.spacing.sm),
-            child: Text(
-              '$title · ${orders.length}',
-              key: ValueKey('onl-col-title-${column.name}'),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            child: Row(children: [
+              Text(
+                '$title · ${orders.length}',
+                key: ValueKey('onl-col-title-${column.name}'),
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ]),
           ),
         if (orders.isEmpty)
           Padding(
@@ -255,57 +342,6 @@ class _Column extends StatelessWidget {
         for (final o in orders)
           OnlineOrderCard(key: ValueKey('onl-order-${o.id}'), order: o, now: now, canAct: canAct, onOpen: () => onOpen(o)),
       ],
-    );
-  }
-}
-
-/// Phone tab bar: the five columns with their counts.
-class _Tabs extends StatelessWidget {
-  const _Tabs({required this.selected, required this.labels, required this.onSelect});
-
-  final BoardColumn selected;
-  final Map<BoardColumn, String> labels;
-  final ValueChanged<BoardColumn> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.color.border.standard, width: t.borderWidth.hairline)),
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final col in BoardColumn.values)
-              InkWell(
-                key: ValueKey('onl-tab-${col.name}'),
-                onTap: () => onSelect(col),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  padding: EdgeInsets.symmetric(horizontal: t.spacing.md),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        color: col == selected ? t.color.border.accent : Colors.transparent,
-                        width: t.borderWidth.thick,
-                      ),
-                    ),
-                  ),
-                  child: Text(
-                    labels[col]!,
-                    style: TextStyle(
-                      fontWeight: col == selected ? FontWeight.w600 : FontWeight.w500,
-                      color: col == selected ? t.color.content.primary : t.color.content.secondary,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
     );
   }
 }

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/glass.dart';
+import '../../../core/ui/ui.dart';
+
 import '../../pos/presentation/modifier_rules.dart';
 import '../../pos/presentation/pos_format.dart';
 import '../application/guest_controller.dart';
@@ -161,6 +164,46 @@ class MenuSearchField extends StatelessWidget {
   }
 }
 
+/// "Veg only" filter chip beside the search box.
+class VegOnlyToggle extends StatelessWidget {
+  const VegOnlyToggle({super.key, required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = GuestPalette(context);
+    final t = context.tokens;
+    final on = context.ext.successSubtle;
+    return Semantics(
+      button: true,
+      toggled: value,
+      child: InkWell(
+        key: const Key('guest-veg-only'),
+        onTap: () => onChanged(!value),
+        borderRadius: BorderRadius.circular(t.radius.pill),
+        child: Container(
+          height: t.spacing.xl + t.spacing.sm,
+          padding: EdgeInsets.symmetric(horizontal: t.spacing.md),
+          decoration: BoxDecoration(
+            color: value ? on : p.card,
+            border: Border.all(color: value ? t.color.background.success : p.line),
+            borderRadius: BorderRadius.circular(t.radius.pill),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const FoodMark(foodType: 'VEG'),
+            SizedBox(width: t.spacing.sm),
+            Text('Veg only',
+                style: p.body(t.typography.label.size,
+                    weight: FontWeight.w600, color: value ? context.ext.onSuccessSubtle : p.ink)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 /// Add, stepper or "Sold out" for one product.
 class ProductControl extends StatelessWidget {
   const ProductControl({super.key, required this.product, required this.state, required this.onAdd, required this.onChange});
@@ -187,7 +230,148 @@ class ProductControl extends StatelessWidget {
   }
 }
 
-/// Phone menu row.
+/// Veg / non-veg mark: a square with a dot (green) or a triangle (red), as
+/// on Indian menus. Nothing for items the menu doesn't mark.
+class FoodMark extends StatelessWidget {
+  const FoodMark({super.key, required this.foodType});
+
+  final String? foodType;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = foodType;
+    if (type == null || type.isEmpty) return const SizedBox.shrink();
+    final t = context.tokens;
+    final veg = type == 'VEG';
+    final color = veg ? t.color.background.success : t.color.background.danger;
+    final label = switch (type) { 'VEG' => 'Veg', 'EGG' => 'Contains egg', _ => 'Non-veg' };
+    return Semantics(
+      label: label,
+      child: Container(
+        key: Key('guest-food-$type'),
+        width: GuestTokens.foodMark,
+        height: GuestTokens.foodMark,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          border: Border.all(color: color, width: t.borderWidth.thick * 0.75),
+          borderRadius: BorderRadius.circular(t.radius.sm / 3),
+        ),
+        child: veg
+            ? Container(
+                width: GuestTokens.foodMark / 2,
+                height: GuestTokens.foodMark / 2,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              )
+            : Icon(Icons.change_history_rounded, size: GuestTokens.foodMark * 0.7, color: color),
+      ),
+    );
+  }
+}
+
+/// Small "Must try" badge for featured dishes.
+class DishBadge extends StatelessWidget {
+  const DishBadge(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final ext = context.ext;
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: t.spacing.sm, vertical: t.spacing.xs / 2),
+      decoration: BoxDecoration(color: ext.warningSubtle, borderRadius: BorderRadius.circular(t.radius.pill)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.star_outline_rounded, size: t.typography.caption.size, color: ext.onWarningSubtle),
+        SizedBox(width: t.spacing.xs / 2),
+        Text(label,
+            style: TextStyle(
+                fontSize: t.typography.caption.size, fontWeight: FontWeight.w700, color: ext.onWarningSubtle)),
+      ]),
+    );
+  }
+}
+
+/// One dish: mark and badge, name, price, description, and a photo (or a
+/// letter tile) with the Add button or stepper sitting on its bottom edge.
+class _DishBody extends StatelessWidget {
+  const _DishBody({required this.product, this.control});
+
+  final GuestProduct product;
+  final Widget? control;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = GuestPalette(context);
+    final t = context.tokens;
+    const photo = GuestTokens.dishPhoto;
+    return Opacity(
+      opacity: product.available ? 1 : 0.55,
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (product.foodType != null || product.featured)
+              Padding(
+                padding: EdgeInsets.only(bottom: t.spacing.xs),
+                child: Row(children: [
+                  FoodMark(foodType: product.foodType),
+                  if (product.foodType != null && product.featured) SizedBox(width: t.spacing.sm),
+                  if (product.featured) const DishBadge('Must try'),
+                ]),
+              ),
+            Text(product.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: p.body(t.typography.title.size, weight: FontWeight.w700, height: 1.25)),
+            SizedBox(height: t.spacing.xs / 2),
+            GuestPrice(price: product.price, basePrice: product.basePrice, size: t.typography.body.size),
+            if (product.description.isNotEmpty) ...[
+              SizedBox(height: t.spacing.xs),
+              Text(product.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: p.body(t.typography.caption.size, color: p.muted)),
+            ],
+          ]),
+        ),
+        SizedBox(width: t.spacing.md),
+        SizedBox(
+          width: photo,
+          height: photo + t.spacing.md,
+          child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(t.radius.md),
+              child: product.imageUrl != null && product.imageUrl!.isNotEmpty
+                  ? Image.network(product.imageUrl!,
+                      width: photo,
+                      height: photo,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => ProductThumb(product: product, size: photo, radius: 0))
+                  : ProductThumb(product: product, size: photo, radius: 0),
+            ),
+            if (control != null)
+              Positioned(
+                bottom: 0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    // Solid, so the button reads clearly over the photo on glass themes.
+                    color: t.solid(p.card),
+                    borderRadius: BorderRadius.circular(t.radius.md),
+                    boxShadow: [
+                      BoxShadow(color: p.ink.withValues(alpha: 0.12), blurRadius: t.elevation.md * 2),
+                    ],
+                  ),
+                  child: control!,
+                ),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Phone menu row: a dish in the list, divided from the next.
 class MenuRow extends StatelessWidget {
   const MenuRow({super.key, required this.product, this.control, this.last = false});
 
@@ -198,35 +382,16 @@ class MenuRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = GuestPalette(context);
-    return Opacity(
-      opacity: product.available ? 1 : 0.55,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          border: last ? null : Border(bottom: BorderSide(color: p.line2)),
-        ),
-        child: Row(children: [
-          ProductThumb(product: product),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(product.name, style: p.body(13, weight: FontWeight.w600, height: 1.25)),
-              if (product.description.isNotEmpty)
-                Text(product.description, style: p.body(11, color: p.muted)),
-            ]),
-          ),
-          const SizedBox(width: 8),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            GuestPrice(price: product.price, basePrice: product.basePrice),
-            if (control != null) ...[const SizedBox(height: 6), control!],
-          ]),
-        ]),
-      ),
+    final t = context.tokens;
+    return Container(
+      padding: EdgeInsets.all(t.spacing.md),
+      decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: p.line2))),
+      child: _DishBody(product: product, control: control),
     );
   }
 }
 
-/// Tablet and desktop menu card.
+/// Tablet and desktop menu card: the same dish layout in its own card.
 class MenuCard extends StatelessWidget {
   const MenuCard({super.key, required this.product, this.control});
 
@@ -235,56 +400,16 @@ class MenuCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = GuestPalette(context);
-    final drink = isDrink(product);
-    final soft = drink ? p.drinkSoft : p.accentSoft;
-    return Opacity(
-      opacity: product.available ? 1 : 0.55,
-      child: GuestCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Container(
-            height: 86,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [soft, Color.lerp(soft, drink ? p.header : p.accent, 0.12)!],
-              ),
-            ),
-            child: Text(product.name.isEmpty ? '' : product.name[0].toUpperCase(),
-                style: p.display(30, color: drink ? p.header : p.accent)),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(product.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: p.body(13.5, weight: FontWeight.w700)),
-              const SizedBox(height: 2),
-              Text(product.description,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: p.body(11.5, color: p.muted)),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 36,
-                child: Row(children: [
-                  Expanded(child: GuestPrice(price: product.price, basePrice: product.basePrice)),
-                  if (control != null) control!,
-                ]),
-              ),
-            ]),
-          ),
-        ]),
-      ),
+    final t = context.tokens;
+    return GuestCard(
+      padding: EdgeInsets.all(t.spacing.md),
+      child: _DishBody(product: product, control: control),
     );
   }
 }
 
 /// Grid of [MenuCard]s. [columns] fixes the count (tablet: 2); otherwise
-/// cards are at least 190 px wide.
+/// cards are at least 320 px wide.
 class MenuGrid extends StatelessWidget {
   const MenuGrid({super.key, required this.products, required this.controlFor, this.columns});
 
@@ -295,7 +420,7 @@ class MenuGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, c) {
-      final count = columns ?? (c.maxWidth / 202).floor().clamp(1, 6);
+      final count = columns ?? (c.maxWidth / 320).floor().clamp(1, 4);
       final rows = <Widget>[];
       for (var i = 0; i < products.length; i += count) {
         rows.add(Padding(

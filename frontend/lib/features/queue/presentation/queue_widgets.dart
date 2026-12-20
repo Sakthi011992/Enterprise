@@ -120,9 +120,9 @@ class QueueSuggestionBanner extends StatelessWidget {
       container: true,
       child: Container(
         key: const ValueKey('queue-suggestion'),
-        padding: EdgeInsets.symmetric(horizontal: t.spacing.md + 4, vertical: t.spacing.md),
+        padding: EdgeInsets.symmetric(horizontal: t.spacing.md, vertical: t.spacing.sm + 4),
         decoration: BoxDecoration(
-          color: t.color.background.inverse,
+          color: context.ext.successSubtle,
           borderRadius: BorderRadius.circular(t.radius.lg),
         ),
         child: Wrap(
@@ -132,19 +132,27 @@ class QueueSuggestionBanner extends StatelessWidget {
           runSpacing: t.spacing.sm,
           children: [
             ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Column(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    l.queue_match_title(table.name, table.seats, table.areaName ?? '—'),
-                    style: text.titleMedium?.copyWith(
-                        color: t.color.content.onInverse, fontWeight: FontWeight.w700),
+                  Icon(Icons.auto_awesome, size: 18, color: context.ext.onSuccessSubtle),
+                  SizedBox(width: t.spacing.sm),
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l.queue_match_title(table.name, table.seats, table.areaName ?? '—'),
+                          style: text.titleSmall?.copyWith(
+                              color: context.ext.onSuccessSubtle, fontWeight: FontWeight.w700),
+                        ),
+                        Text(detail,
+                            key: const ValueKey('queue-suggestion-detail'),
+                            style: text.bodySmall?.copyWith(color: context.ext.onSuccessSubtle)),
+                      ],
+                    ),
                   ),
-                  SizedBox(height: t.spacing.xs),
-                  Text(detail,
-                      key: const ValueKey('queue-suggestion-detail'),
-                      style: text.bodyMedium?.copyWith(color: t.color.content.onInverse)),
                 ],
               ),
             ),
@@ -155,6 +163,7 @@ class QueueSuggestionBanner extends StatelessWidget {
                 AppButton(
                   key: const ValueKey('queue-pick-another'),
                   label: l.queue_pick_another,
+                  variant: AppButtonVariant.ghost,
                   onPressed: canEdit && !busy ? onPickAnother : null,
                 ),
                 AppButton(
