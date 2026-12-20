@@ -11,7 +11,6 @@ import '../../../core/auth/session.dart';
 import '../../../core/realtime/offline_poller.dart';
 import '../../../core/realtime/realtime_client.dart';
 import '../../../core/ui/ui.dart';
-import '../../pos/presentation/dialogs/dialog_frame.dart';
 import '../data/kds_models.dart';
 import '../data/kds_repository.dart';
 import '../domain/kds_rules.dart';
@@ -63,7 +62,8 @@ class _ReadyToServeScreenState extends ConsumerState<ReadyToServeScreen> {
 
   void _refresh() {
     if (!mounted) return;
-    ref.invalidate(readyItemsProvider(_mine));
+    ref.invalidate(readyItemsProvider(true));
+    ref.invalidate(readyItemsProvider(false));
   }
 
   Future<void> _served(ReadyItem item) async {
@@ -82,11 +82,6 @@ class _ReadyToServeScreenState extends ConsumerState<ReadyToServeScreen> {
     return DateTime.now().difference(readyAt);
   }
 
-  static String _waitingText(Duration d) {
-    final minutes = d.isNegative ? 0 : d.inMinutes;
-    return minutes < 1 ? 'waiting under a minute' : 'waiting $minutes min';
-  }
-
   static String _lineHeadline(ReadyLine line) {
     final variant = line.variantName;
     final base = variant == null || variant.isEmpty ? line.name : '${line.name} $variant';
@@ -97,15 +92,24 @@ class _ReadyToServeScreenState extends ConsumerState<ReadyToServeScreen> {
 
   Widget _card(BuildContext context, ReadyItem item, bool canServe) {
     final t = context.tokens;
+    final text = Theme.of(context).textTheme;
     final overdue = _isOverdue(item);
     final waiting = _waiting(item);
-    return Container(
+    final minutes = waiting.isNegative ? 0 : waiting.inMinutes;
+    final items = [
+      for (final line in item.items)
+        [_lineHeadline(line), if (line.seat != null) 'seat ${line.seat}'].join(' · '),
+    ].join(', ');
+    final station = item.station.isEmpty ? '' : '${item.station[0].toUpperCase()}${item.station.substring(1).toLowerCase()}';
+    final success = t.color.background.success;
+    final card = Container(
+      key: ValueKey('ready-card-${item.ticketId}'),
       padding: EdgeInsets.all(t.spacing.md),
       decoration: BoxDecoration(
-        color: t.color.background.raised,
+        color: context.pos.card,
         borderRadius: BorderRadius.circular(t.radius.lg),
         border: Border.all(
-          color: overdue ? t.color.background.danger : t.color.border.subtle,
+          color: overdue ? t.color.background.danger : context.pos.cardBorder,
           width: overdue ? t.borderWidth.thick : t.borderWidth.hairline,
         ),
       ),
@@ -116,42 +120,74 @@ class _ReadyToServeScreenState extends ConsumerState<ReadyToServeScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Ready at the ${item.station.toLowerCase()} · ${item.placeLabel}',
-                  style: Theme.of(context).textTheme.titleSmall,
+                  item.placeLabel,
+                  style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              if (overdue) const StatusBadge(label: 'Overdue', tone: StatusTone.danger),
+              if (overdue)
+                StatusBadge(
+                  key: ValueKey('ready-overdue-${item.ticketId}'),
+                  label: 'Waiting $minutes min',
+                  tone: StatusTone.danger,
+                )
+              else
+                Text(
+                  minutes < 1 ? 'ready now' : 'ready $minutes min',
+                  style: TextStyle(color: t.color.content.secondary, fontSize: t.typography.caption.size),
+                ),
             ],
           ),
           SizedBox(height: t.spacing.xs),
+          Text(items, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+          SizedBox(height: t.spacing.xs),
           Text(
-            '${item.label} · ${_waitingText(waiting)}',
-            style: TextStyle(
-              color: overdue ? t.color.content.danger : t.color.content.secondary,
-            ),
+            [
+              if (station.isNotEmpty) station,
+              item.label,
+              if (canServe) 'swipe right to mark served',
+            ].join(' · '),
+            style: TextStyle(color: t.color.content.secondary, fontSize: t.typography.caption.size),
           ),
           SizedBox(height: t.spacing.sm),
-          for (final line in item.items)
-            Padding(
-              padding: EdgeInsets.only(bottom: t.spacing.xs),
-              child: Text(
-                [
-                  _lineHeadline(line),
-                  if (line.seat != null) 'seat ${line.seat}',
-                ].join(' · '),
-                style: TextStyle(fontWeight: FontWeight.w600, color: t.color.content.primary),
+          SizedBox(
+            height: ServeTokens.servedButtonHeight,
+            child: FilledButton.icon(
+              key: ValueKey('ready-served-${item.ticketId}'),
+              style: FilledButton.styleFrom(
+                backgroundColor: success,
+                foregroundColor: t.color.content.onAccent,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(t.radius.md)),
+                textStyle: TextStyle(fontSize: t.typography.body.size, fontWeight: FontWeight.w700),
               ),
+              onPressed: canServe ? () => _served(item) : null,
+              icon: const Icon(Icons.check),
+              label: const Text('Served'),
             ),
-          SizedBox(height: t.spacing.sm),
-          AppButton(
-            label: 'Served',
-            variant: AppButtonVariant.primary,
-            size: AppControlSize.lg,
-            onPressed: canServe ? () => _served(item) : null,
           ),
         ],
       ),
+    );
+    if (!canServe) return card;
+    // Swipe right is the one-handed way to clear a card while carrying plates.
+    return Dismissible(
+      key: ValueKey('ready-swipe-${item.ticketId}'),
+      direction: DismissDirection.startToEnd,
+      onDismissed: (_) => _served(item),
+      background: Container(
+        alignment: Alignment.centerLeft,
+        padding: EdgeInsets.symmetric(horizontal: t.spacing.lg),
+        decoration: BoxDecoration(color: success, borderRadius: BorderRadius.circular(t.radius.lg)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.check_circle, color: t.color.content.onAccent),
+            SizedBox(width: t.spacing.sm),
+            Text('Served', style: TextStyle(color: t.color.content.onAccent, fontWeight: FontWeight.w700)),
+          ],
+        ),
+      ),
+      child: card,
     );
   }
 
@@ -165,6 +201,9 @@ class _ReadyToServeScreenState extends ConsumerState<ReadyToServeScreen> {
     final canServe = can(ref, Perm.salesOrdersTake, AccessLevel.edit) ||
         can(ref, Perm.kdsBump, AccessLevel.edit);
     final ready = ref.watch(readyItemsProvider(_mine));
+    final mineCount = ref.watch(readyItemsProvider(true)).valueOrNull?.length;
+    final allCount = ref.watch(readyItemsProvider(false)).valueOrNull?.length;
+    String count(String label, int? n) => n == null ? label : '$label $n';
 
     return DensityScope(
       density: AppDensity.pos,
@@ -175,22 +214,29 @@ class _ReadyToServeScreenState extends ConsumerState<ReadyToServeScreen> {
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    PageHeader(
-                      title: 'Ready to serve',
-                      actions: [
-                        PosChoiceChip(
-                          label: 'Mine',
-                          selected: _mine,
-                          minHeight: 44,
-                          onTap: () => setState(() => _mine = true),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(t.spacing.md, t.spacing.md, t.spacing.md, 0),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: AppSegmentedBar(
+                          key: const ValueKey('ready-filter'),
+                          maxWidth: 320,
+                          segments: [
+                            AppSegment(
+                              key: const ValueKey('ready-mine'),
+                              label: count('Mine', mineCount),
+                              selected: _mine,
+                              onTap: () => setState(() => _mine = true),
+                            ),
+                            AppSegment(
+                              key: const ValueKey('ready-all'),
+                              label: count('All', allCount),
+                              selected: !_mine,
+                              onTap: () => setState(() => _mine = false),
+                            ),
+                          ],
                         ),
-                        PosChoiceChip(
-                          label: 'All',
-                          selected: !_mine,
-                          minHeight: 44,
-                          onTap: () => setState(() => _mine = false),
-                        ),
-                      ],
+                      ),
                     ),
                     Expanded(
                       child: ready.when(
@@ -208,9 +254,11 @@ class _ReadyToServeScreenState extends ConsumerState<ReadyToServeScreen> {
                           }
                           return LayoutBuilder(
                             builder: (context, constraints) {
-                              final cardWidth = constraints.maxWidth >= 600
-                                  ? 340.0
-                                  : constraints.maxWidth - t.spacing.md * 2;
+                              // Two columns from tablet width, one on a phone.
+                              final inner = constraints.maxWidth - t.spacing.md * 2;
+                              final cardWidth = constraints.maxWidth >= ServeTokens.twoColumnFrom
+                                  ? (inner - t.spacing.md) / 2
+                                  : inner;
                               return SingleChildScrollView(
                                 padding: EdgeInsets.all(t.spacing.md),
                                 child: Wrap(

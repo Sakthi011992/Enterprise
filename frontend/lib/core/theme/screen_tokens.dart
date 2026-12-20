@@ -220,3 +220,73 @@ abstract final class ThemeEditorTokens {
   /// Room under the app bar for the Light / Dark bar.
   static const double modeBarHeight = 56;
 }
+
+/// Ready to serve (captain phone).
+abstract final class ServeTokens {
+  /// Served button: 56 dp, in thumb reach.
+  static const double servedButtonHeight = 56;
+
+  /// Cards go two to a row from this width.
+  static const double twoColumnFrom = 720;
+}
+
+/// Bar tabs.
+abstract final class TabTokens {
+  /// Spend meter thickness.
+  static const double meterHeight = 6;
+
+  /// Cards (with Add drinks) from this width; compact rows below it.
+  static const double cardsFrom = 700;
+  static const double cardMinWidth = 300;
+  static const double filterBarWidth = 560;
+  static const double filterMinSegment = 96;
+  static const double bartenderWidth = 220;
+
+  /// Room under the last phone row for the Open tab button.
+  static const double fabClearance = 88;
+}
+
+/// Orders list.
+abstract final class OrderTokens {
+  /// The order opens beside the list from this width.
+  static const double sideDetailFrom = 1000;
+  static const double sideDetailWidth = 380;
+
+  /// Cards instead of a table below this width.
+  static const double cardsBelow = 700;
+  static const double dateBarWidth = 420;
+  static const double statusBarWidth = 620;
+  static const double statusMinSegment = 84;
+}
+
+/// Staff PIN sign-in.
+abstract final class PinTokens {
+  /// Keypad keys: 72 dp.
+  static const double key = 72;
+  static const double avatar = 56;
+  static const double faceAvatar = 44;
+  static const double faceTileWidth = 150;
+  static const double padPanelWidth = 360;
+  static const double nameChipRow = 56;
+}
+
+/// Ask AI panel.
+abstract final class AskAiTokens {
+  static const double panelWidth = 380;
+
+  /// Share of the screen height the phone sheet takes.
+  static const double sheetHeight = 0.85;
+}
+
+/// POS quick start (Start an order).
+abstract final class QuickStartTokens {
+  /// Quick takeaway sits beside the tables from this width.
+  static const double sidePanelFrom = 900;
+  static const double sidePanelWidth = 260;
+  static const double tileMinWidth = 150;
+  static const double tileAspect = 1.15;
+  static const double areaBarWidth = 420;
+
+  /// Room under the last row for the phone's Takeaway button.
+  static const double fabClearance = 72;
+}

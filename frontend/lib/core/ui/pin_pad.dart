@@ -15,6 +15,7 @@ class PinPad extends StatefulWidget {
     required this.onCompleted,
     this.errorText,
     this.enabled = true,
+    this.keySize = kPinKeySize,
   });
 
   final int length;
@@ -22,11 +23,15 @@ class PinPad extends StatefulWidget {
   final String? errorText;
   final bool enabled;
 
+  /// Width and height of each key. The staff sign-in screen uses 72.
+  final double keySize;
+
   @override
   State<PinPad> createState() => _PinPadState();
 }
 
-const double _keySize = 64;
+/// Default key size, dp.
+const double kPinKeySize = 64;
 const String _digitChars = '0123456789';
 
 class _PinPadState extends State<PinPad> {
@@ -83,12 +88,14 @@ class _PinPadState extends State<PinPad> {
         );
 
     Widget digitKey(String digit) => _PinKey(
+          size: widget.keySize,
           semanticsLabel: digit,
           onTap: widget.enabled ? () => _addDigit(digit) : null,
           child: Text(digit, style: kitTextStyle(t, t.typography.title, t.color.content.primary)),
         );
 
     final backspace = _PinKey(
+      size: widget.keySize,
       semanticsLabel: 'Delete digit',
       onTap: widget.enabled ? _backspace : null,
       child: Icon(Icons.backspace_outlined, color: t.color.content.primary),
@@ -124,7 +131,7 @@ class _PinPadState extends State<PinPad> {
             keyRow([digitKey('1'), digitKey('2'), digitKey('3')]),
             keyRow([digitKey('4'), digitKey('5'), digitKey('6')]),
             keyRow([digitKey('7'), digitKey('8'), digitKey('9')]),
-            keyRow([const SizedBox(width: _keySize, height: _keySize), digitKey('0'), backspace]),
+            keyRow([SizedBox(width: widget.keySize, height: widget.keySize), digitKey('0'), backspace]),
           ],
         ),
       ),
@@ -167,9 +174,10 @@ class _Dots extends StatelessWidget {
 }
 
 class _PinKey extends StatefulWidget {
-  const _PinKey({required this.child, required this.onTap, required this.semanticsLabel});
+  const _PinKey({required this.child, required this.onTap, required this.semanticsLabel, required this.size});
 
   final Widget child;
+  final double size;
   final VoidCallback? onTap;
   final String semanticsLabel;
 
@@ -198,8 +206,8 @@ class _PinKeyState extends State<_PinKey> {
             borderRadius: radius,
             onHighlightChanged: (v) => setState(() => _pressed = v),
             child: Container(
-              width: _keySize,
-              height: _keySize,
+              width: widget.size,
+              height: widget.size,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 borderRadius: radius,
