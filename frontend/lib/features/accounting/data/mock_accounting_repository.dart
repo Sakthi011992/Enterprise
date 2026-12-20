@@ -3,6 +3,7 @@ import '../../../core/files/pick_file.dart';
 import '../../reports/data/day_close_repository.dart';
 import '../domain/accounting_rules.dart';
 import 'accounting_models.dart';
+import 'gst_models.dart';
 import 'accounting_repository.dart';
 
 /// Manager PIN the mock accepts.
@@ -180,6 +181,23 @@ class MockAccountingRepository implements AccountingRepository {
       ];
 
   // --- day close -----------------------------------------------------------
+
+  @override
+  Future<GstSummary> gstSummary(String month) async {
+    log.add('gstSummary');
+    _maybeFail();
+    return GstSummary.fromJson({
+      'month': month,
+      'bills': 1240,
+      'rows': [
+        {'key': 'GST5', 'name': 'GST 5% (restaurant)', 'rate': 5, 'isLiquor': false, 'taxable': 782400, 'cgst': 19560, 'sgst': 19560, 'igst': 0, 'other': 0, 'totalTax': 39120},
+        {'key': 'GST18', 'name': 'GST 18% (service)', 'rate': 18, 'isLiquor': false, 'taxable': 110000, 'cgst': 9900, 'sgst': 9900, 'igst': 0, 'other': 0, 'totalTax': 19800},
+        {'key': 'VAT_LIQUOR', 'name': 'VAT 20% (liquor)', 'rate': 20, 'isLiquor': true, 'taxable': 280000, 'cgst': 0, 'sgst': 0, 'igst': 0, 'other': 56000, 'totalTax': 56000},
+      ],
+      'totals': {'taxable': 892400, 'outputGst': 58920, 'cgst': 29460, 'sgst': 29460, 'igst': 0, 'nonGstTax': 56000, 'nonGstTaxable': 280000},
+      'linesWithoutTax': 0,
+    });
+  }
 
   @override
   Future<ZPreview> zPreview({String? date}) async {

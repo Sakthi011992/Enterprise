@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/auth/permission_keys.dart';
 import '../../../core/auth/permissions.dart';
@@ -13,11 +14,10 @@ import '../data/accounting_repository.dart';
 import '../domain/accounting_rules.dart';
 import 'accounting_l10n.dart';
 import 'accounting_widgets.dart';
-import 'expenses_tab.dart';
 
-/// Width at which the "Close the day" panel sits beside the Z table.
-const _splitMinWidth = 900.0;
-const _drawerWidth = 380.0;
+/// Width at which the takings and "Close the day" column sits beside the count.
+const _splitMinWidth = BackOfficeTokens.sideBreakpoint - BackOfficeTokens.detailWidth / 2;
+const _drawerWidth = BackOfficeTokens.detailWidth;
 
 /// Day close tab: the Z-report table, the expenses of the week, and the
 /// "Close the day" panel with the denomination count, the reason for a
@@ -183,35 +183,71 @@ class _DayCloseTabState extends ConsumerState<DayCloseTab> {
           final wide = constraints.maxWidth >= _splitMinWidth;
           final zCard = _zCard(p, today);
           final drawer = _drawer(p, basics, canLock);
-          const expenses = ExpensesPanel(embedded: true);
+          final countCard = p.locked ? null : _countCard();
           return SingleChildScrollView(
             padding: EdgeInsets.all(t.spacing.md),
             child: wide
                 ? Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
+                      Expanded(child: countCard ?? zCard),
+                      SizedBox(width: t.spacing.md),
+                      SizedBox(
+                        width: _drawerWidth,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [zCard, SizedBox(height: t.spacing.md), expenses],
+                          children: [
+                            if (countCard != null) ...[zCard, SizedBox(height: t.spacing.md)],
+                            drawer,
+                          ],
                         ),
                       ),
-                      SizedBox(width: t.spacing.md),
-                      SizedBox(width: _drawerWidth, child: drawer),
                     ],
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (countCard != null) ...[countCard, SizedBox(height: t.spacing.md)],
                       zCard,
                       SizedBox(height: t.spacing.md),
                       drawer,
-                      SizedBox(height: t.spacing.md),
-                      expenses,
                     ],
                   ),
           );
         },
+      ),
+    );
+  }
+
+  /// "Count the cash drawer": one row per note with - / + and a live total.
+  Widget _countCard() {
+    final l = context.accL10n;
+    final t = context.tokens;
+    final count = _count;
+    return _Card(
+      key: const ValueKey('acc-count-card'),
+      title: 'Count the cash drawer',
+      subtitle: 'Count each note, then lock the day. Locked days can’t be edited.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _denominationGrid(count),
+          Divider(height: t.spacing.lg, color: context.pos.cardBorder),
+          Row(children: [
+            Expanded(
+              child: Text(l.acc_dc_counted,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            ),
+            Text(
+              accRupees(count.total),
+              key: const ValueKey('acc-dc-counted'),
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: kTabularFigures,
+                  ),
+            ),
+          ]),
+        ],
       ),
     );
   }
@@ -260,7 +296,8 @@ class _DayCloseTabState extends ConsumerState<DayCloseTab> {
       );
     }
 
-    return AppCard(
+    return _Card(
+      title: 'Takings by tender',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -390,7 +427,7 @@ class _DayCloseTabState extends ConsumerState<DayCloseTab> {
 
     if (p.locked) {
       final cash = p.cashRow;
-      return AppCard(
+      return _Card(
         key: const ValueKey('acc-close-panel'),
         title: l.acc_dc_locked_title,
         child: Column(
@@ -410,6 +447,16 @@ class _DayCloseTabState extends ConsumerState<DayCloseTab> {
             ),
             AccKeyValue(label: l.acc_dc_difference, value: accWire(cash?.difference)),
             AccKeyValue(label: l.acc_dc_opening_float, value: accWire(p.openingFloat)),
+            SizedBox(height: t.spacing.md),
+            AppButton(
+              key: const ValueKey('acc-z-whatsapp'),
+              label: 'Z-report on WhatsApp',
+              icon: Icons.share_outlined,
+              onPressed: () => launchUrl(
+                Uri.parse('https://wa.me/?text=${Uri.encodeComponent(zReportText(p))}'),
+                mode: LaunchMode.externalApplication,
+              ),
+            ),
             for (final w in _lockWarnings) ...[
               SizedBox(height: t.spacing.sm),
               InlineAlert(
@@ -437,22 +484,29 @@ class _DayCloseTabState extends ConsumerState<DayCloseTab> {
     );
     final canPress = canLock && block == LockBlock.none && !_busy;
 
-    return AppCard(
+    final tolerance = basics.cashDifferenceTolerance;
+    return _Card(
       key: const ValueKey('acc-close-panel'),
-      title: l.acc_dc_title,
+      title: 'Close the day',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l.acc_dc_intro, style: TextStyle(color: t.color.content.secondary)),
-          SizedBox(height: t.spacing.md),
-          _denominationGrid(count),
-          Divider(height: t.spacing.lg),
-          AccKeyValue(
-            label: l.acc_dc_counted,
-            value: accRupees(count.total),
-            strong: true,
-            valueKey: const ValueKey('acc-dc-counted'),
-          ),
+          if (!count.isEmpty && diff != 0) ...[
+            InlineAlert(
+              key: const ValueKey('acc-dc-short-over'),
+              tone: needsReason ? StatusTone.danger : StatusTone.warning,
+              message: '${diff < 0 ? 'Short' : 'Over'} by ${accRupees(diff.abs())}'
+                  '${needsReason ? ' · over the ${accRupees(tolerance)} limit' : ' · within ${accRupees(tolerance)} limit'}',
+            ),
+            SizedBox(height: t.spacing.sm),
+          ] else if (!count.isEmpty) ...[
+            InlineAlert(
+              key: const ValueKey('acc-dc-short-over'),
+              tone: StatusTone.success,
+              message: 'Cash matches what was expected',
+            ),
+            SizedBox(height: t.spacing.sm),
+          ],
           AccKeyValue(
             label: l.acc_dc_difference,
             value: count.isEmpty ? '—' : accRupees(diff),
@@ -564,28 +618,43 @@ class _DayCloseTabState extends ConsumerState<DayCloseTab> {
     final l = context.accL10n;
     final t = context.tokens;
     final head = TextStyle(color: t.color.content.secondary, fontSize: 13);
-    Widget field(String key, String semantic, TextEditingController c, {bool decimal = false}) => Semantics(
-          label: semantic,
-          textField: true,
-          child: TextField(
-            key: ValueKey(key),
-            controller: c,
-            keyboardType: decimal ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.number,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              isDense: true,
-              contentPadding: EdgeInsets.symmetric(horizontal: t.spacing.sm + 2, vertical: 12),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(t.radius.md)),
-            ),
+    void bump(TextEditingController c, int delta) {
+      final n = (int.tryParse(c.text.trim()) ?? 0) + delta;
+      setState(() => c.text = n <= 0 ? '' : '$n');
+    }
+
+    Widget field(String key, String semantic, TextEditingController c, {bool decimal = false}) {
+      final input = Semantics(
+        label: semantic,
+        textField: true,
+        child: TextField(
+          key: ValueKey(key),
+          controller: c,
+          textAlign: TextAlign.center,
+          keyboardType: decimal ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.number,
+          onChanged: (_) => setState(() {}),
+          style: const TextStyle(fontWeight: FontWeight.w700, fontFeatures: kTabularFigures),
+          decoration: InputDecoration(
+            isDense: true,
+            contentPadding: EdgeInsets.symmetric(horizontal: t.spacing.sm, vertical: t.spacing.sm),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(t.radius.md)),
           ),
-        );
+        ),
+      );
+      if (decimal) return input;
+      return Row(children: [
+        AppIconButton(key: ValueKey('$key-minus'), icon: Icons.remove, tooltip: 'One less', onPressed: () => bump(c, -1)),
+        Expanded(child: input),
+        AppIconButton(key: ValueKey('$key-plus'), icon: Icons.add, tooltip: 'One more', onPressed: () => bump(c, 1)),
+      ]);
+    }
     Widget line(String label, Widget input, String amount, String amountKey) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          padding: EdgeInsets.symmetric(vertical: t.spacing.xs),
           child: Row(
             children: [
-              Expanded(flex: 3, child: Text(label)),
+              Expanded(flex: 3, child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600))),
               SizedBox(width: t.spacing.sm),
-              Expanded(flex: 4, child: input),
+              Expanded(flex: 5, child: input),
               SizedBox(width: t.spacing.sm),
               Expanded(
                 flex: 4,
@@ -600,7 +669,7 @@ class _DayCloseTabState extends ConsumerState<DayCloseTab> {
           children: [
             Expanded(flex: 3, child: Text(l.acc_dc_col_note, style: head)),
             SizedBox(width: t.spacing.sm),
-            Expanded(flex: 4, child: Text(l.acc_dc_col_count, style: head)),
+            Expanded(flex: 5, child: Text(l.acc_dc_col_count, style: head, textAlign: TextAlign.center)),
             SizedBox(width: t.spacing.sm),
             Expanded(flex: 4, child: Text(l.acc_dc_col_amount, style: head, textAlign: TextAlign.end)),
           ],
@@ -621,4 +690,48 @@ class _DayCloseTabState extends ConsumerState<DayCloseTab> {
       ],
     );
   }
+}
+
+/// Solid card with a title and optional subtitle (X1-A look: solid cards).
+class _Card extends StatelessWidget {
+  const _Card({super.key, required this.title, this.subtitle, required this.child});
+
+  final String title;
+  final String? subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    return Container(
+      padding: EdgeInsets.all(t.spacing.md),
+      decoration: BoxDecoration(
+        color: context.pos.card,
+        borderRadius: BorderRadius.circular(t.radius.lg),
+        border: Border.all(color: context.pos.cardBorder, width: t.borderWidth.hairline),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(title, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        if (subtitle != null)
+          Text(subtitle!, style: text.bodySmall?.copyWith(color: t.color.content.secondary)),
+        SizedBox(height: t.spacing.sm),
+        child,
+      ]),
+    );
+  }
+}
+
+/// Plain-text Z-report for sharing: date, each tender with expected and
+/// counted, and the cash difference.
+String zReportText(ZPreview p) {
+  final lines = <String>['Z-report ${p.date}'];
+  for (final r in p.rows) {
+    final counted = r.counted == null ? '' : ' · counted ${accWire(r.counted)}';
+    lines.add('${r.method}: ${accWire(r.expected)}$counted');
+  }
+  final cash = p.cashRow;
+  if (cash?.difference != null) lines.add('Cash difference: ${accWire(cash!.difference)}');
+  lines.add('Voids ${accWire(p.voids.amount)} · Discounts ${accWire(p.discounts.amount)}');
+  return lines.join('\n');
 }

@@ -99,3 +99,47 @@ abstract final class ChartTokens {
   /// Comparison line and sparkline stroke.
   static const double lineWidth = 2;
 }
+
+/// Sizes for back-office list screens with a detail panel (inventory,
+/// purchasing, staff).
+abstract final class BackOfficeTokens {
+  /// Detail panel beside the list on tablet and web.
+  static const double detailWidth = 360;
+
+  /// Width at which the detail panel opens beside the list instead of as a sheet.
+  static const double sideBreakpoint = 1000;
+
+  /// Narrowest stat tile; tiles wrap to two columns on phones.
+  static const double statMinWidth = 150;
+
+  /// Height of the small usage chart in a detail panel.
+  static const double useChartHeight = 64;
+
+  /// Width of a two-option switch at the top of a page (Accounting Daily / Books).
+  static const double groupBarWidth = 280;
+
+  /// Roster: staff column, hours column, initials circle, shift block height,
+  /// the shift block in the phone day view, and the phone day chips.
+  static const double staffColumn = 168;
+  static const double hoursColumn = 56;
+  static const double avatar = 32;
+  static const double shiftBlockHeight = 32;
+  static const double dayShiftWidth = 96;
+  static const double dayChipHeight = 48;
+
+  /// Row height in back-office tables (also the tap target).
+  static const double rowHeight = 56;
+
+  /// Quantity and status columns in back-office tables.
+  static const double qtyColumn = 120;
+  static const double statusColumn = 120;
+}
+
+/// Number keypad used for counting and cash entry.
+abstract final class KeypadTokens {
+  /// Key height (and minimum width). 64 dp so a gloved or wet finger hits it.
+  static const double key = 64;
+
+  /// Widest the keypad grows on tablet and web.
+  static const double maxWidth = 420;
+}
