@@ -6,11 +6,11 @@ import { OnlineHooks, OnlineNotifier, OnlineNotifyEvent } from '../online-hooks'
 import { OnlineMessagesRepository } from './online-messages.repository';
 import { OnlineMessenger } from './online-messenger.service';
 import { updateMessage } from './online-messages';
+import { guestAppLink } from '../../../common/helpers/app-links';
 
-/** `${GUEST_APP_BASE_URL}/o/s/{publicToken}`: the tracking page of the public ordering web (PLAN 2.8). */
+/** `${GUEST_APP_BASE_URL}/#/o/s/{publicToken}`: the tracking page of the public ordering web (PLAN 2.8). */
 export function onlineStatusUrl(publicToken: string | null): string {
-  const base = (process.env.GUEST_APP_BASE_URL ?? 'http://localhost:8080').replace(/\/$/, '');
-  return publicToken ? `${base}/o/s/${publicToken}` : base;
+  return guestAppLink(publicToken ? `/o/s/${publicToken}` : '/');
 }
 
 /**

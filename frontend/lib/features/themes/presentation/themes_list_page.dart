@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_mode_toggle.dart';
 import '../domain/theme_admin_providers.dart';
+import '../../../core/auth/api_error.dart';
 
 class ThemesListPage extends ConsumerWidget {
   const ThemesListPage({super.key});
@@ -36,7 +37,7 @@ class ThemesListPage extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Could not load themes. $err'),
+              Text('Could not load themes. ${friendlyError(err)}', textAlign: TextAlign.center),
               const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: () => ref.invalidate(themeListProvider),
@@ -146,7 +147,7 @@ class ThemesListPage extends ConsumerWidget {
     } catch (err) {
       if (!context.mounted) return;
       messenger.showSnackBar(
-          SnackBar(content: Text('Could not create theme. $err')));
+          SnackBar(content: Text('Could not create theme. ${friendlyError(err)}')));
     }
   }
 
@@ -182,7 +183,7 @@ class ThemesListPage extends ConsumerWidget {
     } catch (err) {
       if (!context.mounted) return;
       messenger.showSnackBar(
-          SnackBar(content: Text('Could not delete theme. $err')));
+          SnackBar(content: Text('Could not delete theme. ${friendlyError(err)}')));
     }
   }
 

@@ -9,6 +9,7 @@ import '../domain/theme_admin_providers.dart';
 import '../domain/theme_draft.dart';
 import 'widgets/token_field_group.dart';
 import 'widgets/theme_preview_pane.dart';
+import '../../../core/auth/api_error.dart';
 
 /// Admin → Appearance → Themes → (theme). The token editor.
 ///
@@ -93,7 +94,7 @@ class _ThemeEditorPageState extends ConsumerState<ThemeEditorPage> {
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (err, _) => Scaffold(
         appBar: AppBar(title: const Text('Theme'), actions: const [ThemeModeToggle()]),
-        body: Center(child: Text('Could not load this theme. $err')),
+        body: Center(child: Text('Could not load this theme. ${friendlyError(err)}')),
       ),
       data: (theme) {
         final draft = _draft ??= ThemeDraft.from(theme);
@@ -270,7 +271,7 @@ class _ThemeEditorPageState extends ConsumerState<ThemeEditorPage> {
         ),
       );
     } catch (err) {
-      messenger.showSnackBar(SnackBar(content: Text('Could not save this theme. $err')));
+      messenger.showSnackBar(SnackBar(content: Text('Could not save this theme. ${friendlyError(err)}')));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -289,7 +290,7 @@ class _ThemeEditorPageState extends ConsumerState<ThemeEditorPage> {
       ref.invalidate(themeListProvider);
       messenger.showSnackBar(SnackBar(content: Text('Created "${copy.name}"')));
     } catch (err) {
-      messenger.showSnackBar(SnackBar(content: Text('Could not duplicate this theme. $err')));
+      messenger.showSnackBar(SnackBar(content: Text('Could not duplicate this theme. ${friendlyError(err)}')));
     }
   }
 }

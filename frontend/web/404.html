@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!--
+  Fallback page for static hosts (GitHub Pages serves 404.html for any path it has no file for).
+  Added by the QA B-2 fix (Dec 2026): the app uses hash routes (/Enterprise/#/t/abc), but QR codes and
+  WhatsApp links printed before the fix use path routes (/Enterprise/t/abc). This page sends every such
+  link to the same route inside the app, so nobody ever sees a "page not found".
+  __APP_BASE_PATH__ is set by the web build workflow; when it is not, the base is worked out below.
+-->
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex">
+  <title>Opening…</title>
+  <script>
+    (function () {
+      var configured = '__APP_BASE_PATH__';
+      var path = window.location.pathname;
+      var base;
+      if (configured.indexOf('__') !== 0) {
+        base = configured;
+      } else if (/\.github\.io$/i.test(window.location.hostname)) {
+        // A GitHub Pages project site lives under /<repository>/.
+        var first = path.split('/')[1];
+        base = first ? '/' + first + '/' : '/';
+      } else {
+        base = '/';
+      }
+      if (base.charAt(base.length - 1) !== '/') base += '/';
+      var rest = path.indexOf(base) === 0 ? path.substring(base.length) : path.replace(/^\/+/, '');
+      // Drop a stray index.html and trailing slashes: /Enterprise/t/abc/ opens the same table.
+      rest = rest.replace(/^index\.html\/?/, '').replace(/\/+$/, '');
+      var hash = window.location.hash || '';
+      var target = hash.indexOf('#/') === 0
+        ? base + hash
+        : base + '#/' + rest + window.location.search;
+      window.location.replace(target);
+    })();
+  </script>
+</head>
+<body style="font-family: sans-serif; text-align: center; padding-top: 40vh; color: #555;">
+  Opening…
+  <noscript><p><a href="./">Open the app</a></p></noscript>
+</body>
+</html>

@@ -46,6 +46,11 @@ jobs:
             --base-href "/${GITHUB_REPOSITORY#*/}/" \
             --dart-define=API_BASE_URL="$API_BASE_URL" \
             --dart-define=APP_VERSION="${GITHUB_SHA:0:7}"
+      - name: Point the 404 fallback at the app
+        # GitHub Pages serves 404.html for unknown paths; it forwards old /t/..., /q/s/... links to #/... routes.
+        run: |
+          sed -i "s#__APP_BASE_PATH__#/${GITHUB_REPOSITORY#*/}/#" build/web/404.html
+          grep -q "/${GITHUB_REPOSITORY#*/}/" build/web/404.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: frontend/build/web
