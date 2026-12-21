@@ -334,6 +334,10 @@ class _PayScreenState extends ConsumerState<PayScreen> {
       _payError = null;
     });
     try {
+      // QA B-1: a guest must never pay for food the kitchen never heard of.
+      // Lines still waiting to be sent go to the kitchen first; if that fails,
+      // no payment is taken (the server refuses it too: UNSENT_ITEMS).
+      if (!await _sendUnsentFirst()) return;
       final result = await ref.read(posRepositoryProvider).pay(
             widget.orderId,
             PaymentRequest(payments: payments, tipAmount: plan.tipWire, completeSeat: completeSeat),
@@ -349,7 +353,13 @@ class _PayScreenState extends ConsumerState<PayScreen> {
       });
       final change = result.changeValue;
       final changeText = change > 0 ? ' Change ${formatWire(result.change, alwaysPaise: true)}.' : '';
-      if (result.order.isPaid || result.order.status == OrderStatuses.closed) {
+      if (result.order.status == OrderStatuses.closed) {
+        // QA U-1: a takeaway is finished once paid, so the till is ready for
+        // the next customer straight away.
+        showAppToast(context, 'Paid.$changeText Ready for the next order.');
+        context.go('/pos');
+      } else if (result.order.isPaid) {
+        // Dine-in: the table still has to be closed from the order screen.
         showAppToast(context, 'Paid.$changeText');
         context.go('/pos/${widget.orderId}');
       } else {
@@ -363,11 +373,35 @@ class _PayScreenState extends ConsumerState<PayScreen> {
         _paying = false;
         _payError = err.code == 'PAYMENT_EXCEEDS_DUE'
             ? 'That is more than is due. Check the amounts.'
-            : (crmCodeMessage(context.crmL10n, err.code) ??
+            : err.code == 'UNSENT_ITEMS'
+                ? 'New items were added that have not gone to the kitchen. Send them, then take payment.'
+                : (crmCodeMessage(context.crmL10n, err.code) ??
                 accCodeMessage(context.accL10n, err.code) ??
                 err.message);
       });
     }
+  }
+
+  /// Sends any unsent lines to the kitchen and bar before payment (QA B-1).
+  /// Returns false, with the reason on screen, when they could not be sent.
+  Future<bool> _sendUnsentFirst() async {
+    final order = ref.read(posOrderProvider(widget.orderId)).order;
+    if (order == null || !order.hasUnsent) return true;
+    final sent = await ref.read(posOrderProvider(widget.orderId).notifier).send();
+    if (!mounted) return false;
+    if (sent == null) {
+      final reason = ref.read(posOrderProvider(widget.orderId)).error;
+      setState(() {
+        _paying = false;
+        _payError = 'Could not send the order to the kitchen, so no payment was taken. '
+            '${reason ?? 'Check the connection and try again.'}';
+      });
+      return false;
+    }
+    if (sent.tickets.isNotEmpty) {
+      showAppToast(context, 'Sent to the kitchen: ${sent.tickets.map((t) => '${t.kind} #${t.seq}').join(', ')}');
+    }
+    return true;
   }
 
   @override

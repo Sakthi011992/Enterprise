@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { NotFoundException, Injectable } from '@nestjs/common';
 import { LogoRole, LogoVariant } from '@prisma/client';
 import sharp from 'sharp';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -73,8 +73,10 @@ export class BrandingService {
   }
 
   async serveLogo(blobPath: string): Promise<{ buffer: Buffer; mimeType: string }> {
+    // Public route: only blobs that belong to a logo are served (Dec 2026).
     const logo = await this.prisma.brandLogo.findFirst({ where: { blobPath } });
+    if (!logo) throw new NotFoundException('Logo not found');
     const buffer = await this.blobs.read(blobPath);
-    return { buffer, mimeType: logo?.mimeType ?? 'image/png' };
+    return { buffer, mimeType: logo.mimeType };
   }
 }

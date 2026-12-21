@@ -37,4 +37,11 @@ abstract final class NavTokens {
   /// this content width up.
   static const double settingsSideBreakpoint = 960;
   static const double settingsSideWidth = 232;
+
+  /// Phone top bar: from this width up it has room for the page search icon
+  /// next to the title. Below it, search is the field at the top of More.
+  static const double topBarSearchBreakpoint = 520;
+
+  /// Room the title needs before "Settings" fits beside the back arrow.
+  static const double topBarCrumbMinWidth = 130;
 }

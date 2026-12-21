@@ -8,6 +8,7 @@ import { shortName } from './queue-math';
 import { QueueRepository } from './queue.repository';
 import { QueueService } from './queue.service';
 import { MonitorView } from './queue.types';
+import { guestAppLink } from '../../common/helpers/app-links';
 
 const WAITING_CAP = 12;
 const UP_NEXT = 2;
@@ -60,7 +61,6 @@ export class QueueMonitorService {
     const upIds = new Set(upNext.map((e) => e.id));
     const waiting = rest.filter((e) => !upIds.has(e.id)).slice(0, WAITING_CAP);
 
-    const base = (process.env.GUEST_APP_BASE_URL ?? 'http://localhost:8080').replace(/\/$/, '');
     return {
       outletName: outlet?.name ?? '',
       now: now.toISOString(),
@@ -76,7 +76,7 @@ export class QueueMonitorService {
       upNext: upNext.map((e) => ({ token: e.token, name: shortName(e.guestName), partySize: e.partySize })),
       promo: cfg.monitor.promo,
       minAge,
-      selfJoinUrl: cfg.enabled && cfg.selfJoin && outlet ? `${base}/q/${outlet.code}` : null,
+      selfJoinUrl: cfg.enabled && cfg.selfJoin && outlet ? guestAppLink(`/q/${outlet.code}`) : null,
     };
   }
 }

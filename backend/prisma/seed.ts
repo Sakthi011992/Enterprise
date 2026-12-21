@@ -16,9 +16,7 @@ import {
 } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { createHash, randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { validateTokenPayload } from '../src/themes/theme-tokens.schema';
+import { upsertBuiltinThemes } from './builtin-themes';
 import { DEFAULT_PERSONAS, PERMISSION_CATALOG } from '../src/common/permissions/catalog';
 import { businessDateFor, localParts, toDateOnly } from '../src/common/pricing/business-date';
 import { newQrToken } from '../src/modules/guest-auth/guest-utils';
@@ -659,7 +657,7 @@ async function seedGuestOrdering(userRoleId: string): Promise<void> {
  * on) and the "Waiting area TV" device are created only when absent, and the four demo entries
  * W-001..W-004 are keyed by (outlet, business date, token) and never overwritten.
  */
-async function seedQueueDemo(tenantId: string, outletId: string): Promise<void> {
+export async function seedQueueDemo(tenantId: string, outletId: string): Promise<void> {
   const existingConfig = await prisma.queueConfig.findUnique({ where: { outletId } });
   if (!existingConfig) {
     await prisma.queueConfig.create({
@@ -721,7 +719,7 @@ async function seedQueueDemo(tenantId: string, outletId: string): Promise<void> 
  * ledger in one write, never touched again; each reservation is keyed by a deterministic publicToken per
  * business date. Ledger lines always sum to the customer's pointsBalance (checked below).
  */
-async function seedCrmDemo(tenantId: string, outletId: string): Promise<void> {
+export async function seedCrmDemo(tenantId: string, outletId: string): Promise<void> {
   const tz = 'Asia/Kolkata';
   const asJson = (v: unknown) => v as unknown as Prisma.InputJsonValue;
 
@@ -970,7 +968,7 @@ async function seedAccountingDemo(tenantId: string, outletId: string, adminId: s
  *   and the board's three PENDING requests at the same offsets from the roster week: Ravi sick on the Friday,
  *   Meera casual on the Sunday of the next week (13 days on), Daniel earned Monday to Friday two weeks on.
  */
-async function seedHrDemo(tenantId: string, outletId: string): Promise<void> {
+export async function seedHrDemo(tenantId: string, outletId: string): Promise<void> {
   const outlet = await prisma.outlet.findUniqueOrThrow({ where: { id: outletId }, select: { timezone: true } });
   const tz = outlet.timezone;
   const today = businessDateFor(new Date(), tz, '00:00');
@@ -2192,25 +2190,9 @@ async function main() {
     });
   }
 
-  // Themes an admin can pick in Appearance. The first is the default (same values as the app's
-  // built-in fallback); it is assigned only to platforms that have no theme yet, so a chosen theme is kept.
-  const themes = [
-    { file: 'pegs-and-bottles.json', name: 'Pegs & Bottles', description: 'Default theme: bottle-green header and sidebar, lacquer-red accent; a green room with brass accents in dark mode.' },
-    { file: 'ink-emerald.json', name: 'Ink & Emerald', description: 'Ink navigation, white cards, one emerald accent.' },
-    { file: 'copper-bar.json', name: 'Copper Bar', description: 'Latte page, espresso header and sidebar, copper accent.' },
-    { file: 'frosted-glass.json', name: 'Frosted Glass', description: 'See-through frosted panels over a soft indigo, violet and teal glow; translucent top bar and sidebar.' },
-  ];
-  const themeIds: string[] = [];
-  for (const t of themes) {
-    const tokens = JSON.parse(readFileSync(join(__dirname, 'themes', t.file), 'utf8'));
-    validateTokenPayload(tokens);
-    const row = await prisma.theme.upsert({
-      where: { name: t.name },
-      create: { name: t.name, description: t.description, tokens, schemaVersion: tokens.schemaVersion, createdById: admin.id },
-      update: {},
-    });
-    themeIds.push(row.id);
-  }
+  // Themes an admin can pick in Appearance (prisma/builtin-themes.ts). The first is the default;
+  // it is assigned only to platforms that have no theme yet, so a chosen theme is kept.
+  const { ids: themeIds } = await upsertBuiltinThemes(prisma, admin.id);
   for (const platform of [Platform.WEB, Platform.ANDROID, Platform.IOS]) {
     const assigned = await prisma.themeAssignment.findUnique({ where: { platform } });
     if (!assigned) {
@@ -2224,6 +2206,12 @@ async function main() {
   console.log(`Seed complete. Admin login: ${username} / ${password}. Demo: bartender1 / Bartender@123, PIN 2580; manager1, cashier1, captain1, waiter1, chef1, storekeeper1, riya (accountant), kiosk1 (password <Persona>@123). Phase 9: karthik (storekeeper) / Store@123 PIN 7813 and selvi (chef) / Chef@123 PIN 7824 at CK; gopal (franchise admin, POL only) / Franchise@123 PIN 7835. Phase 11: ${platformLoginNote ?? 'platform console users from PLATFORM_ADMIN_* / PLATFORM_SUPPORT_*'}; Hop House admin hop / Hop@12345; platform-demo admins taproom, dosacorner, skyline / Demo@12345. Guest static OTP: ${DEFAULT_STATIC_OTP}.`);
 }
 
-main()
-  .catch((e) => { console.error(e); process.exit(1); })
-  .finally(async () => { await prisma.$disconnect(); });
+// Runs only when started directly (npm run seed, demo-start.sh), not when demo-activity imports the day-relative demos.
+if (require.main === module) {
+  main()
+    .catch((e) => { console.error(e); process.exit(1); })
+    .finally(async () => { await prisma.$disconnect(); });
+}
+
+/** The seed's own client, so a caller of the exported demos can close it. */
+export const seedPrisma = prisma;

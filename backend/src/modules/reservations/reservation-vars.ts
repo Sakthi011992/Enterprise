@@ -1,4 +1,5 @@
 /** Pure helpers: message variables and date/time labels for bookings. No I/O. */
+import { guestAppLink } from '../../common/helpers/app-links';
 
 const dateFormatters = new Map<string, Intl.DateTimeFormat>();
 const timeFormatters = new Map<string, Intl.DateTimeFormat>();
@@ -23,10 +24,9 @@ export function timeLabel(at: Date, tz: string): string {
   return f.format(at);
 }
 
-/** `${GUEST_APP_BASE_URL}/book/s/{publicToken}` (PLAN 2.6). */
+/** `${GUEST_APP_BASE_URL}/#/book/s/{publicToken}` (PLAN 2.6; hash link since QA B-2). */
 export function reservationStatusUrl(publicToken: string): string {
-  const base = (process.env.GUEST_APP_BASE_URL ?? 'http://localhost:8080').replace(/\/$/, '');
-  return `${base}/book/s/${publicToken}`;
+  return guestAppLink(`/book/s/${publicToken}`);
 }
 
 export interface VarsSource {

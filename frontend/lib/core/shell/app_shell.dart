@@ -118,7 +118,7 @@ class AppShell extends ConsumerWidget {
                                 ),
                               ),
                             ),
-                          _TopBar(
+                          AppTopBar(
                             session: session,
                             narrow: narrow,
                             visible: visible,
@@ -176,8 +176,11 @@ class AppShell extends ConsumerWidget {
   }
 }
 
-class _TopBar extends ConsumerWidget {
-  const _TopBar({
+/// The shell's top bar: page title, search, outlet switcher, Ask AI, notifications
+/// and the account menu. Public so its phone layout can be tested on its own.
+class AppTopBar extends ConsumerWidget {
+  const AppTopBar({
+    super.key,
     required this.session,
     required this.narrow,
     required this.visible,
@@ -214,9 +217,36 @@ class _TopBar extends ConsumerWidget {
     final titleStyle = kitTextStyle(t, t.typography.title, onHeader, display: true);
 
     // Title: the section name; on a settings page "Settings › page" with a
-    // tappable crumb back to Settings home.
+    // tappable crumb back to Settings home. Phones have no room for both names
+    // (the page shows its own heading), so they get a back arrow instead.
     final Widget title;
-    if (section?.id == settingsSectionId && item != null && location != settingsHomeRoute) {
+    final onSettingsPage = section?.id == settingsSectionId && item != null && location != settingsHomeRoute;
+    if (onSettingsPage && narrow) {
+      title = LayoutBuilder(
+        builder: (context, box) => Tooltip(
+          message: 'Back to Settings',
+          child: InkWell(
+            key: const ValueKey('crumb-settings'),
+            borderRadius: BorderRadius.circular(t.radius.sm),
+            onTap: () => context.go(settingsHomeRoute),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: NavTokens.navTarget, minHeight: NavTokens.navTarget),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.arrow_back),
+                  if (box.maxWidth >= NavTokens.topBarCrumbMinWidth) ...[
+                    SizedBox(width: t.spacing.xs),
+                    Flexible(child: Text('Settings', overflow: TextOverflow.ellipsis, style: titleStyle)),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    } else if (onSettingsPage) {
       title = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -313,13 +343,14 @@ class _TopBar extends ConsumerWidget {
               child: Row(
                 children: [
                   Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: title)),
-                  if (narrow)
-                    AppIconButton(
-                      icon: Icons.search,
-                      tooltip: 'Search pages',
-                      onPressed: () => showCommandPalette(context, visible),
-                    )
-                  else ...[
+                  if (narrow) ...[
+                    if (MediaQuery.sizeOf(context).width >= NavTokens.topBarSearchBreakpoint)
+                      AppIconButton(
+                        icon: Icons.search,
+                        tooltip: 'Search pages',
+                        onPressed: () => showCommandPalette(context, visible),
+                      ),
+                  ] else ...[
                     // A fixed share of the bar, so the title keeps the rest and
                     // nothing is left empty after the avatar.
                     SizedBox(

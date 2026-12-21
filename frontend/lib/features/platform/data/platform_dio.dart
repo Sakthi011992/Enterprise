@@ -58,6 +58,7 @@ Dio createPlatformDio(PlatformSessionStore store, {String? baseUrl, ValueNotifie
 
   dio.interceptors.add(InterceptorsWrapper(
     onRequest: (options, handler) {
+      if (baseUrl == null) options.baseUrl = AppConfig.apiBaseUrl; // follow a changed server address
       final token = store.accessToken;
       if (token != null) options.headers['Authorization'] = 'Bearer $token';
       final trust = store.trustToken;

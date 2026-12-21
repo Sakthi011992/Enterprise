@@ -287,6 +287,21 @@ abstract final class QuickStartTokens {
   static const double tileAspect = 1.15;
   static const double areaBarWidth = 420;
 
+  /// Header actions sit beside the title from this width; below it they fold
+  /// into one "More actions" menu so the title stays on one line.
+  static const double inlineActionsFrom = 600;
+
   /// Room under the last row for the phone's Takeaway button.
   static const double fabClearance = 72;
+}
+
+/// AppSegmentedBar sizes.
+abstract final class SegmentedBarTokens {
+  /// Narrowest a segment may be in the phone (stacked: icon above label)
+  /// layout before the bar falls back to sideways scrolling. Stacked labels
+  /// may take two lines, so a 360 dp phone still fits four or five options.
+  static const double minStackedSegmentWidth = 64;
+
+  /// Label lines in the stacked layout ("Bar / counter").
+  static const int stackedLabelLines = 2;
 }

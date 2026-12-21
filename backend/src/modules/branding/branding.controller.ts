@@ -52,6 +52,9 @@ export class BrandingController {
     const { buffer, mimeType } = await this.svc.serveLogo(blobPath);
     res.setHeader('Content-Type', mimeType);
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    // An SVG opened directly must not run script or load anything (Dec 2026).
+    res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox");
     res.send(buffer);
   }
 }

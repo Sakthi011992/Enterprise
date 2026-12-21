@@ -63,6 +63,10 @@ class OutletSwitcher extends ConsumerWidget {
           }
         : const <String, String>{};
 
+    // On a phone the name gives way first, so the page title and the header
+    // icons always fit: 110 px from 360 px wide, less on smaller screens.
+    final labelWidth = narrow ? (MediaQuery.sizeOf(context).width - 250).clamp(56.0, 110.0) : 160.0;
+
     return PopupMenuButton<String>(
       key: const ValueKey('mo-switcher'),
       tooltip: l.mo_switch_tooltip,
@@ -127,7 +131,7 @@ class OutletSwitcher extends ConsumerWidget {
             ),
             SizedBox(width: t.spacing.xs),
             ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: narrow ? 110 : 160),
+              constraints: BoxConstraints(maxWidth: labelWidth),
               child: Text(
                 key: const ValueKey('mo-switcher-label'),
                 headOfficeActive ? l.mo_switch_all_outlets : (s?.outlet.name ?? l.mo_switch_outlet),

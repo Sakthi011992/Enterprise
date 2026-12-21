@@ -14,6 +14,7 @@ import { D, money } from '../orders/order-pricing';
 import { OrdersService } from '../orders/orders.service';
 import { GUEST_EVENTS, GuestEvents } from '../realtime/guest-events.port';
 import { ConfirmRequestDto, RejectRequestDto } from './dto/guest-requests.dto';
+import { guestAppLink } from '../../common/helpers/app-links';
 
 const REQUEST_STATUSES: GuestRequestStatus[] = ['PENDING', 'CONFIRMED', 'REJECTED', 'CANCELLED', 'EXPIRED'];
 const SERVICE_STATUSES: ServiceRequestStatus[] = ['OPEN', 'ACKNOWLEDGED', 'DONE'];
@@ -177,12 +178,11 @@ export class GuestRequestsService {
    */
   async qrSheet(auth: AuthUser, areaId?: string): Promise<string> {
     const tables = await this.repo.tablesForSheet(auth.outletId, areaId);
-    const base = (process.env.GUEST_APP_BASE_URL ?? 'http://localhost:8080').replace(/\/$/, '');
     const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
     const cards = tables
       .filter((t) => t.qrEnabled)
       .map((t) => {
-        const url = `${base}/t/${t.qrToken}`;
+        const url = guestAppLink(`/t/${t.qrToken}`);
         return `<div class="card"><h2>${esc(t.name)}</h2><p class="area">${esc(t.area?.name ?? '')}</p>` +
           `<div class="qr" data-url="${esc(url)}"></div><p class="hint">Scan to see the menu and order</p>` +
           `<p class="url">${esc(url)}</p></div>`;

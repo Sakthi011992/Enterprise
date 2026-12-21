@@ -95,7 +95,10 @@ export class ProductImagesService {
     return { success: true };
   }
 
+  /** Public route: only blobs that belong to a product image are served (Dec 2026). */
   async serveImage(blobPath: string): Promise<Buffer> {
+    const img = await this.prisma.productImage.findFirst({ where: { blobPath }, select: { id: true } });
+    if (!img) throw new NotFoundException('Image not found');
     return this.blobs.read(blobPath);
   }
 }

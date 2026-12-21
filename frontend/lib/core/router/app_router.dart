@@ -107,6 +107,7 @@ import '../auth/permissions.dart';
 import '../auth/session_controller.dart';
 import '../shell/app_shell.dart';
 import '../shell/nav_registry.dart';
+import 'not_found.dart';
 
 /// Reachable without a session.
 const _publicPaths = {'/login', '/forgot-password', '/reset-password', '/pin'};
@@ -161,6 +162,11 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   String? redirect(BuildContext context, GoRouterState state) {
     final path = state.matchedLocation;
+
+    // QA B-2: an old or mangled link (`/Enterprise/t/abc`, a trailing slash)
+    // opens the page it meant instead of "page not found".
+    final rescued = rescueRoute(state.uri);
+    if (rescued != null) return rescued;
 
     // Guest QR ordering (Phase 4): public, no staff login, outside the shell.
     if (isGuestPath(path)) return null;
@@ -217,6 +223,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/login',
     refreshListenable: refresh,
     redirect: redirect,
+    // QA B-2: an unknown page never shows an error; it moves on to the start page.
+    errorBuilder: (_, state) => NotFoundRedirect(uri: state.uri),
     routes: [
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/forgot-password', builder: (_, __) => const ForgotPasswordScreen()),
