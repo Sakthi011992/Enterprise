@@ -257,9 +257,6 @@ abstract final class OrderTokens {
 
   /// Cards instead of a table below this width.
   static const double cardsBelow = 700;
-  static const double dateBarWidth = 420;
-  static const double statusBarWidth = 620;
-  static const double statusMinSegment = 84;
 }
 
 /// Staff PIN sign-in.
