@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/theme/glass.dart';
 import '../../../core/ui/ui.dart';
 import '../data/ai_providers.dart';
 import 'ai_chat_panel.dart';

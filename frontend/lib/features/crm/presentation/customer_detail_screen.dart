@@ -41,7 +41,10 @@ class CustomerDetailScreen extends ConsumerWidget {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => Dialog(
-        backgroundColor: Colors.transparent,
+        // The form is a card; the dialog behind it is solid so the page never shows through.
+        backgroundColor: dialogContext.tokens.popupSurface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(dialogContext.tokens.radius.lg)),
+        clipBehavior: Clip.antiAlias,
         insetPadding: EdgeInsets.all(dialogContext.tokens.spacing.md),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),

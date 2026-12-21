@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/glass.dart';
 import '../../../core/ui/ui.dart';
 
 import '../../pos/presentation/modifier_rules.dart';
@@ -458,7 +457,7 @@ Future<GuestChoice?> showChoicesSheet(BuildContext context, GuestProduct product
   return showModalBottomSheet<GuestChoice>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: GuestPalette(context).card,
+    backgroundColor: GuestPalette(context).sheet,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     builder: (_) => ChoicesSheet(product: product),
   );
@@ -645,7 +644,7 @@ class AgeGateDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = GuestPalette(context);
     return Dialog(
-      backgroundColor: p.card,
+      backgroundColor: p.sheet,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(18),

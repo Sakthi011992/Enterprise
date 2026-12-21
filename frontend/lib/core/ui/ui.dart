@@ -2,6 +2,7 @@
 library;
 
 export '../theme/app_theme.dart';
+export '../theme/glass.dart';
 export '../theme/pos_tokens.dart';
 export '../theme/screen_tokens.dart';
 export '../theme/token_ext.dart';

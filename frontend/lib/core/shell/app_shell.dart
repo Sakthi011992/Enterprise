@@ -9,7 +9,6 @@ import '../../features/monitoring/presentation/support_session_strip.dart'; // p
 import '../auth/session.dart';
 import '../auth/session_controller.dart';
 import '../entitlements/subscription_banner.dart'; // phase 11 S-G
-import '../theme/glass.dart';
 import '../theme/nav_tokens.dart';
 import '../theme/theme_providers.dart';
 import '../ui/ui.dart';

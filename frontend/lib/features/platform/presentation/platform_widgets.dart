@@ -173,7 +173,7 @@ class PltDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return AlertDialog(
-      backgroundColor: t.color.background.raised,
+      backgroundColor: t.popupSurface,
       surfaceTintColor: Colors.transparent,
       title: Text(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: t.color.content.primary)),
       content: SizedBox(width: width, child: SingleChildScrollView(child: child)),

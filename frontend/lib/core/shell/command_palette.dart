@@ -85,7 +85,7 @@ class _CommandPaletteState extends State<CommandPalette> {
         constraints: const BoxConstraints(maxWidth: 520, maxHeight: 480),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: t.color.background.raised,
+            color: t.popupSurface,
             borderRadius: BorderRadius.circular(t.radius.lg),
             border: Border.all(color: t.color.border.standard),
             boxShadow: context.ext.raisedShadow,

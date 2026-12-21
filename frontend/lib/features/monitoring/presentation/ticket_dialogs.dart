@@ -62,7 +62,7 @@ class _RaiseDialogState extends ConsumerState<_RaiseDialog> {
     final l = context.subL10n;
     final t = context.tokens;
     return AlertDialog(
-      backgroundColor: t.color.background.raised,
+      backgroundColor: t.popupSurface,
       surfaceTintColor: Colors.transparent,
       title: Text(l.sub_ticket_title),
       content: SizedBox(
@@ -185,7 +185,7 @@ class _TicketDetailState extends ConsumerState<_TicketDetail> {
     final t = context.tokens;
     final detail = ref.watch(ticketDetailProvider(widget.id));
     return AlertDialog(
-      backgroundColor: t.color.background.raised,
+      backgroundColor: t.popupSurface,
       surfaceTintColor: Colors.transparent,
       title: Text(detail.valueOrNull == null ? l.sub_tickets_title : '#${detail.value!.number} · ${detail.value!.subject}'),
       content: SizedBox(

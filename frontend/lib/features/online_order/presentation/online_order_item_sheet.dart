@@ -126,7 +126,7 @@ class _OrderItemSheetState extends State<OrderItemSheet> {
         );
 
     return Material(
-      color: t.color.background.surface,
+      color: t.popupSurfaceLow,
       borderRadius: BorderRadius.vertical(top: Radius.circular(t.radius.lg)),
       child: Column(
         mainAxisSize: MainAxisSize.min,

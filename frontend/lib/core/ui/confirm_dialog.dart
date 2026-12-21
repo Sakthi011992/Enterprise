@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
 import 'app_button.dart';
 import 'ui_style.dart';
 
@@ -18,7 +19,7 @@ Future<bool> showConfirmDialog(
     builder: (dialogContext) {
       final t = dialogContext.tokens;
       return AlertDialog(
-      backgroundColor: t.color.background.raised,
+      backgroundColor: t.popupSurface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       shape: RoundedRectangleBorder(

@@ -119,7 +119,7 @@ class _RequestDialogState extends ConsumerState<_RequestDialog> {
     final l = context.subL10n;
     final t = context.tokens;
     return AlertDialog(
-      backgroundColor: t.color.background.raised,
+      backgroundColor: t.popupSurface,
       surfaceTintColor: Colors.transparent,
       title: Text(_title(l)),
       content: SizedBox(

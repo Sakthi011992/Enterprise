@@ -29,7 +29,7 @@ class OrderCartSheet extends ConsumerWidget {
     final canGo = cart.lines.isNotEmpty && q != null && !cart.quoting && blocking.isEmpty && lineErrors.isEmpty;
 
     return Material(
-      color: t.color.background.surface,
+      color: t.popupSurfaceLow,
       borderRadius: BorderRadius.vertical(top: Radius.circular(t.radius.lg)),
       child: Column(
         mainAxisSize: MainAxisSize.min,

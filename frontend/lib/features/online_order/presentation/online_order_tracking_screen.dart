@@ -75,7 +75,7 @@ class OnlineOrderTrackingScreen extends ConsumerWidget {
         final t = dialogContext.tokens;
         return AlertDialog(
           key: const Key('ord-cancel-dialog'),
-          backgroundColor: t.color.background.raised,
+          backgroundColor: t.popupSurface,
           surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(t.radius.lg),

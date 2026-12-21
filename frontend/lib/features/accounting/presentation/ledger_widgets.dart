@@ -196,7 +196,7 @@ class LedgerDialogFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return Dialog(
-      backgroundColor: t.color.background.raised,
+      backgroundColor: t.popupSurface,
       surfaceTintColor: Colors.transparent,
       insetPadding: EdgeInsets.all(t.spacing.md),
       shape: RoundedRectangleBorder(

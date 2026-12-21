@@ -67,8 +67,8 @@ abstract final class AppTheme {
   static ThemeData from(ThemeTokens t, Brightness brightness) {
     // Glass themes (see glass.dart): pages are see-through so the backdrop shows,
     // but anything that floats over content (dialogs, menus, sheets, drawers) is solid.
-    final solidSurface = t.solid(t.color.background.surface);
-    final solidRaised = t.solid(t.color.background.raised);
+    final solidSurface = t.popupSurfaceLow;
+    final solidRaised = t.popupSurface;
     final colorScheme = ColorScheme(
       brightness: brightness,
       primary: t.color.background.accent,
@@ -173,6 +173,34 @@ abstract final class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(t.radius.lg)),
         ),
+      ),
+
+      drawerTheme: DrawerThemeData(
+        backgroundColor: solidRaised,
+        surfaceTintColor: Colors.transparent,
+      ),
+
+      menuTheme: MenuThemeData(
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(solidRaised),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        ),
+      ),
+
+      dropdownMenuTheme: DropdownMenuThemeData(
+        menuStyle: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(solidRaised),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        ),
+      ),
+
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: solidRaised,
+        surfaceTintColor: Colors.transparent,
+      ),
+
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: solidRaised,
       ),
 
       popupMenuTheme: PopupMenuThemeData(

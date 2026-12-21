@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../auth/session_controller.dart';
 import '../providers.dart';
-import '../theme/glass.dart';
 import '../theme/nav_tokens.dart';
 import '../ui/ui.dart';
 import '../ui/ui_style.dart';
