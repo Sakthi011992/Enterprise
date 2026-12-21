@@ -89,51 +89,120 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     if (!side) _scaffoldKey.currentState?.openEndDrawer();
   }
 
+  /// True when anything differs from the default view: today, all orders.
+  bool get _filtersOn => _preset != 0 || _chip != _StatusChip.all || _type.isNotEmpty || _payment.isNotEmpty;
+
+  void _resetFilters() {
+    _preset = 0;
+    _chip = _StatusChip.all;
+    _type = '';
+    _payment = '';
+  }
+
+  /// Period, status, type and payment live in one sheet behind the Filters
+  /// button, so the list starts right under search.
   Future<void> _filters() async {
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (context) => StatefulBuilder(builder: (context, setSheet) {
-        final t = context.tokens;
-        return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(t.spacing.lg, 0, t.spacing.lg, t.spacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Filters', style: Theme.of(context).textTheme.titleMedium),
-                SizedBox(height: t.spacing.md),
-                AppSelect<String>(
-                  key: const ValueKey('orders-type'),
-                  label: 'Type',
-                  value: _type,
-                  items: _typeItems,
-                  onChanged: (v) {
-                    setState(() => _type = v ?? '');
-                    setSheet(() {});
-                  },
-                ),
-                SizedBox(height: t.spacing.md),
-                AppSelect<String>(
-                  key: const ValueKey('orders-payment'),
-                  label: 'Payment',
-                  value: _payment,
-                  items: _paymentItems,
-                  onChanged: (v) {
-                    setState(() => _payment = v ?? '');
-                    setSheet(() {});
-                  },
-                ),
-                SizedBox(height: t.spacing.lg),
-                AppButton(label: 'Done', variant: AppButtonVariant.primary, onPressed: () => Navigator.of(context).pop()),
-              ],
-            ),
-          ),
-        );
-      }),
+      isScrollControlled: true,
+      builder: (context) => StatefulBuilder(
+          builder: (context, setSheet) => Consumer(builder: (context, ref, _) {
+                final t = context.tokens;
+                final filtersOn = _filtersOn;
+                final async = ref.watch(ordersSearchProvider(_query));
+                String statusLabel(_StatusChip c) => _statusLabel(c, async);
+                return SafeArea(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(t.spacing.lg, 0, t.spacing.lg, t.spacing.lg),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text('Filters', style: Theme.of(context).textTheme.titleMedium),
+                        SizedBox(height: t.spacing.md),
+                        AppSelect<int>(
+                          key: const ValueKey('orders-date'),
+                          label: 'Period',
+                          value: _preset,
+                          items: [for (var i = 0; i < _datePresets.length; i++) AppSelectItem(i, _datePresets[i].$1)],
+                          onChanged: (v) {
+                            setState(() => _preset = v ?? 0);
+                            setSheet(() {});
+                          },
+                        ),
+                        SizedBox(height: t.spacing.md),
+                        AppSelect<_StatusChip>(
+                          key: const ValueKey('orders-status'),
+                          label: 'Status',
+                          value: _chip,
+                          items: [for (final c in _StatusChip.values) AppSelectItem(c, statusLabel(c))],
+                          onChanged: (v) {
+                            setState(() => _chip = v ?? _StatusChip.all);
+                            setSheet(() {});
+                          },
+                        ),
+                        SizedBox(height: t.spacing.md),
+                        AppSelect<String>(
+                          key: const ValueKey('orders-type'),
+                          label: 'Type',
+                          value: _type,
+                          items: _typeItems,
+                          onChanged: (v) {
+                            setState(() => _type = v ?? '');
+                            setSheet(() {});
+                          },
+                        ),
+                        SizedBox(height: t.spacing.md),
+                        AppSelect<String>(
+                          key: const ValueKey('orders-payment'),
+                          label: 'Payment',
+                          value: _payment,
+                          items: _paymentItems,
+                          onChanged: (v) {
+                            setState(() => _payment = v ?? '');
+                            setSheet(() {});
+                          },
+                        ),
+                        SizedBox(height: t.spacing.lg),
+                        if (filtersOn) ...[
+                          AppButton(
+                            key: const ValueKey('orders-filters-reset'),
+                            label: 'Reset to today, all orders',
+                            variant: AppButtonVariant.ghost,
+                            onPressed: () {
+                              setState(_resetFilters);
+                              setSheet(() {});
+                            },
+                          ),
+                          SizedBox(height: t.spacing.sm),
+                        ],
+                        AppButton(
+                            label: 'Done',
+                            variant: AppButtonVariant.primary,
+                            onPressed: () => Navigator.of(context).pop()),
+                      ],
+                    ),
+                  ),
+                );
+              })),
     );
   }
+
+  /// Status name with its on-device count once the period's list is in.
+  static String _statusLabel(_StatusChip c, AsyncValue<List<OrderRow>> async) {
+    final all = async.valueOrNull;
+    return all == null ? _chipLabel(c) : '${_chipLabel(c)} ${all.where((r) => _chipMatches(c, r)).length}';
+  }
+
+  /// What the Filters sheet narrows to, shown under search when it is not
+  /// the default view, so a hidden filter never looks like missing orders.
+  String _summary() => [
+        _datePresets[_preset].$1,
+        if (_chip != _StatusChip.all) _chipLabel(_chip),
+        if (_type.isNotEmpty) _typeItems.firstWhere((i) => i.value == _type).label,
+        if (_payment.isNotEmpty) _paymentItems.firstWhere((i) => i.value == _payment).label,
+      ].join(' · ');
 
   void _refresh() {
     ref.invalidate(ordersSearchProvider(_query));
@@ -145,14 +214,18 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     final t = context.tokens;
     final async = ref.watch(ordersSearchProvider(_query));
     final all = async.valueOrNull ?? const <OrderRow>[];
-    final rows = [for (final r in all) if (_chipMatches(_chip, r)) r];
+    final rows = [
+      for (final r in all)
+        if (_chipMatches(_chip, r)) r
+    ];
     final width = MediaQuery.sizeOf(context).width;
     final side = width >= OrderTokens.sideDetailFrom;
     final cards = width < OrderTokens.cardsBelow;
-    final filtersOn = _type.isNotEmpty || _payment.isNotEmpty;
+    final filtersOn = _filtersOn;
 
     String orderTitle(OrderRow r) {
-      final invoiceBy = onlInvoiceBy(context, source: r.source, orderNumber: r.orderNumber, invoiceNumber: r.invoiceNumber);
+      final invoiceBy =
+          onlInvoiceBy(context, source: r.source, orderNumber: r.orderNumber, invoiceNumber: r.invoiceNumber);
       return invoiceBy != null ? '${r.orderNumber} · $invoiceBy' : r.orderNumber;
     }
 
@@ -168,7 +241,9 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         label: 'Order',
         cell: (r) => Row(
           children: [
-            Flexible(child: Text(orderTitle(r), overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
+            Flexible(
+                child: Text(orderTitle(r),
+                    overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
             if (r.source == 'AGGREGATOR' || r.source == 'ONLINE') ...[
               SizedBox(width: t.spacing.sm),
               OrderChannelBadge(source: r.source, orderNumber: r.orderNumber),
@@ -177,51 +252,11 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         ),
       ),
       AppColumn<OrderRow>(label: 'Where', cell: (r) => Text(where(r), overflow: TextOverflow.ellipsis)),
-      AppColumn<OrderRow>(label: 'Total', numeric: true, width: 100, cell: (r) => Text(formatRupees(num.tryParse(r.grandTotal) ?? 0))),
+      AppColumn<OrderRow>(
+          label: 'Total', numeric: true, width: 100, cell: (r) => Text(formatRupees(num.tryParse(r.grandTotal) ?? 0))),
       AppColumn<OrderRow>(label: 'Status', width: 120, cell: (r) => _statusBadge(r.status)),
       AppColumn<OrderRow>(label: 'Time', width: 90, numeric: true, cell: (r) => Text(time(r))),
     ];
-
-    final bars = Wrap(
-      spacing: t.spacing.md,
-      runSpacing: t.spacing.sm,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: OrderTokens.dateBarWidth),
-          child: AppSegmentedBar(
-            key: const ValueKey('orders-date'),
-            maxWidth: OrderTokens.dateBarWidth,
-            segments: [
-              for (var i = 0; i < _datePresets.length; i++)
-                AppSegment(
-                  key: ValueKey('orders-date-$i'),
-                  label: _datePresets[i].$1,
-                  selected: _preset == i,
-                  onTap: () => setState(() => _preset = i),
-                ),
-            ],
-          ),
-        ),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: OrderTokens.statusBarWidth),
-          child: AppSegmentedBar(
-            key: const ValueKey('orders-status'),
-            maxWidth: OrderTokens.statusBarWidth,
-            minSegmentWidth: OrderTokens.statusMinSegment,
-            segments: [
-              for (final c in _StatusChip.values)
-                AppSegment(
-                  key: ValueKey('orders-status-${c.name}'),
-                  label: async.hasValue ? '${_chipLabel(c)} ${all.where((r) => _chipMatches(c, r)).length}' : _chipLabel(c),
-                  selected: _chip == c,
-                  onTap: () => setState(() => _chip = c),
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
 
     final searchRow = Row(
       children: [
@@ -278,16 +313,21 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('${orderTitle(r)} · ${where(r)}',
-                              style: const TextStyle(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis),
                           if (time(r).isNotEmpty)
-                            Text(time(r), style: TextStyle(color: t.color.content.secondary, fontSize: t.typography.caption.size)),
+                            Text(time(r),
+                                style:
+                                    TextStyle(color: t.color.content.secondary, fontSize: t.typography.caption.size)),
                         ],
                       ),
                     ),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text(formatRupees(num.tryParse(r.grandTotal) ?? 0), style: const TextStyle(fontWeight: FontWeight.w700)),
+                        Text(formatRupees(num.tryParse(r.grandTotal) ?? 0),
+                            style: const TextStyle(fontWeight: FontWeight.w700)),
                         SizedBox(height: t.spacing.xs),
                         _statusBadge(r.status),
                       ],
@@ -343,9 +383,29 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            bars,
-            SizedBox(height: t.spacing.sm),
             searchRow,
+            if (filtersOn) ...[
+              SizedBox(height: t.spacing.sm),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Showing ${_summary()} · ${rows.length}',
+                      key: const ValueKey('orders-filter-summary'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: t.color.content.secondary, fontSize: t.typography.caption.size),
+                    ),
+                  ),
+                  AppButton(
+                    key: const ValueKey('orders-filter-clear'),
+                    label: 'Clear',
+                    variant: AppButtonVariant.ghost,
+                    onPressed: () => setState(_resetFilters),
+                  ),
+                ],
+              ),
+            ],
             SizedBox(height: t.spacing.md),
             Expanded(
               child: Row(
@@ -544,8 +604,7 @@ class _OrderDrawerState extends ConsumerState<_OrderDrawer> {
               children: [
                 _statusBadge(order.status),
                 if (order.tableName != null) StatusBadge(label: order.tableName!, tone: StatusTone.neutral),
-                if (order.invoiceNumber != null)
-                  StatusBadge(label: order.invoiceNumber!, tone: StatusTone.neutral),
+                if (order.invoiceNumber != null) StatusBadge(label: order.invoiceNumber!, tone: StatusTone.neutral),
               ],
             ),
             SizedBox(height: t.spacing.md),
