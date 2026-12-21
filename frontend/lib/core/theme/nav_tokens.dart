@@ -21,10 +21,6 @@ abstract final class NavTokens {
   /// Height of the top bar.
   static const double topBar = 56;
 
-  /// Phone top bar: most of the bar's width the section name may take. The
-  /// name keeps its full width up to this share; the outlet name shrinks first.
-  static const double narrowTitleShare = 0.4;
-
   /// Width of the "N more" dropdown on a phone.
   static const double moreMenuWidth = 300;
 
@@ -41,4 +37,11 @@ abstract final class NavTokens {
   /// this content width up.
   static const double settingsSideBreakpoint = 960;
   static const double settingsSideWidth = 232;
+
+  /// Phone top bar: from this width up it has room for the page search icon
+  /// next to the title. Below it, search is the field at the top of More.
+  static const double topBarSearchBreakpoint = 520;
+
+  /// Room the title needs before "Settings" fits beside the back arrow.
+  static const double topBarCrumbMinWidth = 130;
 }

@@ -27,6 +27,7 @@ import { matchTable, nextSeqFrom, normalisePhone, partyGroup, queueToken } from 
 import { computeFlow, Flow, quoteFor, Seating, SEATINGS_WINDOW_MS, toEntryView, waitedMinutes } from './queue-view';
 import { ACTIVE_STATUSES, isActiveStatus, QueueEntryView, QueueStats } from './queue.types';
 import { QueueRepository } from './queue.repository';
+import { guestAppLink } from '../../common/helpers/app-links';
 
 const CREATE_ATTEMPTS = 3;
 const GRACE_EXTENSION_MS = 5 * 60_000;
@@ -613,7 +614,6 @@ export class QueueService implements OnModuleInit {
     cfg: QueueConfigValue,
     flow: { position: number | null; etaMinutes: number | null } | null,
   ): Record<string, string> {
-    const base = (process.env.GUEST_APP_BASE_URL ?? 'http://localhost:8080').replace(/\/$/, '');
     return {
       token: entry.token,
       name: entry.guestName,
@@ -622,7 +622,7 @@ export class QueueService implements OnModuleInit {
       outlet: outletName,
       grace: String(cfg.graceMinutes),
       publicToken: entry.publicToken,
-      statusUrl: `${base}/q/s/${entry.publicToken}`,
+      statusUrl: guestAppLink(`/q/s/${entry.publicToken}`),
     };
   }
 

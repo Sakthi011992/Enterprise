@@ -124,6 +124,15 @@ describe('PaymentsService.pay', () => {
     expect(invoices.issueForOrder).not.toHaveBeenCalled();
   });
 
+  it('refuses payment while a line has not been sent to the kitchen (QA B-1)', async () => {
+    const { svc, fx, orders } = build(399);
+    fx.items = [{ id: 'i1', status: 'NEW' }, { id: 'i2', status: 'SENT' }] as any;
+    const err = await svc.pay('ord1', { payments: [{ method: 'CASH' as any, amount: 399 }] }, auth).catch((e) => e);
+    expect(codeOf(err).code).toBe('UNSENT_ITEMS');
+    expect(fx.payments).toHaveLength(0);
+    expect(orders.updateOrder).not.toHaveBeenCalled();
+  });
+
   it('refuses cash handed over short of the amount owed', async () => {
     const { svc } = build(300);
 

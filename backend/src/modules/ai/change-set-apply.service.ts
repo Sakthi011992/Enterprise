@@ -18,6 +18,7 @@ import { AiRepository } from './ai.repository';
 import { norm } from './change-set-builder';
 import { revalidate } from './change-set-validate';
 import { ChangeSetsService } from './change-sets.service';
+import { appLink } from '../../common/helpers/app-links';
 
 export const BATCH_SIZE = 50;
 export const UNDO_WINDOW_DAYS = 30;
@@ -213,7 +214,7 @@ export class ChangeSetApplyService {
         const expires = new Date(now().getTime() + INVITE_TTL_MS);
         await this.authRepo.createResetToken(created.id, hashToken(raw), expires);
         const base = this.config.get<string>('APP_BASE_URL', 'http://localhost:5173');
-        invites.push({ userId: created.id, username: created.username, name: String(d.name ?? created.username), inviteUrl: `${base}/reset-password?token=${raw}`, expiresAt: expires.toISOString() });
+        invites.push({ userId: created.id, username: created.username, name: String(d.name ?? created.username), inviteUrl: appLink(base, `/reset-password?token=${raw}`), expiresAt: expires.toISOString() });
         return { createdId: created.id };
       }
       case 'stockItem': {

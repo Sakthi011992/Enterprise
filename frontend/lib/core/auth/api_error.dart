@@ -68,3 +68,17 @@ class ApiError implements Exception {
   @override
   String toString() => 'ApiError($status, ${code ?? '-'}): $message';
 }
+
+/// Plain words for an error shown on screen, never raw developer text such as
+/// "DioException [bad response] 403" (QA B-4, Dec 2026).
+String friendlyError(Object error) {
+  final e = ApiError.from(error);
+  if (e.status == 403) return "You don't have access to this. Ask an owner or admin if you need it.";
+  if (e.status == 401) return 'Your session has ended. Sign in again.';
+  if (e.isNetwork && error is! ApiError && error is! DioException) {
+    // Not from the server at all (a bug or a bad reply): keep the detail out of sight.
+    return 'Something went wrong. Try again.';
+  }
+  if (e.status >= 500) return 'The server had a problem. Try again in a moment.';
+  return e.message;
+}

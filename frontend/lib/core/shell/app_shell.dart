@@ -118,7 +118,7 @@ class AppShell extends ConsumerWidget {
                                 ),
                               ),
                             ),
-                          _TopBar(
+                          AppTopBar(
                             session: session,
                             narrow: narrow,
                             visible: visible,
@@ -176,8 +176,11 @@ class AppShell extends ConsumerWidget {
   }
 }
 
-class _TopBar extends ConsumerWidget {
-  const _TopBar({
+/// The shell's top bar: page title, search, outlet switcher, Ask AI, notifications
+/// and the account menu. Public so its phone layout can be tested on its own.
+class AppTopBar extends ConsumerWidget {
+  const AppTopBar({
+    super.key,
     required this.session,
     required this.narrow,
     required this.visible,
@@ -214,9 +217,36 @@ class _TopBar extends ConsumerWidget {
     final titleStyle = kitTextStyle(t, t.typography.title, onHeader, display: true);
 
     // Title: the section name; on a settings page "Settings › page" with a
-    // tappable crumb back to Settings home.
+    // tappable crumb back to Settings home. Phones have no room for both names
+    // (the page shows its own heading), so they get a back arrow instead.
     final Widget title;
-    if (section?.id == settingsSectionId && item != null && location != settingsHomeRoute) {
+    final onSettingsPage = section?.id == settingsSectionId && item != null && location != settingsHomeRoute;
+    if (onSettingsPage && narrow) {
+      title = LayoutBuilder(
+        builder: (context, box) => Tooltip(
+          message: 'Back to Settings',
+          child: InkWell(
+            key: const ValueKey('crumb-settings'),
+            borderRadius: BorderRadius.circular(t.radius.sm),
+            onTap: () => context.go(settingsHomeRoute),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: NavTokens.navTarget, minHeight: NavTokens.navTarget),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.arrow_back),
+                  if (box.maxWidth >= NavTokens.topBarCrumbMinWidth) ...[
+                    SizedBox(width: t.spacing.xs),
+                    Flexible(child: Text('Settings', overflow: TextOverflow.ellipsis, style: titleStyle)),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    } else if (onSettingsPage) {
       title = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -294,67 +324,6 @@ class _TopBar extends ConsumerWidget {
       ),
     );
 
-    final switcher = OutletSwitcher(
-      session: s,
-      narrow: narrow,
-      headOfficeActive: location == '/ho' || location.startsWith('/ho/'),
-    );
-    final topBarActions = <Widget>[
-      if (narrow)
-        AppIconButton(
-          icon: Icons.search,
-          tooltip: 'Search pages',
-          onPressed: () => showCommandPalette(context, visible),
-        )
-      else ...[
-        // A fixed share of the bar, so the title keeps the rest and
-        // nothing is left empty after the avatar.
-        SizedBox(
-          width: (MediaQuery.sizeOf(context).width * 0.28).clamp(160.0, 360.0),
-          child: _SearchField(onTap: () => showCommandPalette(context, visible)),
-        ),
-        SizedBox(width: t.spacing.sm),
-      ],
-      if (narrow) Flexible(child: switcher) else switcher,
-      if (ai != null)
-        IconButton(
-          key: const ValueKey('topbar-ai'),
-          tooltip: ai.label,
-          isSelected: isOnRoute(location, ai.route) || ref.watch(askAiOpenProvider),
-          icon: Icon(Icons.auto_awesome_outlined, color: t.color.border.accent),
-          selectedIcon: Icon(Icons.auto_awesome, color: t.color.border.accent),
-          onPressed: () => openAskAi(context, ref, narrow: narrow),
-        ),
-      Stack(
-        clipBehavior: Clip.none,
-        children: [
-          AppIconButton(
-            icon: Icons.notifications_none,
-            tooltip: 'Notifications',
-            badgeCount: unread == 0 ? null : unread,
-            onPressed: () => showNotificationsPanel(context),
-          ),
-          if (unread > 0)
-            Positioned(
-              top: 8,
-              right: 8,
-              child: IgnorePointer(
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: ext.statusRed,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: header, width: 1.5),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-      account,
-    ];
-
     return GlassBlur(
       child: Container(
         height: NavTokens.topBar,
@@ -373,27 +342,65 @@ class _TopBar extends ConsumerWidget {
               style: TextStyle(color: onHeader),
               child: Row(
                 children: [
-                  // Phone: the section name keeps its width (up to a share of
-                  // the bar) and the outlet name shrinks first, so "Home" never
-                  // turns into "Ho…".
-                  if (narrow)
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: MediaQuery.sizeOf(context).width * NavTokens.narrowTitleShare,
+                  Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: title)),
+                  if (narrow) ...[
+                    if (MediaQuery.sizeOf(context).width >= NavTokens.topBarSearchBreakpoint)
+                      AppIconButton(
+                        icon: Icons.search,
+                        tooltip: 'Search pages',
+                        onPressed: () => showCommandPalette(context, visible),
                       ),
-                      child: title,
-                    )
-                  else
-                    Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: title)),
-                  if (narrow)
-                    Expanded(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: topBarActions,
+                  ] else ...[
+                    // A fixed share of the bar, so the title keeps the rest and
+                    // nothing is left empty after the avatar.
+                    SizedBox(
+                      width: (MediaQuery.sizeOf(context).width * 0.28).clamp(160.0, 360.0),
+                      child: _SearchField(onTap: () => showCommandPalette(context, visible)),
+                    ),
+                    SizedBox(width: t.spacing.sm),
+                  ],
+                  OutletSwitcher(
+                    session: s,
+                    narrow: narrow,
+                    headOfficeActive: location == '/ho' || location.startsWith('/ho/'),
+                  ),
+                  if (ai != null)
+                    IconButton(
+                      key: const ValueKey('topbar-ai'),
+                      tooltip: ai.label,
+                      isSelected: isOnRoute(location, ai.route) || ref.watch(askAiOpenProvider),
+                      icon: Icon(Icons.auto_awesome_outlined, color: t.color.border.accent),
+                      selectedIcon: Icon(Icons.auto_awesome, color: t.color.border.accent),
+                      onPressed: () => openAskAi(context, ref, narrow: narrow),
+                    ),
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      AppIconButton(
+                        icon: Icons.notifications_none,
+                        tooltip: 'Notifications',
+                        badgeCount: unread == 0 ? null : unread,
+                        onPressed: () => showNotificationsPanel(context),
                       ),
-                    )
-                  else
-                    ...topBarActions,
+                      if (unread > 0)
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: IgnorePointer(
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: ext.statusRed,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: header, width: 1.5),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  account,
                 ],
               ),
             ),
@@ -417,9 +424,12 @@ class _SearchField extends StatelessWidget {
     final onHeader = t.color.content.onHeader;
     // On a coloured header the box is a translucent tint of it instead of a light field.
     final plain = header == t.color.background.surface;
-    final fill = plain ? context.ext.subtleFill : Color.lerp(header, onHeader, 0.08)!;
-    final line = plain ? t.color.border.standard : Color.lerp(header, onHeader, 0.18)!;
-    final hint = plain ? t.color.content.muted : onHeader.withValues(alpha: 0.75);
+    final fill =
+        plain ? context.ext.subtleFill : Color.lerp(header, onHeader, 0.08)!;
+    final line =
+        plain ? t.color.border.standard : Color.lerp(header, onHeader, 0.18)!;
+    final hint =
+        plain ? t.color.content.muted : onHeader.withValues(alpha: 0.75);
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 360),
       child: InkWell(
@@ -453,7 +463,9 @@ class _SearchField extends StatelessWidget {
                 ),
                 child: Text(
                   'Ctrl K',
-                  style: TextStyle(color: plain ? t.color.content.secondary : hint, fontSize: 11),
+                  style: TextStyle(
+                      color: plain ? t.color.content.secondary : hint,
+                      fontSize: 11),
                 ),
               ),
             ],
@@ -480,10 +492,7 @@ class SettingsPageFrame extends StatelessWidget {
     final area = item == null ? null : settingsAreas.where((a) => a.pageIds.contains(item.id)).firstOrNull;
     if (area == null) return child;
     final byId = {for (final i in visible) i.id: i};
-    final pages = [
-      for (final id in area.pageIds)
-        if (byId[id] != null) byId[id]!
-    ];
+    final pages = [for (final id in area.pageIds) if (byId[id] != null) byId[id]!];
     return LayoutBuilder(builder: (context, box) {
       if (box.maxWidth < NavTokens.settingsSideBreakpoint || pages.length < 2) return child;
       final t = context.tokens;
