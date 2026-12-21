@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as crypto from 'crypto';
@@ -20,7 +20,7 @@ export class BlobStorageService {
     const folder = opts.folder ?? 'misc';
     const ext = mimeToExt(opts.mimeType);
     const blobPath = `${folder}/${contentHash}${ext}`;
-    const fullPath = path.join(this.root, blobPath);
+    const fullPath = this.resolveInside(blobPath);
 
     await fs.mkdir(path.dirname(fullPath), { recursive: true });
     await fs.writeFile(fullPath, buffer);
@@ -28,16 +28,35 @@ export class BlobStorageService {
     return { blobPath, contentHash, sizeBytes: buffer.byteLength };
   }
 
+  /** Reads a stored blob. A path outside the store or a missing file is a 404. */
   async read(blobPath: string): Promise<Buffer> {
-    return fs.readFile(path.join(this.root, blobPath));
+    const full = this.resolveInside(blobPath);
+    try {
+      return await fs.readFile(full);
+    } catch {
+      throw new NotFoundException('File not found');
+    }
   }
 
   async delete(blobPath: string): Promise<void> {
     try {
-      await fs.unlink(path.join(this.root, blobPath));
+      await fs.unlink(this.resolveInside(blobPath));
     } catch {
       this.logger.warn(`Blob not found for delete: ${blobPath}`);
     }
+  }
+
+  /**
+   * Full path of a blob, refusing anything that would land outside the store
+   * (`..`, absolute paths, NUL). Security hardening (Dec 2026).
+   */
+  resolveInside(blobPath: string): string {
+    const root = path.resolve(this.root);
+    const full = path.resolve(root, blobPath);
+    if (!blobPath || blobPath.includes('\0') || path.isAbsolute(blobPath) || !full.startsWith(root + path.sep)) {
+      throw new NotFoundException('File not found');
+    }
+    return full;
   }
 
   publicUrl(blobPath: string): string {

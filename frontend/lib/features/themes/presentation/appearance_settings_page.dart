@@ -7,6 +7,7 @@ import '../../../core/theme/theme_mode_toggle.dart';
 import '../data/theme_repository.dart';
 import '../domain/theme_admin_providers.dart';
 import 'widgets/theme_preview_card.dart';
+import '../../../core/auth/api_error.dart';
 
 /// Admin → Appearance. One row per platform: pick which theme is live there.
 ///
@@ -92,7 +93,7 @@ class AppearanceSettingsPage extends ConsumerWidget {
       );
     } catch (err) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Could not update the ${_label(platform)} theme. $err')),
+        SnackBar(content: Text('Could not update the ${_label(platform)} theme. ${friendlyError(err)}')),
       );
     }
   }

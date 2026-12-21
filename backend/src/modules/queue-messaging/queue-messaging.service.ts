@@ -4,10 +4,10 @@ import { QueueConfigService } from '../queue-config/queue-config.service';
 import { QueueMessagingRepository } from './queue-messaging.repository';
 import { reservationStatusUrl } from '../reservations/reservation-vars';
 import { renderTemplate } from './queue-templates';
+import { guestAppLink } from '../../common/helpers/app-links';
 
 export function statusUrlFor(publicToken: string): string {
-  const base = (process.env.GUEST_APP_BASE_URL ?? 'http://localhost:8080').replace(/\/$/, '');
-  return `${base}/q/s/${publicToken}`;
+  return guestAppLink(`/q/s/${publicToken}`);
 }
 
 @Injectable()

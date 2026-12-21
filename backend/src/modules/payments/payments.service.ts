@@ -117,6 +117,13 @@ export class PaymentsService {
     if (!PAYABLE_STATUSES.includes(loaded.order.status)) {
       throw apiError(409, 'ORDER_NOT_PAYABLE', 'This order cannot take payments', { status: loaded.order.status });
     }
+    // QA B-1 (Dec 2026): a paid order whose lines never reached the kitchen means a guest who pays and never gets
+    // food. Payment is refused until every live line is sent (same rule as printing the bill). The POS sends the
+    // new lines itself before it pays, so this only catches other callers and races (a line added mid-payment).
+    const unsent = loaded.items.filter((i) => i.status === 'NEW').length;
+    if (unsent > 0) {
+      throw apiError(409, 'UNSENT_ITEMS', 'Send the new items to the kitchen before taking payment', { count: unsent });
+    }
     // Phase 7 A-B: a locked business day takes no more payments (DAY_LOCKED 409), by the order's business date.
     await this.accountingHooks?.assertOpenAt(loaded.order.outletId, loaded.order.createdAt);
     // Phase 10 N-D: the AGGREGATOR tender belongs to aggregator orders only (the platform pays us later).

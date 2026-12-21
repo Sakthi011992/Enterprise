@@ -302,33 +302,10 @@ class _QuickStartState extends ConsumerState<_QuickStart> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text('Start an order', style: Theme.of(context).textTheme.headlineSmall),
-              ),
-              // Phase 7 (A-E): paid-in / paid-out of the cash drawer (cashier LIMITED).
-              if (can(ref, Perm.accountingExpenses, AccessLevel.limited))
-                AppButton(
-                  key: const ValueKey('pos-cash-in-out'),
-                  label: context.accL10n.acc_pos_cash_in_out,
-                  icon: Icons.swap_vert,
-                  variant: AppButtonVariant.ghost,
-                  onPressed: _cashInOut,
-                ),
-              // Phase 8 (H-E): clock in / out, for yourself or by a colleague's PIN.
-              AppIconButton(
-                key: const ValueKey('pos-clock'),
-                icon: Icons.access_time,
-                tooltip: context.hrMeL10n.hr_me_clock_title,
-                onPressed: () => showClockDialog(context),
-              ),
-              AppIconButton(
-                icon: Icons.refresh,
-                tooltip: 'Refresh tables',
-                onPressed: () => ref.invalidate(posTablesProvider),
-              ),
-            ],
+          _QuickStartHeader(
+            canCashInOut: can(ref, Perm.accountingExpenses, AccessLevel.limited),
+            onCashInOut: _cashInOut,
+            onRefresh: () => ref.invalidate(posTablesProvider),
           ),
           SizedBox(height: t.spacing.sm),
           const _SyncBanner(offline: false),
@@ -1523,3 +1500,110 @@ IconData orderTypeIcon(String type) => switch (type) {
       OrderTypes.delivery => Icons.delivery_dining,
       _ => Icons.receipt_long,
     };
+
+enum _HeaderAction { cashInOut, clock, refresh }
+
+/// "Start an order" title with the till's side actions (cash in / out, clock
+/// in / out, refresh tables). The title always stays on one line: from
+/// [QuickStartTokens.inlineActionsFrom] the actions sit beside it; on narrower
+/// screens they fold into one "More actions" menu.
+class _QuickStartHeader extends StatelessWidget {
+  const _QuickStartHeader({
+    required this.canCashInOut,
+    required this.onCashInOut,
+    required this.onRefresh,
+  });
+
+  final bool canCashInOut;
+  final VoidCallback onCashInOut;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final cashLabel = context.accL10n.acc_pos_cash_in_out;
+    final clockLabel = context.hrMeL10n.hr_me_clock_title;
+    const refreshLabel = 'Refresh tables';
+    final title = Semantics(
+      header: true,
+      child: Text(
+        'Start an order',
+        style: Theme.of(context).textTheme.headlineSmall,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+    return LayoutBuilder(builder: (context, box) {
+      if (box.maxWidth >= QuickStartTokens.inlineActionsFrom) {
+        return Row(
+          children: [
+            Expanded(child: title),
+            // Phase 7 (A-E): paid-in / paid-out of the cash drawer (cashier LIMITED).
+            if (canCashInOut)
+              AppButton(
+                key: const ValueKey('pos-cash-in-out'),
+                label: cashLabel,
+                icon: Icons.swap_vert,
+                variant: AppButtonVariant.ghost,
+                onPressed: onCashInOut,
+              ),
+            // Phase 8 (H-E): clock in / out, for yourself or by a colleague's PIN.
+            AppIconButton(
+              key: const ValueKey('pos-clock'),
+              icon: Icons.access_time,
+              tooltip: clockLabel,
+              onPressed: () => showClockDialog(context),
+            ),
+            AppIconButton(
+              icon: Icons.refresh,
+              tooltip: refreshLabel,
+              onPressed: onRefresh,
+            ),
+          ],
+        );
+      }
+      final items = <(_HeaderAction, IconData, String, Key)>[
+        if (canCashInOut) (_HeaderAction.cashInOut, Icons.swap_vert, cashLabel, const ValueKey('pos-cash-in-out')),
+        (_HeaderAction.clock, Icons.access_time, clockLabel, const ValueKey('pos-clock')),
+        (_HeaderAction.refresh, Icons.refresh, refreshLabel, const ValueKey('pos-refresh')),
+      ];
+      return Row(
+        children: [
+          Expanded(child: title),
+          PopupMenuButton<_HeaderAction>(
+            key: const ValueKey('pos-header-more'),
+            tooltip: 'More actions',
+            icon: const Icon(Icons.more_vert),
+            style: IconButton.styleFrom(minimumSize: const Size.square(PosTokens.tillTarget)),
+            onSelected: (a) {
+              switch (a) {
+                case _HeaderAction.cashInOut:
+                  onCashInOut();
+                case _HeaderAction.clock:
+                  showClockDialog(context);
+                case _HeaderAction.refresh:
+                  onRefresh();
+              }
+            },
+            itemBuilder: (_) => [
+              for (final (action, icon, label, key) in items)
+                PopupMenuItem<_HeaderAction>(
+                  key: key,
+                  value: action,
+                  height: PosTokens.tillTarget,
+                  child: Row(
+                    children: [
+                      Icon(icon, size: t.typography.title.size),
+                      SizedBox(width: t.spacing.sm),
+                      Text(label),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
+      );
+    });
+  }
+}

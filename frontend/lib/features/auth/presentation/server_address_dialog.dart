@@ -4,7 +4,7 @@ import '../../../core/config/app_config.dart';
 
 /// Lets a tester point the app at a backend without rebuilding it, for example
 /// http://192.168.1.20:3000/api/v1 for a PC on the same Wi-Fi.
-Future<void> showServerAddressDialog(BuildContext context) async {
+Future<void> showServerAddressDialog(BuildContext context, {VoidCallback? onSaved}) async {
   final controller = TextEditingController(text: AppConfig.apiBaseUrl);
   final saved = await showDialog<bool>(
     context: context,
@@ -40,10 +40,11 @@ Future<void> showServerAddressDialog(BuildContext context) async {
     ),
   );
   if (saved != true) return;
-  final text = controller.text.trim();
+  final text = AppConfig.normalizeApiBaseUrl(controller.text);
   await AppConfig.saveApiBaseUrl(text == AppConfig.defaultApiBaseUrl ? null : text);
   if (!context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text('Saved. Close and reopen the app to use the new address.')),
+    SnackBar(content: Text('Saved. Signing in now uses ${AppConfig.apiBaseUrl}')),
   );
+  onSaved?.call();
 }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/screen_tokens.dart';
 import '../theme/token_ext.dart';
 
 /// One option in an [AppSegmentedBar].
@@ -32,7 +33,10 @@ class AppSegment {
 /// * When every segment gets at least [minSegmentWidth], the segments share the
 ///   width equally. On wide screens the bar is capped (see [maxWidth]) and
 ///   left-aligned, with icon and label side by side. On narrow screens
-///   (< 600 px) segments with icons show the icon above the label.
+///   (< 600 px) segments with icons show the icon above the label, with
+///   tighter side padding and up to two label lines, so they only need
+///   [SegmentedBarTokens.minStackedSegmentWidth] each. A 360 dp phone fits
+///   four or five icon segments at equal width without clipping.
 /// * When the options don't fit (many or long labels), the bar keeps its
 ///   natural width and scrolls sideways.
 ///
@@ -62,9 +66,11 @@ class AppSegmentedBar extends StatelessWidget {
         final available = constraints.maxWidth.isFinite ? constraints.maxWidth : maxWidth;
         final cap = math.min(maxWidth, maxSegmentWidth * segments.length);
         final width = math.min(available, cap);
-        final fits = width / segments.length >= minSegmentWidth;
         final compact = available < compactBreakpoint;
-        final stacked = compact && fits && segments.any((s) => s.icon != null);
+        final canStack = compact && segments.any((s) => s.icon != null);
+        final perSegment = width / segments.length;
+        final stacked = canStack && perSegment >= SegmentedBarTokens.minStackedSegmentWidth;
+        final fits = stacked || perSegment >= minSegmentWidth;
 
         List<Widget> children(bool expand) => [
               for (var i = 0; i < segments.length; i++)
@@ -146,8 +152,8 @@ class _Segment extends StatelessWidget {
     final text = Text(
       s.label,
       style: style,
-      maxLines: 1,
-      softWrap: false,
+      maxLines: stacked ? SegmentedBarTokens.stackedLabelLines : 1,
+      softWrap: stacked,
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.center,
     );
@@ -176,7 +182,10 @@ class _Segment extends StatelessWidget {
             onTap: s.onTap,
             child: Container(
               constraints: BoxConstraints(minHeight: stacked ? 56 : 44),
-              padding: EdgeInsets.symmetric(horizontal: t.spacing.md, vertical: t.spacing.sm),
+              padding: EdgeInsets.symmetric(
+                horizontal: stacked ? t.spacing.xs : t.spacing.md,
+                vertical: t.spacing.sm,
+              ),
               decoration: BoxDecoration(
                 border: last
                     ? null

@@ -23,4 +23,10 @@ else
   node dist/prisma/seed.js
 fi
 
+# Themes added to prisma/themes after the first seed (for example Frosted Glass).
+node dist/prisma/sync-themes.js
+
+# Sales history up to today, running tables, today's queue and reservations (demo only; never fails the start).
+node dist/prisma/demo-activity.js || true
+
 exec node dist/src/main

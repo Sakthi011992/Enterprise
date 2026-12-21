@@ -56,7 +56,7 @@ describe('reservation-vars', () => {
   it('statusUrl uses GUEST_APP_BASE_URL', () => {
     const old = process.env.GUEST_APP_BASE_URL;
     process.env.GUEST_APP_BASE_URL = 'https://app.example.com/';
-    expect(reservationStatusUrl('abc')).toBe('https://app.example.com/book/s/abc');
+    expect(reservationStatusUrl('abc')).toBe('https://app.example.com/#/book/s/abc');
     if (old === undefined) delete process.env.GUEST_APP_BASE_URL;
     else process.env.GUEST_APP_BASE_URL = old;
   });

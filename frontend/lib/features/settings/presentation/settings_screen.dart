@@ -5,6 +5,7 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_mode_toggle.dart';
 import '../../../core/ui/ui.dart';
+import '../../../core/auth/api_error.dart';
 
 // ---------------------------------------------------------------------------
 // Providers
@@ -110,7 +111,7 @@ class _PaymentMethodsTab extends ConsumerWidget {
     final t = context.tokens;
     return config.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Error: $e')),
+      error: (e, _) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(friendlyError(e), textAlign: TextAlign.center))),
       data: (methods) => ListView(
         padding: EdgeInsets.all(t.spacing.md),
         children: [
@@ -173,7 +174,7 @@ class _LoginMethodsTab extends ConsumerWidget {
     final t = context.tokens;
     return config.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Error: $e')),
+      error: (e, _) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(friendlyError(e), textAlign: TextAlign.center))),
       data: (methods) => ListView(
         padding: EdgeInsets.all(t.spacing.md),
         children: [

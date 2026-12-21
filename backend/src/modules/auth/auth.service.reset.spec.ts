@@ -123,9 +123,10 @@ describe('AuthService.forgotPassword', () => {
 
     const created = (prisma.passwordResetToken.create.mock.calls[0][0] as any).data;
     const url: string = (notifier.notify.mock.calls[0] as unknown as [unknown, string])[1];
-    const raw = new URL(url).searchParams.get('token') as string;
+    // The token sits in the app route after the `#` (QA B-2), so read it from there.
+    const raw = new URLSearchParams(url.split('?')[1]).get('token') as string;
 
-    expect(url.startsWith('http://app.test/reset-password?token=')).toBe(true);
+    expect(url.startsWith('http://app.test/#/reset-password?token=')).toBe(true);
     expect(created.tokenHash).toBe(hashToken(raw));
     expect(created.tokenHash).not.toBe(raw);
     expect(created.expiresAt.getTime() - Date.now()).toBeGreaterThan(29 * 60_000);

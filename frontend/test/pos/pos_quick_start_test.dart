@@ -73,4 +73,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('pos-takeaway-mobile')), findsOneWidget);
   });
+
+  testWidgets('360 dp phone: title on one line, actions in a menu, order types not clipped', (tester) async {
+    await _open(tester, const Size(360, 780));
+    final title = find.text('Start an order');
+    final style = tester.widget<Text>(title).style!;
+    expect(tester.getSize(title).height, lessThan(style.fontSize! * 2), reason: 'title on one line');
+    expect(find.byKey(const ValueKey('pos-header-more')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pos-clock')), findsNothing, reason: 'folded into the menu');
+    expect(find.byType(SingleChildScrollView), findsNothing, reason: 'order types fit without sideways scroll');
+    final delivery = tester.getRect(find.byKey(const ValueKey('pos-order-type-DELIVERY')));
+    expect(delivery.right, lessThanOrEqualTo(360));
+    await tester.tap(find.byKey(const ValueKey('pos-header-more')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('pos-clock')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pos-refresh')), findsOneWidget);
+  });
+
+  testWidgets('tablet: header actions stay beside the title', (tester) async {
+    await _open(tester, const Size(1180, 820));
+    expect(find.byKey(const ValueKey('pos-header-more')), findsNothing);
+    expect(find.byKey(const ValueKey('pos-clock')), findsOneWidget);
+  });
 }

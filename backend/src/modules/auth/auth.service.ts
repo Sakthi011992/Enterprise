@@ -13,6 +13,7 @@ import { legacyRoleFor } from './legacy-role';
 import { PASSWORD_RESET_NOTIFIER, PasswordResetNotifier } from './password-reset.notifier';
 import { PinLoginDto } from './dto/auth.dto';
 import { LoginThrottle } from '../platform/auth/login-throttle';
+import { appLink } from '../../common/helpers/app-links';
 
 const MAX_PIN_ATTEMPTS = 3;
 const PIN_LOCK_MS = 5 * 60_000;
@@ -224,7 +225,7 @@ export class AuthService {
       const base = this.config.get<string>('APP_BASE_URL', 'http://localhost:5173');
       await this.notifier.notify(
         { userId: user.id, username: user.username, email: user.email },
-        `${base}/reset-password?token=${raw}`,
+        appLink(base, `/reset-password?token=${raw}`),
       );
     }
     // Always the same answer, so the endpoint does not reveal which accounts exist.

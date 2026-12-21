@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/api_error.dart';
@@ -13,6 +14,8 @@ const _rows = 8;
 const _maxCell = 72.0;
 const _minCell = 48.0;
 const _areasWidth = 240.0;
+/// Narrowest content width that keeps the areas beside the layout.
+const _sideBySideMin = 720.0;
 
 /// Must match the backend TableShape enum (SQUARE, ROUND, LONG).
 const _shapes = [
@@ -235,91 +238,123 @@ class _FloorSetupScreenState extends ConsumerState<FloorSetupScreen> {
         if (table.areaId == area.id) table,
     ];
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: _areasWidth,
-          child: AppCard(
-            title: 'Areas',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final a in areas)
-                  InkWell(
-                    onTap: () => setState(() => _areaId = a.id),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: t.spacing.sm, vertical: t.spacing.xs),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(t.radius.sm),
-                        color: a.id == area.id ? t.color.background.surface : null,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              a.name,
-                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                    fontWeight: a.id == area.id ? FontWeight.w600 : FontWeight.w400,
-                                  ),
+    // Areas beside the layout on wide screens; one under the other on phones
+    // and small tablets, where the grid needs the full width.
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (box.maxWidth < _sideBySideMin) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _areasCard(areas, area),
+              SizedBox(height: t.spacing.md),
+              _layoutCard(area, inArea, stacked: true),
+              SizedBox(height: t.spacing.md),
+              FloorQrActions(area: area, tables: inArea),
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(width: _areasWidth, child: _areasCard(areas, area)),
+            SizedBox(width: t.spacing.md),
+            Expanded(child: _layoutCard(area, inArea, stacked: false)),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _areasCard(List<FloorArea> areas, FloorArea selected) {
+    final t = context.tokens;
+    return AppCard(
+      key: const ValueKey('floor-setup-areas'),
+      title: 'Areas',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final a in areas)
+            InkWell(
+              onTap: () => setState(() => _areaId = a.id),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: t.spacing.sm, vertical: t.spacing.xs),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(t.radius.sm),
+                  color: a.id == selected.id ? t.color.background.surface : null,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        a.name,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              fontWeight: a.id == selected.id ? FontWeight.w600 : FontWeight.w400,
                             ),
-                          ),
-                          AppIconButton(
-                            icon: Icons.edit_outlined,
-                            tooltip: 'Rename ${a.name}',
-                            onPressed: () => _renameArea(a),
-                          ),
-                          AppIconButton(
-                            icon: Icons.delete_outline,
-                            tooltip: 'Delete ${a.name}',
-                            onPressed: () => _deleteArea(a),
-                          ),
-                        ],
                       ),
                     ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        SizedBox(width: t.spacing.md),
-        Expanded(
-          child: AppCard(
-            title: 'Layout · ${area.name} (${inArea.length} tables)',
-            actions: [
-              AppButton(
-                label: 'Add table',
-                icon: Icons.add,
-                variant: AppButtonVariant.primary,
-                size: AppControlSize.sm,
-                onPressed: () => _addTable(area),
+                    AppIconButton(
+                      icon: Icons.edit_outlined,
+                      tooltip: 'Rename ${a.name}',
+                      onPressed: () => _renameArea(a),
+                    ),
+                    AppIconButton(
+                      icon: Icons.delete_outline,
+                      tooltip: 'Delete ${a.name}',
+                      onPressed: () => _deleteArea(a),
+                    ),
+                  ],
+                ),
               ),
-            ],
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Drag a table to move it. Tap a table to edit it.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                SizedBox(height: t.spacing.sm),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final cell = (constraints.maxWidth / _cols).clamp(_minCell, _maxCell).toDouble();
-                    final canvas = _canvas(inArea, cell);
-                    if (cell * _cols <= constraints.maxWidth) return canvas;
-                    return SingleChildScrollView(scrollDirection: Axis.horizontal, child: canvas);
-                  },
-                ),
-                SizedBox(height: t.spacing.md),
-                FloorQrActions(area: area, tables: inArea),
-              ],
             ),
+        ],
+      ),
+    );
+  }
+
+  /// The table grid. [stacked] puts "Add table" on its own line and leaves the
+  /// QR card to the caller, so nothing is squeezed on a phone.
+  Widget _layoutCard(FloorArea area, List<FloorTable> inArea, {required bool stacked}) {
+    final t = context.tokens;
+    final addTable = AppButton(
+      label: 'Add table',
+      icon: Icons.add,
+      variant: AppButtonVariant.primary,
+      size: AppControlSize.sm,
+      onPressed: () => _addTable(area),
+    );
+    return AppCard(
+      key: const ValueKey('floor-setup-layout'),
+      title: 'Layout · ${area.name} (${inArea.length} tables)',
+      actions: [if (!stacked) addTable],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (stacked) ...[addTable, SizedBox(height: t.spacing.sm)],
+          Text(
+            stacked
+                ? 'Press and hold a table, then drag to move it. Tap a table to edit it.'
+                : 'Drag a table to move it. Tap a table to edit it.',
+            style: Theme.of(context).textTheme.bodySmall,
           ),
-        ),
-      ],
+          SizedBox(height: t.spacing.sm),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final cell = (constraints.maxWidth / _cols).clamp(_minCell, _maxCell).toDouble();
+              final canvas = _canvas(inArea, cell);
+              if (cell * _cols <= constraints.maxWidth) return canvas;
+              return SingleChildScrollView(scrollDirection: Axis.horizontal, child: canvas);
+            },
+          ),
+          if (!stacked) ...[
+            SizedBox(height: t.spacing.md),
+            FloorQrActions(area: area, tables: inArea),
+          ],
+        ],
+      ),
     );
   }
 
@@ -359,6 +394,10 @@ class _FloorSetupScreenState extends ConsumerState<FloorSetupScreen> {
         onTap: () => _editTable(table),
         onPanUpdate: (d) => setState(() => _drag[table.id] = (_drag[table.id] ?? base) + d.delta),
         onPanEnd: (_) => _commitDrag(table, cell),
+        // On touch a plain swipe scrolls the grid or the page, so a held table moves.
+        onLongPressStart: (_) => HapticFeedback.selectionClick(),
+        onLongPressMoveUpdate: (d) => setState(() => _drag[table.id] = base + d.offsetFromOrigin),
+        onLongPressEnd: (_) => _commitDrag(table, cell),
         child: _SetupTile(table: table, size: cell - 8),
       ),
     );

@@ -51,9 +51,8 @@ async function bootstrap() {
   const uploadDir = config.get<string>('UPLOAD_DIR', './uploads');
   app.use('/uploads', express.static(join(process.cwd(), uploadDir.replace('./', ''))));
 
-  // Serve local blob store (dev only — use CDN/signed URLs in production)
-  const blobPath = config.get<string>('BLOB_STORAGE_PATH', join(process.cwd(), 'blob-store'));
-  app.use('/blobs', express.static(blobPath));
+  // The blob store (invoices, AI uploads, logos, product images) is not served as a folder (Dec 2026):
+  // each kind of file has its own route that checks what may be shown, and to whom.
 
   // Swagger
   const swaggerConfig = new DocumentBuilder()
