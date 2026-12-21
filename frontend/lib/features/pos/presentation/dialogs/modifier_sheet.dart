@@ -25,8 +25,9 @@ class ModifierSelection {
   final int quantity;
 }
 
-/// Bottom sheet for a product with modifier groups, or a variant choice. Enforces
-/// each group's min and max. Resolves to null when dismissed.
+/// The item sheet every POS product opens: size, modifier groups (each group's
+/// min and max enforced), seat, note and quantity. Resolves to null when
+/// dismissed.
 Future<ModifierSelection?> showModifierSheet(
   BuildContext context, {
   required PosProduct product,
@@ -121,7 +122,7 @@ class _ModifierSheetState extends State<_ModifierSheet> {
             Text(widget.product.name, style: theme.textTheme.titleLarge),
             SizedBox(height: t.spacing.xs),
             Text(
-              'Modifiers and notes',
+              widget.groups.isEmpty ? 'Seat and notes' : 'Modifiers and notes',
               style: TextStyle(color: t.color.content.secondary),
             ),
             if (widget.product.variants.length > 1) ...[
@@ -186,6 +187,7 @@ class _ModifierSheetState extends State<_ModifierSheet> {
             ),
             SizedBox(height: t.spacing.lg),
             AppButton(
+              key: const ValueKey('pos-item-add'),
               label: valid ? 'Add to order' : 'Fix the options above',
               variant: AppButtonVariant.primary,
               onPressed: valid

@@ -22,7 +22,6 @@ import '../../tabs/presentation/open_tab_dialog.dart';
 import '../data/offline_queue.dart';
 import '../data/pos_models.dart';
 import '../data/pos_repository.dart';
-import '../data/product_usage.dart';
 import 'dialogs/dialog_frame.dart';
 import 'dialogs/discount_dialog.dart';
 import 'dialogs/modifier_sheet.dart';
@@ -33,13 +32,26 @@ import 'pos_line_panel.dart';
 import 'pos_order_controller.dart';
 import 'pos_product_grid.dart';
 import 'pos_ticket_panel.dart';
-import 'pos_variant_sheet.dart';
 
 /// Route prefix for an order that is still in the offline queue.
 const offlineOrderPrefix = 'offline-';
 
-/// Category key for the combos view. Favourites use a null key.
+/// Category key for the combos view.
 const _combosKey = '__combos__';
+
+/// The category the till opens on, and falls back to when the picked one is
+/// gone from the menu: the first category, else Combos, else null (all
+/// products, for a menu without categories).
+@visibleForTesting
+String? posCategoryFor(PosMenu menu, String? picked) {
+  if (picked != null) {
+    if (picked == _combosKey && menu.combos.isNotEmpty) return picked;
+    if (menu.categories.any((c) => c.id == picked)) return picked;
+  }
+  if (menu.categories.isNotEmpty) return menu.categories.first.id;
+  if (menu.combos.isNotEmpty) return _combosKey;
+  return null;
+}
 
 /// Wide enough for the side ticket. At or below this width the ticket moves into
 /// a bottom sheet (PLAN 1.7, tablet ≤ 1024 px).
@@ -838,67 +850,48 @@ class _OrderWorkspace extends ConsumerStatefulWidget {
 }
 
 class _OrderWorkspaceState extends ConsumerState<_OrderWorkspace> {
-  /// null = Favourites. [_combosKey] = combos.
+  /// The category the cashier picked; null until they pick one, which shows
+  /// the first category ([posCategoryFor]). [_combosKey] = combos.
   String? _category;
   String _search = '';
-
-  /// The qty row next to search: the next product tap adds this many, then it
-  /// goes back to 1 (handoff: "repeat order of 3 × Kingfisher = 2 taps").
-  int _qty = 1;
 
   PosOrderController get _ctrl => ref.read(posOrderProvider(widget.orderId).notifier);
 
   OrderView? get _order => ref.read(posOrderProvider(widget.orderId)).order;
 
-  /// Adds [product]. Sizes without modifiers open the variant sheet; modifier
-  /// groups open the modifier sheet; anything else is added straight away with
-  /// the qty row's quantity.
+  /// Opens the item sheet for [product]: every menu item goes through the
+  /// same sheet (size when it has more than one, modifiers, seat, note,
+  /// quantity, Add to order). Nothing is added until staff tap Add to order
+  /// (Sakthi, Dec 21). Quantity is set on the sheet; the till has no qty row.
   Future<void> _tapProduct(PosMenu menu, PosProduct product) async {
     final order = _order;
     if (order == null) return;
-    final quantity = _qty;
-    final usage = ref.read(productUsageProvider).valueOrNull;
-    usage?.record(product.id);
-    setState(() => _qty = 1);
 
-    final groups = menu.groupsFor(product);
-    if (groups.isNotEmpty) {
-      final sel = await showModifierSheet(
-        context,
-        product: product,
-        variant: product.defaultVariant,
-        groups: groups,
-        covers: order.covers,
-        initialQuantity: quantity,
-      );
-      if (sel == null || !mounted) return;
-      await _ctrl.addLine(
-        AddItem(
-          productId: product.id,
-          variantId: sel.variantId,
-          quantity: sel.quantity,
-          seat: sel.seat,
-          note: sel.note,
-          modifierOptionIds: sel.optionIds,
-        ),
-        name: product.name,
-        seat: sel.seat,
-      );
-      return;
-    }
+    final sel = await showModifierSheet(
+      context,
+      product: product,
+      variant: product.defaultVariant,
+      groups: menu.groupsFor(product),
+      covers: order.covers,
+    );
+    if (sel == null || !mounted) return;
+    String? variantName;
     if (product.variants.length > 1) {
-      final sel = await showVariantSheet(context, product: product, covers: order.covers, quantity: quantity);
-      if (sel == null || !mounted) return;
-      await _ctrl.addLine(
-        AddItem(productId: product.id, variantId: sel.variant.id, quantity: sel.quantity, seat: sel.seat),
-        name: '${product.name} ${sel.variant.name}',
-        seat: sel.seat,
-      );
-      return;
+      for (final v in product.variants) {
+        if (v.id == sel.variantId) variantName = v.name;
+      }
     }
     await _ctrl.addLine(
-      AddItem(productId: product.id, variantId: product.defaultVariant?.id, quantity: quantity),
-      name: product.name,
+      AddItem(
+        productId: product.id,
+        variantId: sel.variantId,
+        quantity: sel.quantity,
+        seat: sel.seat,
+        note: sel.note,
+        modifierOptionIds: sel.optionIds,
+      ),
+      name: variantName == null ? product.name : '${product.name} $variantName',
+      seat: sel.seat,
     );
   }
 
@@ -1017,12 +1010,10 @@ class _OrderWorkspaceState extends ConsumerState<_OrderWorkspace> {
           menuError: menuError == null ? null : ApiError.from(menuError).message,
           state: state,
           wide: wide,
-          category: _category,
+          category: posCategoryFor(menu, _category),
           search: _search,
           onCategory: (c) => setState(() => _category = c),
           onSearch: (s) => setState(() => _search = s),
-          qty: _qty,
-          onQty: (q) => setState(() => _qty = q),
           onProduct: (p) => _tapProduct(menu, p),
           onCombo: _tapCombo,
           actions: _actions,
@@ -1060,8 +1051,6 @@ class _WorkspaceMain extends ConsumerWidget {
     required this.search,
     required this.onCategory,
     required this.onSearch,
-    required this.qty,
-    required this.onQty,
     required this.onProduct,
     required this.onCombo,
     required this.actions,
@@ -1079,8 +1068,6 @@ class _WorkspaceMain extends ConsumerWidget {
   final String search;
   final ValueChanged<String?> onCategory;
   final ValueChanged<String> onSearch;
-  final int qty;
-  final ValueChanged<int> onQty;
   final ValueChanged<PosProduct> onProduct;
   final ValueChanged<PosCombo> onCombo;
   final PosTicketActions actions;
@@ -1091,9 +1078,7 @@ class _WorkspaceMain extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
-    final usage = ref.watch(productUsageProvider).valueOrNull;
-    final favourites = usage?.topIds() ?? const <String>[];
-    final products = _productsFor(menu, favourites, search);
+    final products = _productsFor(menu, search);
     final combos = [
       for (final c in menu.combos)
         if (search.isEmpty || c.name.toLowerCase().contains(search.toLowerCase())) c,
@@ -1113,7 +1098,7 @@ class _WorkspaceMain extends ConsumerWidget {
       onProduct: onProduct,
       onCombo: onCombo,
     );
-    final area = _ProductArea(search: search, onSearch: onSearch, qty: qty, onQty: onQty, grid: grid);
+    final area = _ProductArea(onSearch: onSearch, grid: grid);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1165,11 +1150,6 @@ class _WorkspaceMain extends ConsumerWidget {
                         key: const ValueKey('pos-category-bar'),
                         maxWidth: double.infinity,
                         segments: [
-                          AppSegment(
-                            label: 'Favourites',
-                            selected: category == null,
-                            onTap: () => onCategory(null),
-                          ),
                           for (final c in menu.categories)
                             AppSegment(
                               key: ValueKey('pos-category-${c.id}'),
@@ -1195,22 +1175,15 @@ class _WorkspaceMain extends ConsumerWidget {
     );
   }
 
-  /// Favourites (top used, or the first 12 when nothing has been tapped yet),
-  /// one category, or a search across all products.
-  List<PosProduct> _productsFor(PosMenu menu, List<String> favourites, String search) {
+  /// One category, a search across all products, or every product when the
+  /// menu has no categories.
+  List<PosProduct> _productsFor(PosMenu menu, String search) {
     if (search.trim().isNotEmpty) {
       final q = search.trim().toLowerCase();
       return [for (final p in menu.products) if (p.name.toLowerCase().contains(q)) p];
     }
     if (category == _combosKey) return const [];
-    if (category == null) {
-      final fav = [
-        for (final id in favourites)
-          if (menu.productById(id) != null) menu.productById(id)!,
-      ];
-      if (fav.isNotEmpty) return fav;
-      return menu.products.take(ProductUsage.favouriteCount).toList();
-    }
+    if (category == null) return menu.products;
     return [for (final p in menu.products) if (p.categoryId == category) p];
   }
 }
@@ -1271,7 +1244,6 @@ class _CategoryRail extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.all(t.spacing.sm),
       children: [
-        _RailItem(label: 'Favourites', selected: selected == null, onTap: () => onSelect(null)),
         for (final c in menu.categories)
           _RailItem(
             key: ValueKey('pos-category-${c.id}'),
@@ -1348,75 +1320,25 @@ class _RailItem extends StatelessWidget {
   }
 }
 
-/// Search, then the qty row (1, 2, 3, 5), then the tiles.
+/// Search, then the tiles. Quantity is set on the item sheet.
 class _ProductArea extends StatelessWidget {
-  const _ProductArea({
-    required this.search,
-    required this.onSearch,
-    required this.qty,
-    required this.onQty,
-    required this.grid,
-  });
+  const _ProductArea({required this.onSearch, required this.grid});
 
-  final String search;
   final ValueChanged<String> onSearch;
-  final int qty;
-  final ValueChanged<int> onQty;
   final Widget grid;
-
-  static const _quantities = [1, 2, 3, 5];
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final text = Theme.of(context).textTheme;
-    final qtyBar = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text('Qty', style: text.labelMedium),
-        SizedBox(width: t.spacing.sm),
-        SizedBox(
-          width: PosTokens.tillTarget * _quantities.length,
-          child: AppSegmentedBar(
-            key: const ValueKey('pos-qty-bar'),
-            minSegmentWidth: PosTokens.tillTarget,
-            segments: [
-              for (final q in _quantities)
-                AppSegment(
-                  key: ValueKey('pos-qty-$q'),
-                  label: '$q',
-                  selected: qty == q,
-                  onTap: () => onQty(q),
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-    final field = AppTextField(
-      label: 'Search menu',
-      hint: 'Type a product name',
-      prefix: const Icon(Icons.search),
-      onChanged: onSearch,
-    );
     return Column(
       children: [
         Padding(
           padding: EdgeInsets.fromLTRB(t.spacing.md, t.spacing.sm, t.spacing.md, 0),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              // Side by side when there is room, stacked on a phone.
-              if (constraints.maxWidth >= PosTokens.tillTarget * 10) {
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [Expanded(child: field), SizedBox(width: t.spacing.md), qtyBar],
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [field, SizedBox(height: t.spacing.sm), qtyBar],
-              );
-            },
+          child: AppTextField(
+            label: 'Search menu',
+            hint: 'Type a product name',
+            prefix: const Icon(Icons.search),
+            onChanged: onSearch,
           ),
         ),
         Expanded(child: grid),

@@ -11,7 +11,6 @@ import 'package:pos_billing/core/realtime/realtime_client.dart';
 import 'package:pos_billing/features/pos/data/offline_queue.dart';
 import 'package:pos_billing/features/pos/data/pos_models.dart';
 import 'package:pos_billing/features/pos/data/pos_repository.dart';
-import 'package:pos_billing/features/pos/data/product_usage.dart';
 import 'package:pos_billing/features/pos/presentation/pos_screen.dart';
 import 'package:pos_billing/features/pos/presentation/pos_ticket_panel.dart';
 
@@ -104,8 +103,6 @@ Future<_FakePos> _pump(WidgetTester tester, {Size size = const Size(1180, 820), 
     }),
     overrides: [
       posRepositoryProvider.overrideWithValue(pos),
-      // No Hive in widget tests: no favourites, so Favourites shows the first 12.
-      productUsageProvider.overrideWith((ref) => Future<ProductUsage>.error('no hive')),
       offlinePendingCountProvider.overrideWith((ref) => Stream.value(0)),
       realtimeEventProvider.overrideWith((ref, event) => const Stream<RealtimeEvent>.empty()),
     ],
@@ -115,13 +112,30 @@ Future<_FakePos> _pump(WidgetTester tester, {Size size = const Size(1180, 820), 
   return pos;
 }
 
+/// Taps Add to order on the item sheet. The button sits below the fold on a
+/// short phone sheet, so scroll it into view first.
+Future<void> _addToOrder(WidgetTester tester) async {
+  final add = find.byKey(const ValueKey('pos-item-add'));
+  await tester.ensureVisible(add);
+  await tester.pumpAndSettle();
+  await tester.tap(add);
+  await tester.pumpAndSettle();
+}
+
+/// The till opens on the first category (Spirits); most tests sell mains.
+Future<void> _openMains(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('pos-category-c-mains')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('tablet: small tiles, sizes tag, 86 tag and the one-row actions', (tester) async {
     await _pump(tester, items: [_item('i1', 'Chicken Wings (8 pc)')]);
 
-    expect(find.text('Chicken Biryani'), findsOneWidget);
     expect(find.text('from ₹180'), findsOneWidget);
     expect(find.text('3 sizes ›'), findsOneWidget);
+    await _openMains(tester);
+    expect(find.text('Chicken Biryani'), findsOneWidget);
     expect(find.text('86'), findsOneWidget);
     // Tiles are 96 px high (till rule).
     expect(tester.getSize(find.byKey(const ValueKey('pos-product-p-paneer'))).height, 96);
@@ -146,40 +160,48 @@ void main() {
     expect(find.text('Transfer'), findsOneWidget);
   });
 
-  testWidgets('a product with sizes opens the variant sheet and adds the chosen size', (tester) async {
+  testWidgets('a product with sizes opens the item sheet and adds the chosen size', (tester) async {
     final pos = await _pump(tester);
     await tester.tap(find.text('House Whisky'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Add 1 × 30 ml · ₹180'), findsOneWidget);
+    expect(find.text('Add to order'), findsOneWidget);
+    expect(find.text('₹180'), findsWidgets);
     await tester.tap(find.byKey(const ValueKey('pos-size-v-60')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('pos-stepper-more')).last);
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('pos-seat-2')));
     await tester.pump();
-    expect(find.text('Add 2 × 60 ml · ₹680'), findsOneWidget);
+    expect(find.text('₹680'), findsOneWidget);
     // Size tiles are 72 px (till rule).
     expect(tester.getSize(find.byKey(const ValueKey('pos-size-v-60'))).height, 72);
 
-    await tester.tap(find.byKey(const ValueKey('pos-variant-add')));
-    await tester.pumpAndSettle();
+    await _addToOrder(tester);
     expect(pos.added.single.toJson(), {'productId': 'p-whisky', 'variantId': 'v-60', 'quantity': 2, 'seat': 2, 'modifierOptionIds': <String>[]});
   });
 
-  testWidgets('the qty row adds that many on the next tap, then goes back to 1', (tester) async {
+  testWidgets('no qty row: quantity is set on the item sheet and starts at 1 each time', (tester) async {
     final pos = await _pump(tester);
-    await tester.tap(find.byKey(const ValueKey('pos-qty-3')));
+    await _openMains(tester);
+    expect(find.byKey(const ValueKey('pos-qty-bar')), findsNothing);
+    expect(find.text('Qty'), findsNothing);
+    await tester.tap(find.text('Paneer Tikka'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('pos-stepper-more')));
     await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pos-stepper-more')));
+    await tester.pump();
+    await _addToOrder(tester);
     await tester.tap(find.text('Paneer Tikka'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Paneer Tikka'));
-    await tester.pumpAndSettle();
+    await _addToOrder(tester);
     expect(pos.added.map((a) => a.quantity), [3, 1]);
   });
 
   testWidgets("an 86'd tile cannot be tapped", (tester) async {
     final pos = await _pump(tester);
+    await _openMains(tester);
     await tester.tap(find.text('Chocolate Brownie'));
     await tester.pumpAndSettle();
     expect(pos.added, isEmpty);
@@ -216,10 +238,105 @@ void main() {
     expect(find.text('₹2,216'), findsOneWidget);
     expect(tester.getSize(find.byKey(const ValueKey('pos-phone-pay'))).height, 56);
     // Two tile columns on a phone.
+    await _openMains(tester);
     final a = tester.getTopLeft(find.byKey(const ValueKey('pos-product-p-biryani')));
     final b = tester.getTopLeft(find.byKey(const ValueKey('pos-product-p-paneer')));
     expect(a.dy, b.dy);
     expect(tester.takeException(), isNull);
+  });
+
+  group('every item opens the item sheet; nothing is added until Add to order', () {
+    for (final size in const [Size(1180, 820), Size(360, 780)]) {
+      final label = size.width < 600 ? 'phone' : 'tablet';
+      testWidgets('$label: a plain item (no sizes, no modifiers)', (tester) async {
+        final pos = await _pump(tester, size: size);
+        await _openMains(tester);
+        await tester.tap(find.text('Paneer Tikka'));
+        await tester.pumpAndSettle();
+        // Same sheet as the Dark Rum one: seat, note, quantity, Add to order.
+        expect(pos.added, isEmpty);
+        expect(find.text('Seat and notes'), findsOneWidget);
+        expect(find.text('Note for the kitchen or bar'), findsOneWidget);
+        expect(find.byKey(const ValueKey('pos-seat-bar')), findsOneWidget);
+        expect(find.byKey(const ValueKey('pos-stepper-more')), findsOneWidget);
+        expect(find.text('Add to order'), findsOneWidget);
+
+        await tester.tap(find.byKey(const ValueKey('pos-stepper-more')));
+        await tester.pump();
+        await tester.enterText(find.byType(TextField).last, 'less spicy');
+        await tester.pump();
+        await _addToOrder(tester);
+        expect(pos.added.single.toJson(), {
+          'productId': 'p-paneer',
+          'quantity': 2,
+          'seat': 1,
+          'note': 'less spicy',
+          'modifierOptionIds': <String>[],
+        });
+        expect(find.byKey(const ValueKey('pos-qty-bar')), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('$label: closing the sheet adds nothing', (tester) async {
+        final pos = await _pump(tester, size: size);
+        await _openMains(tester);
+        await tester.tap(find.text('Chicken Biryani'));
+        await tester.pumpAndSettle();
+        expect(find.text('Add to order'), findsOneWidget);
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(find.text('Add to order'), findsNothing);
+        expect(pos.added, isEmpty);
+      });
+    }
+  });
+
+  group('no Favourites tab: the till opens on the first category', () {
+    testWidgets('tablet rail', (tester) async {
+      await _pump(tester);
+      expect(find.text('Favourites'), findsNothing);
+      // Spirits is first in the menu, so only its products show.
+      expect(find.text('House Whisky'), findsOneWidget);
+      expect(find.text('Chicken Biryani'), findsNothing);
+      // Picking another category still works.
+      await _openMains(tester);
+      expect(find.text('Chicken Biryani'), findsOneWidget);
+      expect(find.text('House Whisky'), findsNothing);
+    });
+
+    testWidgets('phone bar (Takeaway-sized screen)', (tester) async {
+      await _pump(tester, size: const Size(360, 780));
+      expect(find.text('Favourites'), findsNothing);
+      final bar = find.byKey(const ValueKey('pos-category-bar'));
+      final spirits = find.descendant(of: bar, matching: find.byKey(const ValueKey('pos-category-c-spirits')));
+      final mains = find.descendant(of: bar, matching: find.byKey(const ValueKey('pos-category-c-mains')));
+      // Spirits is the first segment, at the left of the bar.
+      expect(tester.getTopLeft(spirits).dx, lessThan(tester.getTopLeft(mains).dx));
+      expect(find.text('House Whisky'), findsOneWidget);
+      expect(find.text('Paneer Tikka'), findsNothing);
+      // Search still looks across every category.
+      await tester.enterText(find.byType(TextField).first, 'paneer');
+      await tester.pumpAndSettle();
+      expect(find.text('Paneer Tikka'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    test('posCategoryFor picks a sensible default', () {
+      final menu = PosMenu.fromJson({
+        'categories': [
+          {'id': 'c-a', 'name': 'A'},
+          {'id': 'c-b', 'name': 'B'},
+        ],
+        'products': <Map<String, dynamic>>[],
+      });
+      // Nothing picked yet (and no favourites any more): the first category.
+      expect(posCategoryFor(menu, null), 'c-a');
+      expect(posCategoryFor(menu, 'c-b'), 'c-b');
+      // A category removed from the menu falls back to the first one.
+      expect(posCategoryFor(menu, 'c-gone'), 'c-a');
+      // No categories at all: null, which shows every product.
+      expect(posCategoryFor(const PosMenu(), null), isNull);
+    });
   });
 
   test('groupLinesBySeat: seats in order, unseated lines last as Shared', () {

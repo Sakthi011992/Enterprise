@@ -1,123 +1,13 @@
-// Variant (size) sheet for the POS order screen, Dec 2026 redesign
-// (agents/designer/designs/pos-order-screen/HANDOFF.md): size tiles, quantity,
-// seat and one "Add 2 × 60 ml · ₹680" button. Products with modifier groups
-// still use the modifier sheet, which also has sizes.
+// Size tiles for the POS item sheet (Dec 2026 redesign,
+// agents/designer/designs/pos-order-screen/HANDOFF.md). Every product now opens
+// the one item sheet (dialogs/modifier_sheet.dart), which shows these tiles when
+// the product has more than one size.
 
 import 'package:flutter/material.dart';
 
 import '../../../core/ui/ui.dart';
 import '../data/pos_models.dart';
 import 'pos_format.dart';
-import 'pos_widgets.dart';
-
-/// What the sheet returns when staff tap Add.
-class VariantSelection {
-  const VariantSelection({required this.variant, required this.quantity, this.seat});
-
-  final PosVariant variant;
-  final int quantity;
-
-  /// Null when the table has one guest (no seat asked).
-  final int? seat;
-}
-
-/// Opens the sheet for [product]. [quantity] starts at the qty row's value.
-/// Resolves to null when dismissed.
-Future<VariantSelection?> showVariantSheet(
-  BuildContext context, {
-  required PosProduct product,
-  required int covers,
-  int quantity = 1,
-}) {
-  return showPosSheet<VariantSelection>(
-    context,
-    builder: (_) => VariantSheet(product: product, covers: covers, initialQuantity: quantity),
-  );
-}
-
-class VariantSheet extends StatefulWidget {
-  const VariantSheet({
-    super.key,
-    required this.product,
-    required this.covers,
-    this.initialQuantity = 1,
-  });
-
-  final PosProduct product;
-  final int covers;
-  final int initialQuantity;
-
-  @override
-  State<VariantSheet> createState() => _VariantSheetState();
-}
-
-class _VariantSheetState extends State<VariantSheet> {
-  late PosVariant? _variant = widget.product.defaultVariant;
-  late int _quantity = widget.initialQuantity < 1 ? 1 : widget.initialQuantity;
-  int? _seat;
-
-  /// "Add 2 × 60 ml · ₹680". Price shown is the menu price; happy hour and
-  /// area pricing are applied by the server on the order.
-  String get _addLabel {
-    final v = _variant;
-    if (v == null) return 'Pick a size';
-    return 'Add $_quantity × ${v.name} · ${formatRupees(v.priceValue * _quantity)}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final text = Theme.of(context).textTheme;
-    final askSeat = widget.covers > 1;
-    return Padding(
-      padding: EdgeInsets.only(
-        left: t.spacing.lg,
-        right: t.spacing.lg,
-        top: t.spacing.lg,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + t.spacing.lg,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(widget.product.name, style: text.titleLarge),
-            SizedBox(height: t.spacing.md),
-            const PosSectionLabel('Size'),
-            PosSizeGrid(
-              variants: widget.product.variants,
-              selectedId: _variant?.id,
-              onSelect: (v) => setState(() => _variant = v),
-            ),
-            SizedBox(height: t.spacing.md),
-            Row(
-              children: [
-                Expanded(child: Text('Quantity', style: text.labelLarge)),
-                PosStepper(value: _quantity, onChanged: (q) => setState(() => _quantity = q)),
-              ],
-            ),
-            if (askSeat) ...[
-              SizedBox(height: t.spacing.md),
-              const PosSectionLabel('Seat'),
-              PosSeatBar(covers: widget.covers, seat: _seat, onSeat: (s) => setState(() => _seat = s)),
-            ],
-            SizedBox(height: t.spacing.lg),
-            AppButton(
-              key: const ValueKey('pos-variant-add'),
-              label: _addLabel,
-              variant: AppButtonVariant.primary,
-              onPressed: _variant == null
-                  ? null
-                  : () => Navigator.of(context).pop(
-                        VariantSelection(variant: _variant!, quantity: _quantity, seat: _seat),
-                      ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 /// Size tiles in rows: two a row on a phone, up to four on a wide sheet.
 class PosSizeGrid extends StatelessWidget {
