@@ -240,10 +240,10 @@ void main() {
           'rightNow': {'openTables': 3, 'totalTables': 12},
         }));
 
-    Future<List<String>> openDashboard(WidgetTester tester, {Session? session}) async {
+    Future<List<String>> openDashboard(WidgetTester tester, {Session? session, Size size = const Size(700, 1600)}) async {
       final s = session ?? moSession();
       final log = <String>[];
-      tester.view.physicalSize = const Size(700, 1600);
+      tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(moTestApp(
@@ -282,6 +282,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('mo-dash-all-panel')), findsNothing);
       expect(find.byKey(const ValueKey('dash-kpi-net')), findsOneWidget);
+    });
+
+    testWidgets('narrow phone: outlets that do not fit become a dropdown, with a gap above', (tester) async {
+      final log = await openDashboard(tester, size: const Size(320, 1600));
+      expect(find.byKey(const ValueKey('segmented-bar-select')), findsOneWidget, reason: 'no clipped bar');
+      expect(find.byKey(const ValueKey('mo-dash-chip-o-roof')), findsNothing);
+      expect(tester.getRect(find.byKey(const ValueKey('mo-dash-chips'))).top, greaterThan(0), reason: 'gap above the bar');
+      await tester.tap(find.byKey(const ValueKey('segmented-bar-select')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rooftop bar').last);
+      await tester.pumpAndSettle();
+      expect(log, ['switch:o-roof']);
     });
 
     testWidgets('another outlet chip switches to that outlet', (tester) async {

@@ -339,6 +339,8 @@ class _HoScreenState extends ConsumerState<HoScreen> {
         ],
         SizedBox(height: t.spacing.sm),
         AppSegmentedBar(
+          // Long outlet names on a phone: a dropdown instead of a clipped bar.
+          overflowSelectLabel: context.moL10n.mo_switch_outlet,
           segments: [
             AppSegment(
               key: const ValueKey('mo-ho-outlet-all'),

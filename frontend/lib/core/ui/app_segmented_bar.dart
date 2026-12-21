@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../theme/screen_tokens.dart';
 import '../theme/token_ext.dart';
+import 'app_select.dart';
 
 /// One option in an [AppSegmentedBar].
 class AppSegment {
@@ -38,7 +39,9 @@ class AppSegment {
 ///   [SegmentedBarTokens.minStackedSegmentWidth] each. A 360 dp phone fits
 ///   four or five icon segments at equal width without clipping.
 /// * When the options don't fit (many or long labels), the bar keeps its
-///   natural width and scrolls sideways.
+///   natural width and scrolls sideways, or, when [overflowSelectLabel] is
+///   set, becomes a dropdown with that label so no option is cut off at the
+///   screen edge (single-choice bars such as outlets).
 ///
 /// Selection is per segment, so multi-select filters work too. Needs a bounded
 /// width: inside a [Row], wrap it in [Expanded] or [Flexible].
@@ -50,6 +53,7 @@ class AppSegmentedBar extends StatelessWidget {
     this.maxSegmentWidth = 160,
     this.minSegmentWidth = 84,
     this.compactBreakpoint = 600,
+    this.overflowSelectLabel,
   });
 
   final List<AppSegment> segments;
@@ -57,6 +61,10 @@ class AppSegmentedBar extends StatelessWidget {
   final double maxSegmentWidth;
   final double minSegmentWidth;
   final double compactBreakpoint;
+
+  /// Label of the dropdown shown instead of a sideways-scrolling bar when the
+  /// options don't fit. Null keeps the scrolling bar.
+  final String? overflowSelectLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +99,19 @@ class AppSegmentedBar extends StatelessWidget {
                 ),
               ),
             ),
+          );
+        }
+        final selectLabel = overflowSelectLabel;
+        if (selectLabel != null) {
+          final selected = segments.indexWhere((s) => s.selected);
+          return AppSelect<int>(
+            key: const ValueKey('segmented-bar-select'),
+            label: selectLabel,
+            value: selected < 0 ? null : selected,
+            items: [for (var i = 0; i < segments.length; i++) AppSelectItem(i, segments[i].label)],
+            onChanged: (i) {
+              if (i != null && i != selected) segments[i].onTap?.call();
+            },
           );
         }
         return SingleChildScrollView(
