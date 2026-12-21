@@ -20,7 +20,7 @@ Future<void> _showSidePanel(BuildContext context, {required String title, requir
         alignment: Alignment.centerRight,
         child: Material(
           key: key,
-          color: t.color.background.raised,
+          color: t.popupSurface,
           child: SizedBox(
             width: 420,
             height: double.infinity,

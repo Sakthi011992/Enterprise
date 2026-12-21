@@ -55,7 +55,7 @@ class _CloseDialogState extends State<_CloseDialog> {
     final paid = r.deposit.isPaid;
     return AlertDialog(
       key: const ValueKey('res-close-dialog'),
-      backgroundColor: t.color.background.raised,
+      backgroundColor: t.popupSurface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(t.radius.lg),

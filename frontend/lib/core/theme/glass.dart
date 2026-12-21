@@ -26,6 +26,17 @@ extension GlassTokens on ThemeTokens {
 
   /// [c] blended onto [glassBase], so it reads as one opaque colour.
   Color solid(Color c) => isGlass ? Color.alphaBlend(c, glassBase) : c;
+
+  /// The background of anything that floats over a page: dialogs, bottom
+  /// sheets, popup and dropdown menus, drawers and side panels. It is the
+  /// theme's `raised` colour, always opaque, so the page behind never shows
+  /// through the text. Use this, never `color.background.raised` or `surface`,
+  /// for a popup's own background.
+  Color get popupSurface => solid(color.background.raised);
+
+  /// Like [popupSurface] but from `surface`, for popups designed on the
+  /// page-level surface colour (the guest app's sheets and drawer).
+  Color get popupSurfaceLow => solid(color.background.surface);
 }
 
 /// Blur strength for frosted surfaces, in logical pixels.

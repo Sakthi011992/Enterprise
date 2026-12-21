@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../auth/session.dart';
 import '../auth/session_controller.dart';
 import '../entitlements/subscription_banner.dart' show NavUpgradeChip;
-import '../theme/glass.dart';
 import '../theme/nav_tokens.dart';
 import '../theme/theme_providers.dart';
 import '../ui/ui.dart';

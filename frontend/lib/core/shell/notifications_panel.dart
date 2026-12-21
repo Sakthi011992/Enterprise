@@ -17,7 +17,7 @@ Future<void> showNotificationsPanel(BuildContext context) {
           width: 460,
           height: 520,
           decoration: BoxDecoration(
-            color: t.color.background.raised,
+            color: t.popupSurface,
             borderRadius: BorderRadius.circular(t.radius.lg),
             border: Border.all(color: t.color.border.standard),
             boxShadow: context.ext.raisedShadow,

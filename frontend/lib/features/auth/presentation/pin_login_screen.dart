@@ -8,7 +8,6 @@ import '../../../core/auth/api_error.dart';
 import '../../../core/auth/session_controller.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/glass.dart';
 import '../../../core/ui/ui.dart';
 import '../data/auth_repository.dart';
 import 'auth_scaffold.dart';

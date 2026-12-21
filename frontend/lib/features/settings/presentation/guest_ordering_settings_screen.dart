@@ -369,7 +369,7 @@ class _SetOtpDialogState extends State<SetOtpDialog> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return AlertDialog(
-      backgroundColor: t.color.background.raised,
+      backgroundColor: t.popupSurface,
       surfaceTintColor: Colors.transparent,
       title: const Text('Set new code'),
       content: SizedBox(

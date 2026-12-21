@@ -18,6 +18,9 @@ class GuestPalette {
   Color get onHeader => t.color.content.onHeader;
   Color get canvas => t.color.background.canvas;
   Color get card => t.color.background.surface;
+
+  /// Background of guest sheets, dialogs and the side drawer: [card], always opaque.
+  Color get sheet => t.popupSurfaceLow;
   Color get accent => t.color.background.accent;
   Color get onAccent => t.color.content.onAccent;
   Color get ink => t.color.content.primary;

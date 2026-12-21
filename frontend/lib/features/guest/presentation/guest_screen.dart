@@ -657,7 +657,7 @@ class _TabletOrderingState extends State<_TabletOrdering> with _MenuBrowse {
         backgroundColor: p.canvas,
         endDrawer: Drawer(
           width: c.maxWidth * 0.62,
-          backgroundColor: p.card,
+          backgroundColor: p.sheet,
           shape: const RoundedRectangleBorder(),
           child: SafeArea(child: _SidePanel(state: state, controller: widget.controller)),
         ),

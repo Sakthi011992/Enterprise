@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
 import '../theme/token_ext.dart';
 import 'field_frame.dart';
 import 'ui_style.dart';
@@ -44,7 +45,7 @@ class AppSelect<T> extends StatelessWidget {
         child: DropdownButtonFormField<T>(
           value: value,
           isExpanded: true,
-          dropdownColor: t.color.background.raised,
+          dropdownColor: t.popupSurface,
           style: kitTextStyle(t, t.typography.body, t.color.content.primary),
           decoration: fieldDecoration(
             t,

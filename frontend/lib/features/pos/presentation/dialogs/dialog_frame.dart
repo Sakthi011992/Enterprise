@@ -25,7 +25,7 @@ class PosDialogFrame extends StatelessWidget {
     final t = context.tokens;
     final theme = Theme.of(context);
     return Dialog(
-      backgroundColor: t.color.background.raised,
+      backgroundColor: t.popupSurface,
       insetPadding: EdgeInsets.all(t.spacing.md),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(t.radius.lg),

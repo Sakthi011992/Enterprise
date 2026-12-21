@@ -15,7 +15,7 @@ AlertDialog _dialog(
 }) {
   final t = context.tokens;
   return AlertDialog(
-    backgroundColor: t.color.background.raised,
+    backgroundColor: t.popupSurface,
     surfaceTintColor: Colors.transparent,
     elevation: 0,
     shape: RoundedRectangleBorder(
@@ -331,7 +331,7 @@ Future<void> showQueueMessagesSheet(BuildContext context, {required QueueEntry e
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: context.tokens.color.background.raised,
+      backgroundColor: context.tokens.popupSurface,
       builder: (_) => _MessagesSheet(entry: entry),
     );
 

@@ -67,7 +67,7 @@ class _ApprovalDialogState extends ConsumerState<_ApprovalDialog> {
     final t = context.tokens;
     final s = widget.session;
     return AlertDialog(
-      backgroundColor: t.color.background.raised,
+      backgroundColor: t.popupSurface,
       surfaceTintColor: Colors.transparent,
       title: Text(l.sub_session_title, key: const ValueKey('sess-title')),
       content: SizedBox(

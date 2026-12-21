@@ -47,7 +47,7 @@ class _RejectReasonDialogState extends State<RejectReasonDialog> {
     final t = context.tokens;
     final r = widget.request;
     return AlertDialog(
-      backgroundColor: t.color.background.raised,
+      backgroundColor: t.popupSurface,
       surfaceTintColor: Colors.transparent,
       title: Text('Reject ${r.tableName} · ${r.guestName}?'),
       content: SizedBox(
