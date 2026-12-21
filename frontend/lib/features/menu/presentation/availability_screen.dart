@@ -107,7 +107,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
       // POS and the QR menu read the same flag, so refresh the POS menu too.
       ref.invalidate(posMenuProvider);
     } catch (e) {
-      if (mounted) setState(() => _error = ApiError.from(e).message);
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) {
         setState(() => _busy.remove(item.id));
@@ -173,7 +173,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
               Expanded(
                 child: items.when(
                   loading: () => const DelayedSkeleton(child: SkeletonList()),
-                  error: (e, _) => ErrorState(message: ApiError.from(e).message, onRetry: _refresh),
+                  error: (e, _) => ErrorState(message: friendlyError(e), onRetry: _refresh),
                   data: (all) {
                     final visible = [
                       for (final item in all)

@@ -66,7 +66,7 @@ class LocationsTab extends ConsumerWidget {
           child: async.when(
             loading: () => DelayedSkeleton(child: SkeletonList()),
             error: (e, _) => ErrorState(
-              message: ApiError.from(e).message,
+              message: friendlyError(e),
               onRetry: () => ref.invalidate(inventoryLocationsProvider),
             ),
             data: (locations) {

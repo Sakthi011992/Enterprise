@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_billing/features/menu/data/menu_repository.dart';
@@ -23,9 +24,36 @@ final _products = [
   const MenuProduct(id: 'p4', name: 'Old soup', price: 120, isActive: false),
 ];
 
-Widget _app() => moTestApp(
+/// Answers every request the way the real API does for the paths the menu
+/// list uses: PATCH /products/:id rejects isActive (whitelist validation),
+/// PATCH /products/:id/status takes it.
+class _ApiLike extends Interceptor {
+  final calls = <String>[];
+
+  @override
+  void onRequest(RequestOptions o, RequestInterceptorHandler h) {
+    calls.add('${o.method} ${o.path} ${o.data}');
+    final body = o.data is Map ? o.data as Map : const {};
+    if (o.method == 'PATCH' && !o.path.endsWith('/status') && body.containsKey('isActive')) {
+      h.reject(DioException(
+        requestOptions: o,
+        type: DioExceptionType.badResponse,
+        response: Response(requestOptions: o, statusCode: 400, data: {
+          'statusCode': 400,
+          'message': ['property isActive should not exist'],
+          'code': 'BAD_REQUEST',
+        }),
+      ));
+      return;
+    }
+    h.resolve(Response(requestOptions: o, statusCode: 200, data: {'id': 'p1'}));
+  }
+}
+
+Widget _app([_ApiLike? api]) => moTestApp(
       child: const ProductsScreen(),
       overrides: [
+        if (api != null) menuRepositoryProvider.overrideWithValue(MenuRepository(Dio()..interceptors.add(api))),
         menuProductsProvider.overrideWith((ref) async => _products),
         menuCategoriesProvider.overrideWith(
           (ref) async => const [MenuCategory(id: 'c1', name: 'Starters'), MenuCategory(id: 'c2', name: 'Drinks')],
@@ -40,6 +68,22 @@ void main() {
   test('price range text', () {
     expect(priceRangeText([180]), '₹180');
     expect(priceRangeText([260, 180]), '₹180 – ₹260');
+  });
+
+  // Sakthi's phone, Dec 21: flipping On sale showed "property isActive should
+  // not exist" because the switch sent isActive to PATCH /products/:id.
+  testWidgets('the On sale switch uses the status endpoint and shows no error', (tester) async {
+    moSurface(tester, const Size(1280, 900));
+    final api = _ApiLike();
+    await tester.pumpWidget(_app(api));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('menu-active-p1')));
+    await tester.pumpAndSettle();
+
+    expect(api.calls, contains('PATCH /products/p1/status {isActive: false}'));
+    expect(api.calls.where((c) => c.startsWith('PATCH /products/p1 ')), isEmpty);
+    expect(find.textContaining('should not exist'), findsNothing);
   });
 
   testWidgets('filters show counts and the 86 filter keeps only 86 items', (tester) async {

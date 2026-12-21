@@ -172,7 +172,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = ApiError.from(e).message;
+          _error = friendlyError(e);
         });
       }
     }
@@ -186,7 +186,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
       ref.invalidate(menuProductsProvider);
       if (mounted) showAppToast(context, value ? 'Marked out of stock' : 'Back on the menu');
     } catch (e) {
-      if (mounted) setState(() => _error = ApiError.from(e).message);
+      if (mounted) setState(() => _error = friendlyError(e));
     }
   }
 
@@ -204,7 +204,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
           skipLoadingOnReload: true,
           loading: () => DelayedSkeleton(child: SkeletonList()),
           error: (e, _) => ErrorState(
-            message: ApiError.from(e).message,
+            message: friendlyError(e),
             onRetry: () => ref.invalidate(menuProductProvider(widget.productId)),
           ),
           data: (p) {

@@ -151,7 +151,7 @@ class _OrderSection extends ConsumerWidget {
                   padding: EdgeInsets.symmetric(vertical: t.spacing.sm),
                   child: const LinearProgressIndicator(),
                 ),
-                error: (e, _) => Text(ApiError.from(e).message, style: text.bodySmall),
+                error: (e, _) => Text(friendlyError(e), style: text.bodySmall),
                 data: (view) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

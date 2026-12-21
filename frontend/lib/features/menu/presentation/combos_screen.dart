@@ -44,7 +44,7 @@ class _CombosScreenState extends ConsumerState<CombosScreen> {
       await ref.read(menuRepositoryProvider).deleteCombo(combo.id);
       ref.invalidate(menuCombosProvider);
     } catch (e) {
-      setState(() => _error = ApiError.from(e).message);
+      setState(() => _error = friendlyError(e));
     }
   }
 
@@ -233,7 +233,7 @@ class _ComboDialogState extends ConsumerState<_ComboDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _apiError = ApiError.from(e).message;
+          _apiError = friendlyError(e);
         });
       }
     }

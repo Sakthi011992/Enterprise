@@ -126,7 +126,7 @@ class _ManagerPinDialogState extends ConsumerState<ManagerPinDialog> {
       ],
       child: staff.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => InlineAlert(message: ApiError.from(e).message),
+        error: (e, _) => InlineAlert(message: friendlyError(e)),
         data: (members) {
           if (members.isEmpty) {
             return const InlineAlert(message: 'No staff are set up at this outlet.');

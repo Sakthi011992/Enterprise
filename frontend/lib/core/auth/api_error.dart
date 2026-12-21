@@ -43,8 +43,12 @@ class ApiError implements Exception {
     final data = response.data;
     if (data is Map) {
       final rawMessage = data['message'];
+      // A list is the server's field-by-field validation output ("price must
+      // not be less than 0", "property isActive should not exist"). That is
+      // developer text, so it is turned into plain words here and never shown
+      // as it is (Dec 2026).
       final message = rawMessage is List
-          ? rawMessage.join(', ')
+          ? validationMessage([for (final m in rawMessage) '$m'])
           : (rawMessage is String ? rawMessage : 'Request failed ($status).');
       final rawDetails = data['details'];
       return ApiError(
@@ -67,6 +71,31 @@ class ApiError implements Exception {
 
   @override
   String toString() => 'ApiError($status, ${code ?? '-'}): $message';
+}
+
+/// Plain words for the server's validation list. Fields the app sent but the
+/// server does not take ("should not exist") mean the app and server are out of
+/// step, which the user cannot fix by editing the form.
+String validationMessage(List<String> raw) {
+  if (raw.isEmpty) return "That wasn't accepted. Check the details and try again.";
+  if (raw.any((m) => m.endsWith('should not exist'))) {
+    return "This change couldn't be saved. Refresh and try again, or update the app if it keeps happening.";
+  }
+  final fields = <String>[];
+  for (final m in raw) {
+    final first = m.split(' ').first.split('.').last;
+    final words = first
+        .replaceAllMapped(RegExp('([a-z0-9])([A-Z])'), (x) => '${x[1]} ${x[2]}')
+        .toLowerCase();
+    if (words.isNotEmpty && RegExp(r'^[a-z][a-z0-9 ]*$').hasMatch(words) && !fields.contains(words)) {
+      fields.add(words);
+    }
+  }
+  if (fields.isEmpty) return "That wasn't accepted. Check the details and try again.";
+  final list = fields.length == 1
+      ? fields.first
+      : '${fields.sublist(0, fields.length - 1).join(', ')} and ${fields.last}';
+  return 'Check the $list, then try again.';
 }
 
 /// Plain words for an error shown on screen, never raw developer text such as

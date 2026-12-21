@@ -47,7 +47,7 @@ class _PriceRulesScreenState extends ConsumerState<PriceRulesScreen> {
       await ref.read(menuRepositoryProvider).deletePriceRule(rule.id);
       ref.invalidate(menuPriceRulesProvider);
     } catch (e) {
-      setState(() => _error = ApiError.from(e).message);
+      setState(() => _error = friendlyError(e));
     }
   }
 
@@ -241,7 +241,7 @@ class _PriceRuleDialogState extends ConsumerState<_PriceRuleDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _apiError = ApiError.from(e).message;
+          _apiError = friendlyError(e);
         });
       }
     }

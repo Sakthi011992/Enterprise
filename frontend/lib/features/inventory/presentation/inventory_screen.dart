@@ -55,7 +55,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
 
     final stats = summary.when(
       loading: () => const SizedBox(height: 96, child: DelayedSkeleton(child: SkeletonList(rows: 1))),
-      error: (e, _) => InlineAlert(message: ApiError.from(e).message),
+      error: (e, _) => InlineAlert(message: friendlyError(e)),
       data: (s) {
         final pour = decimalValue(s.pourPercent);
         return AppStatGrid(tiles: [

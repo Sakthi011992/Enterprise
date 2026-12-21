@@ -635,7 +635,7 @@ class _KdsScreenState extends ConsumerState<KdsScreen> {
                 child: board.when(
                   loading: () => const DelayedSkeleton(child: SkeletonList()),
                   error: (e, _) => ErrorState(
-                    message: ApiError.from(e).message,
+                    message: friendlyError(e),
                     onRetry: _refresh,
                   ),
                   data: (data) => _board(context, data, canAct),

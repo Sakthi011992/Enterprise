@@ -33,4 +33,18 @@ void main() {
     final e = DioException(requestOptions: req, type: DioExceptionType.connectionError);
     expect(friendlyError(e), contains("Couldn't reach the server"));
   });
+
+  test('validation lists never reach the screen as raw text', () {
+    final unknown = friendlyError(_dio(400, {
+      'message': ['property isActive should not exist'],
+    }));
+    expect(unknown, isNot(contains('isActive')));
+    expect(unknown, isNot(contains('should not exist')));
+    expect(unknown, contains("couldn't be saved"));
+
+    final fields = friendlyError(_dio(400, {
+      'message': ['price must not be less than 0', 'taxPercentage must be a number'],
+    }));
+    expect(fields, 'Check the price and tax percentage, then try again.');
+  });
 }

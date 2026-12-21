@@ -432,7 +432,7 @@ class _OrderDrawerState extends ConsumerState<_OrderDrawer> {
       await action(approval.id);
       return true;
     } catch (e) {
-      _fail(ApiError.from(e).message);
+      _fail(friendlyError(e));
       return false;
     }
   }
@@ -460,7 +460,7 @@ class _OrderDrawerState extends ConsumerState<_OrderDrawer> {
           await ref.read(ordersRepositoryProvider).reprintBill(widget.orderId);
           return true;
         } catch (e) {
-          _fail(ApiError.from(e).message);
+          _fail(friendlyError(e));
           return false;
         }
       }, 'Bill sent to the printer');
@@ -528,7 +528,7 @@ class _OrderDrawerState extends ConsumerState<_OrderDrawer> {
     return detail.when(
       loading: () => DelayedSkeleton(child: SkeletonList()),
       error: (e, _) => ErrorState(
-        message: ApiError.from(e).message,
+        message: friendlyError(e),
         onRetry: () => ref.invalidate(orderDetailProvider(widget.orderId)),
       ),
       data: (order) {

@@ -23,7 +23,7 @@ class KegsTab extends ConsumerWidget {
     return async.when(
       loading: () => DelayedSkeleton(child: SkeletonList()),
       error: (e, _) => ErrorState(
-        message: ApiError.from(e).message,
+        message: friendlyError(e),
         onRetry: () => ref.invalidate(kegsProvider),
       ),
       data: (kegs) {

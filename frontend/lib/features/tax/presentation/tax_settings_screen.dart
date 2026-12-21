@@ -318,7 +318,7 @@ class _TaxClassDialogState extends ConsumerState<_TaxClassDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _apiError = ApiError.from(e).message;
+          _apiError = friendlyError(e);
         });
       }
     }
@@ -477,7 +477,7 @@ class _ServiceTabState extends ConsumerState<_ServiceTab> {
       ref.invalidate(outletSettingsProvider);
       if (mounted) setState(() => _saved = 'Saved');
     } catch (e) {
-      if (mounted) setState(() => _error = ApiError.from(e).message);
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -658,7 +658,7 @@ class _InvoiceTabState extends ConsumerState<_InvoiceTab> {
           );
       ref.invalidate(outletSettingsProvider);
     } catch (e) {
-      if (mounted) setState(() => _error = ApiError.from(e).message);
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -805,7 +805,7 @@ class _GlobalTaxTabState extends ConsumerState<_GlobalTaxTab> {
       ref.invalidate(globalTaxProvider);
       if (mounted) showAppToast(context, 'Global tax updated');
     } catch (e) {
-      if (mounted) setState(() => _error = ApiError.from(e).message);
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

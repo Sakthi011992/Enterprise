@@ -55,7 +55,7 @@ class _FloorSetupScreenState extends ConsumerState<FloorSetupScreen> {
   final Map<String, Offset> _drag = {};
 
   void _report(Object e) {
-    if (mounted) setState(() => _error = ApiError.from(e).message);
+    if (mounted) setState(() => _error = friendlyError(e));
   }
 
   Future<void> _addArea() async {
@@ -200,14 +200,14 @@ class _FloorSetupScreenState extends ConsumerState<FloorSetupScreen> {
                 skipLoadingOnReload: true,
                 loading: () => DelayedSkeleton(child: SkeletonList()),
                 error: (e, _) => ErrorState(
-                  message: ApiError.from(e).message,
+                  message: friendlyError(e),
                   onRetry: () => ref.invalidate(floorAreasProvider),
                 ),
                 data: (areaList) => tables.when(
                   skipLoadingOnReload: true,
                   loading: () => DelayedSkeleton(child: SkeletonList()),
                   error: (e, _) => ErrorState(
-                    message: ApiError.from(e).message,
+                    message: friendlyError(e),
                     onRetry: () => ref.invalidate(floorTablesProvider),
                   ),
                   // The page scrolls when the grid is taller than the screen.

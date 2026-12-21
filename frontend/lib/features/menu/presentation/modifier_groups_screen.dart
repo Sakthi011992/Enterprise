@@ -320,7 +320,7 @@ class _GroupEditorState extends ConsumerState<_GroupEditor> {
       if (widget.group != null) await repo.updateModifierGroup(id, body);
       if (mounted) widget.onSaved(id);
     } catch (e) {
-      if (mounted) setState(() => _apiError = ApiError.from(e).message);
+      if (mounted) setState(() => _apiError = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -343,7 +343,7 @@ class _GroupEditorState extends ConsumerState<_GroupEditor> {
       await ref.read(menuRepositoryProvider).deleteModifierGroup(group.id);
       if (mounted) widget.onDeleted();
     } catch (e) {
-      if (mounted) setState(() => _apiError = ApiError.from(e).message);
+      if (mounted) setState(() => _apiError = friendlyError(e));
     }
   }
 

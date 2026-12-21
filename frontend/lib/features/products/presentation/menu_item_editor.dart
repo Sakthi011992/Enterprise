@@ -179,7 +179,7 @@ class _MenuItemEditorState extends ConsumerState<MenuItemEditor> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = ApiError.from(e).message;
+          _error = friendlyError(e);
         });
       }
     }

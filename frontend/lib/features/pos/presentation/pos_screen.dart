@@ -452,7 +452,7 @@ class _TablesGrid extends ConsumerWidget {
     return tables.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => ErrorState(
-        message: ApiError.from(e).message,
+        message: friendlyError(e),
         onRetry: () => ref.invalidate(posTablesProvider),
       ),
       data: (list) {
