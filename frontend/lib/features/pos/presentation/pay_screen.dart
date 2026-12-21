@@ -154,7 +154,7 @@ class _PayScreenState extends ConsumerState<PayScreen> {
       if (!mounted) return;
       setState(() {
         _loadingShares = false;
-        _shareError = ApiError.from(e).message;
+        _shareError = friendlyError(e);
       });
     }
   }

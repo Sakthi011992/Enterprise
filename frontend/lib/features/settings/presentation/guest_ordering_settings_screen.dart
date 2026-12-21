@@ -36,7 +36,7 @@ class GuestOrderingSettingsScreen extends ConsumerWidget {
                   : config.when(
                       loading: () => const DelayedSkeleton(child: SkeletonList()),
                       error: (e, _) => ErrorState(
-                        message: ApiError.from(e).message,
+                        message: friendlyError(e),
                         onRetry: () => ref.invalidate(guestConfigProvider),
                       ),
                       data: (c) => GuestOrderingForm(initial: c, canEdit: canEdit),
@@ -121,7 +121,7 @@ class _GuestOrderingFormState extends ConsumerState<GuestOrderingForm> {
       });
       showAppToast(context, 'Guest ordering saved. New rounds use these settings.');
     } catch (e) {
-      if (mounted) setState(() => _formError = ApiError.from(e).message);
+      if (mounted) setState(() => _formError = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

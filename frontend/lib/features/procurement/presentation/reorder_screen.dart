@@ -175,7 +175,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
               child: async.when(
                 loading: () => DelayedSkeleton(child: SkeletonList()),
                 error: (e, _) => ErrorState(
-                  message: ApiError.from(e).message,
+                  message: friendlyError(e),
                   onRetry: () => ref.invalidate(reorderSuggestionsProvider(_locationId)),
                 ),
                 data: (_) => rows.isEmpty

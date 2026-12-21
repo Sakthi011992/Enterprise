@@ -104,7 +104,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         await action(p);
       } catch (e) {
         failed++;
-        lastError = ApiError.from(e).message;
+        lastError = friendlyError(e);
       }
     }
     if (!mounted) return;
@@ -218,7 +218,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
 
     final body = products.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => ErrorState(message: ApiError.from(e).message, onRetry: _reload),
+      error: (e, _) => ErrorState(message: friendlyError(e), onRetry: _reload),
       data: (all) {
         final rows = _visible(all);
         int count(_MenuFilter f) {
@@ -278,9 +278,9 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                           onOpen: (p) => _openEditor(p, categories, taxes),
                           onToggleActive: (p, v) async {
                             try {
-                              await ref.read(menuRepositoryProvider).updateProduct(p.id, {'isActive': v});
+                              await ref.read(menuRepositoryProvider).setActive(p.id, v);
                             } catch (e) {
-                              if (context.mounted) showAppToast(context, ApiError.from(e).message);
+                              if (context.mounted) showAppToast(context, friendlyError(e));
                             }
                             _reload();
                           },

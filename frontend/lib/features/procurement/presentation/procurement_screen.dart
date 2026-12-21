@@ -472,7 +472,7 @@ class PoDetailPanel extends ConsumerWidget {
           child: detail.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => ErrorState(
-              message: ApiError.from(e).message,
+              message: friendlyError(e),
               onRetry: () => ref.invalidate(_poDetailProvider(po.id)),
             ),
             data: (view) => ListView(

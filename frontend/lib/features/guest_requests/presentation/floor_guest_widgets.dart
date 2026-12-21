@@ -98,7 +98,7 @@ class _FloorQrActionsState extends ConsumerState<FloorQrActions> {
       await ref.read(guestRequestsRepositoryProvider).rotateQr(table.id);
       if (mounted) showAppToast(context, 'New QR code for ${table.name}. Print it from the QR sheet.');
     } catch (e) {
-      if (mounted) showAppToast(context, ApiError.from(e).message);
+      if (mounted) showAppToast(context, friendlyError(e));
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -117,7 +117,7 @@ class _FloorQrActionsState extends ConsumerState<FloorQrActions> {
         bytes: bytes,
       );
     } catch (e) {
-      if (mounted) showAppToast(context, ApiError.from(e).message);
+      if (mounted) showAppToast(context, friendlyError(e));
     } finally {
       if (mounted) setState(() => _busy = null);
     }

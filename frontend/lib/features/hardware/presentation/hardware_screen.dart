@@ -70,7 +70,7 @@ class _HardwareScreenState extends ConsumerState<HardwareScreen> {
       ref.invalidate(printersProvider);
       ref.invalidate(stationRoutesProvider);
     } catch (e) {
-      if (mounted) setState(() => _error = ApiError.from(e).message);
+      if (mounted) setState(() => _error = friendlyError(e));
     }
   }
 
@@ -84,7 +84,7 @@ class _HardwareScreenState extends ConsumerState<HardwareScreen> {
         if (mounted) ref.invalidate(printersProvider);
       });
     } catch (e) {
-      if (mounted) setState(() => _error = ApiError.from(e).message);
+      if (mounted) setState(() => _error = friendlyError(e));
     }
   }
 
@@ -109,7 +109,7 @@ class _HardwareScreenState extends ConsumerState<HardwareScreen> {
         showAppToast(context, 'Ticket routing saved');
       }
     } catch (e) {
-      if (mounted) setState(() => _error = ApiError.from(e).message);
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _savingRoutes = false);
     }
@@ -452,7 +452,7 @@ class _PrinterDialogState extends ConsumerState<_PrinterDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _apiError = ApiError.from(e).message;
+          _apiError = friendlyError(e);
         });
       }
     }

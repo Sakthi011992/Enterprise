@@ -68,7 +68,7 @@ class DashboardOverview extends ConsumerWidget {
           data.when(
             loading: () => const DelayedSkeleton(child: SkeletonList()),
             error: (e, _) => ErrorState(
-              message: ApiError.from(e).message,
+              message: friendlyError(e),
               onRetry: () => ref.invalidate(dashboardOverviewProvider(period)),
             ),
             data: (o) => _Body(overview: o, wide: c.maxWidth >= DashTokens.wideBreakpoint),

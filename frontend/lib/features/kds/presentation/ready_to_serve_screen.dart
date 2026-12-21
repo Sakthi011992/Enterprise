@@ -242,7 +242,7 @@ class _ReadyToServeScreenState extends ConsumerState<ReadyToServeScreen> {
                       child: ready.when(
                         loading: () => const DelayedSkeleton(child: SkeletonList()),
                         error: (e, _) => ErrorState(
-                          message: ApiError.from(e).message,
+                          message: friendlyError(e),
                           onRetry: _refresh,
                         ),
                         data: (items) {

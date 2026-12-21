@@ -328,6 +328,11 @@ class MenuRepository {
   Future<void> setModifierGroups(String id, List<String> groupIds) =>
       _dio.put('/products/$id/modifier-groups', data: {'groupIds': groupIds});
 
+  /// On sale or off the menu. Goes to its own endpoint: PATCH /products/:id
+  /// does not take isActive and rejects it.
+  Future<void> setActive(String id, bool isActive) =>
+      _dio.patch('/products/$id/status', data: {'isActive': isActive});
+
   Future<void> set86(String id, bool is86) => _dio.post('/products/$id/86', data: {'is86': is86});
 
   // Modifier groups

@@ -96,7 +96,7 @@ class _FloorPlanScreenState extends ConsumerState<FloorPlanScreen> {
       await ref.read(floorRepositoryProvider).setTableStatus(table.id, status);
       ref.invalidate(floorTablesProvider);
     } catch (e) {
-      if (mounted) setState(() => _error = ApiError.from(e).message);
+      if (mounted) setState(() => _error = friendlyError(e));
     }
   }
 
@@ -158,14 +158,14 @@ class _FloorPlanScreenState extends ConsumerState<FloorPlanScreen> {
                 skipLoadingOnReload: true,
                 loading: () => DelayedSkeleton(child: SkeletonList()),
                 error: (e, _) => ErrorState(
-                  message: ApiError.from(e).message,
+                  message: friendlyError(e),
                   onRetry: () => ref.invalidate(floorTablesProvider),
                 ),
                 data: (list) => areas.when(
                   skipLoadingOnReload: true,
                   loading: () => DelayedSkeleton(child: SkeletonList()),
                   error: (e, _) => ErrorState(
-                    message: ApiError.from(e).message,
+                    message: friendlyError(e),
                     onRetry: () => ref.invalidate(floorAreasProvider),
                   ),
                   data: (areaList) => _body(areaList, list, canChangeStatus, bookings, canSeatBookings, phone),

@@ -78,7 +78,7 @@ class _TransferDialogState extends ConsumerState<TransferDialog> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = ApiError.from(e).message;
+        _error = friendlyError(e);
       });
     }
   }
@@ -173,7 +173,7 @@ class _TransferDialogState extends ConsumerState<TransferDialog> {
           else
             tables.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => InlineAlert(message: ApiError.from(e).message),
+              error: (e, _) => InlineAlert(message: friendlyError(e)),
               data: (all) => _TableGrid(
                 tables: [for (final table in all) if (table.mergedIntoId == null) table],
                 order: order,
@@ -363,7 +363,7 @@ class _MergeList extends ConsumerWidget {
     final open = ref.watch(openOrdersProvider);
     return open.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => InlineAlert(message: ApiError.from(e).message),
+      error: (e, _) => InlineAlert(message: friendlyError(e)),
       data: (orders) {
         final others = [for (final o in orders) if (o.id != currentOrderId) o];
         if (others.isEmpty) {

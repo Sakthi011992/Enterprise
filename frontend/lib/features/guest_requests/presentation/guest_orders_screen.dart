@@ -56,7 +56,7 @@ class _GuestOrdersScreenState extends ConsumerState<GuestOrdersScreen> {
       await call();
       if (mounted && success != null) showAppToast(context, success);
     } catch (e) {
-      if (mounted) showAppToast(context, ApiError.from(e).message);
+      if (mounted) showAppToast(context, friendlyError(e));
     } finally {
       if (mounted) setState(() => _busy.remove(id));
       _refresh();
@@ -133,7 +133,7 @@ class _GuestOrdersScreenState extends ConsumerState<GuestOrdersScreen> {
                       child: rounds.when(
                         skipLoadingOnReload: true,
                         loading: () => const DelayedSkeleton(child: SkeletonList()),
-                        error: (e, _) => ErrorState(message: ApiError.from(e).message, onRetry: _refresh),
+                        error: (e, _) => ErrorState(message: friendlyError(e), onRetry: _refresh),
                         data: (list) {
                           if (list.isEmpty) {
                             return const EmptyState(

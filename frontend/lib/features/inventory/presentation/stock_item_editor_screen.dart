@@ -388,7 +388,7 @@ class _StockItemEditorScreenState extends ConsumerState<StockItemEditorScreen> {
     final async = ref.watch(stockItemMovementsProvider(widget.itemId));
     return async.when(
       loading: () => DelayedSkeleton(child: SkeletonList(rows: 3)),
-      error: (e, _) => ErrorState(message: ApiError.from(e).message),
+      error: (e, _) => ErrorState(message: friendlyError(e)),
       data: (rows) {
         if (rows.isEmpty) {
           return Text('No movements yet.', style: Theme.of(context).textTheme.bodySmall);

@@ -136,7 +136,7 @@ class StockItemPanel extends ConsumerWidget {
             height: BackOfficeTokens.useChartHeight,
             child: use.when(
               loading: () => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-              error: (e, _) => Text(ApiError.from(e).message, style: text.bodySmall),
+              error: (e, _) => Text(friendlyError(e), style: text.bodySmall),
               data: (values) => values.every((v) => v == 0)
                   ? Center(
                       child: Text('No use in the last 14 days',

@@ -230,7 +230,7 @@ class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _apiError = ApiError.from(e).message;
+          _apiError = friendlyError(e);
         });
       }
     }

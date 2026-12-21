@@ -563,7 +563,7 @@ class _OpenTabsPane extends ConsumerWidget {
           Expanded(
             child: page.when(
               loading: () => const DelayedSkeleton(child: SkeletonList()),
-              error: (e, _) => ErrorState(message: ApiError.from(e).message, onRetry: onRetry),
+              error: (e, _) => ErrorState(message: friendlyError(e), onRetry: onRetry),
               data: (data) => bodyBuilder(data.items),
             ),
           ),
@@ -693,7 +693,7 @@ class _LockerTabState extends ConsumerState<_LockerTab> {
             child: lockers.when(
               loading: () => const DelayedSkeleton(child: SkeletonList()),
               error: (e, _) => ErrorState(
-                message: ApiError.from(e).message,
+                message: friendlyError(e),
                 onRetry: () => ref.invalidate(lockersProvider),
               ),
               data: (items) {
@@ -759,7 +759,7 @@ class _MoveTableDialogState extends ConsumerState<_MoveTableDialog> {
       ],
       child: tables.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => InlineAlert(message: ApiError.from(e).message),
+        error: (e, _) => InlineAlert(message: friendlyError(e)),
         data: (items) => AppSelect<String?>(
           label: 'Table',
           value: _tableId,
