@@ -5,6 +5,7 @@ import { hashToken } from '../../auth/token.util';
 import { INVITE_TTL_MS } from '../platform.constants';
 import { PlatformConfig } from '../platform-config';
 import { BootstrapData } from './tenants.repository';
+import { appLink } from '../../../common/helpers/app-links';
 
 export interface NewTenantInput {
   name: string;
@@ -58,7 +59,7 @@ export class TenantBootstrapService {
       raw,
       tokenHash: hashToken(raw),
       expiresAt: new Date(now.getTime() + INVITE_TTL_MS),
-      url: `${this.config.appBaseUrl()}/reset-password?token=${raw}`,
+      url: appLink(this.config.appBaseUrl(), `/reset-password?token=${raw}`),
     };
   }
 }

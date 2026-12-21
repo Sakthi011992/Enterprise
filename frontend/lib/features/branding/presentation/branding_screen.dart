@@ -10,6 +10,7 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/token_ext.dart';
 import '../../../core/theme/theme_mode_toggle.dart';
+import '../../../core/auth/api_error.dart';
 
 // ---------------------------------------------------------------------------
 // Providers
@@ -49,7 +50,7 @@ class _BrandingScreenState extends ConsumerState<BrandingScreen> {
       appBar: AppBar(title: const Text('Branding & Logos'), actions: const [ThemeModeToggle()]),
       body: themes.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(friendlyError(e), textAlign: TextAlign.center))),
         data: (themeList) {
           if (themeList.isEmpty) {
             return Center(
@@ -118,7 +119,7 @@ class _LogoGrid extends ConsumerWidget {
     final t = context.tokens;
     return logos.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Error: $e')),
+      error: (e, _) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(friendlyError(e), textAlign: TextAlign.center))),
       data: (logoList) {
         Map<String, Map?> logoMap = {};
         for (final l in logoList) {

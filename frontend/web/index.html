@@ -30,6 +30,19 @@
   <link rel="icon" type="image/png" href="favicon.png"/>
 
   <title>pos_billing</title>
+  <script>
+    // QA B-2 (Dec 2026): the app uses hash routes (#/t/abc). A host that serves index.html for every path
+    // (a local server, a CDN with a single-page fallback) can open /t/abc here; move it into the hash before
+    // the app starts so the right page opens instead of the sign-in screen.
+    (function () {
+      var base = new URL(document.baseURI).pathname;
+      var path = window.location.pathname;
+      if (path.indexOf(base) !== 0) return;
+      var rest = path.substring(base.length).replace(/^index\.html\/?/, '').replace(/\/+$/, '');
+      if (!rest || window.location.hash.indexOf('#/') === 0) return;
+      window.history.replaceState(null, '', base + '#/' + rest + window.location.search);
+    })();
+  </script>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
