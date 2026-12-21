@@ -22,7 +22,6 @@ import '../../tabs/presentation/open_tab_dialog.dart';
 import '../data/offline_queue.dart';
 import '../data/pos_models.dart';
 import '../data/pos_repository.dart';
-import '../data/product_usage.dart';
 import 'dialogs/dialog_frame.dart';
 import 'dialogs/discount_dialog.dart';
 import 'dialogs/modifier_sheet.dart';
@@ -38,8 +37,22 @@ import 'pos_variant_sheet.dart';
 /// Route prefix for an order that is still in the offline queue.
 const offlineOrderPrefix = 'offline-';
 
-/// Category key for the combos view. Favourites use a null key.
+/// Category key for the combos view.
 const _combosKey = '__combos__';
+
+/// The category the till opens on, and falls back to when the picked one is
+/// gone from the menu: the first category, else Combos, else null (all
+/// products, for a menu without categories).
+@visibleForTesting
+String? posCategoryFor(PosMenu menu, String? picked) {
+  if (picked != null) {
+    if (picked == _combosKey && menu.combos.isNotEmpty) return picked;
+    if (menu.categories.any((c) => c.id == picked)) return picked;
+  }
+  if (menu.categories.isNotEmpty) return menu.categories.first.id;
+  if (menu.combos.isNotEmpty) return _combosKey;
+  return null;
+}
 
 /// Wide enough for the side ticket. At or below this width the ticket moves into
 /// a bottom sheet (PLAN 1.7, tablet ≤ 1024 px).
@@ -838,7 +851,8 @@ class _OrderWorkspace extends ConsumerStatefulWidget {
 }
 
 class _OrderWorkspaceState extends ConsumerState<_OrderWorkspace> {
-  /// null = Favourites. [_combosKey] = combos.
+  /// The category the cashier picked; null until they pick one, which shows
+  /// the first category ([posCategoryFor]). [_combosKey] = combos.
   String? _category;
   String _search = '';
 
@@ -857,8 +871,6 @@ class _OrderWorkspaceState extends ConsumerState<_OrderWorkspace> {
     final order = _order;
     if (order == null) return;
     final quantity = _qty;
-    final usage = ref.read(productUsageProvider).valueOrNull;
-    usage?.record(product.id);
     setState(() => _qty = 1);
 
     final groups = menu.groupsFor(product);
@@ -1017,7 +1029,7 @@ class _OrderWorkspaceState extends ConsumerState<_OrderWorkspace> {
           menuError: menuError == null ? null : ApiError.from(menuError).message,
           state: state,
           wide: wide,
-          category: _category,
+          category: posCategoryFor(menu, _category),
           search: _search,
           onCategory: (c) => setState(() => _category = c),
           onSearch: (s) => setState(() => _search = s),
@@ -1091,9 +1103,7 @@ class _WorkspaceMain extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
-    final usage = ref.watch(productUsageProvider).valueOrNull;
-    final favourites = usage?.topIds() ?? const <String>[];
-    final products = _productsFor(menu, favourites, search);
+    final products = _productsFor(menu, search);
     final combos = [
       for (final c in menu.combos)
         if (search.isEmpty || c.name.toLowerCase().contains(search.toLowerCase())) c,
@@ -1165,11 +1175,6 @@ class _WorkspaceMain extends ConsumerWidget {
                         key: const ValueKey('pos-category-bar'),
                         maxWidth: double.infinity,
                         segments: [
-                          AppSegment(
-                            label: 'Favourites',
-                            selected: category == null,
-                            onTap: () => onCategory(null),
-                          ),
                           for (final c in menu.categories)
                             AppSegment(
                               key: ValueKey('pos-category-${c.id}'),
@@ -1195,22 +1200,15 @@ class _WorkspaceMain extends ConsumerWidget {
     );
   }
 
-  /// Favourites (top used, or the first 12 when nothing has been tapped yet),
-  /// one category, or a search across all products.
-  List<PosProduct> _productsFor(PosMenu menu, List<String> favourites, String search) {
+  /// One category, a search across all products, or every product when the
+  /// menu has no categories.
+  List<PosProduct> _productsFor(PosMenu menu, String search) {
     if (search.trim().isNotEmpty) {
       final q = search.trim().toLowerCase();
       return [for (final p in menu.products) if (p.name.toLowerCase().contains(q)) p];
     }
     if (category == _combosKey) return const [];
-    if (category == null) {
-      final fav = [
-        for (final id in favourites)
-          if (menu.productById(id) != null) menu.productById(id)!,
-      ];
-      if (fav.isNotEmpty) return fav;
-      return menu.products.take(ProductUsage.favouriteCount).toList();
-    }
+    if (category == null) return menu.products;
     return [for (final p in menu.products) if (p.categoryId == category) p];
   }
 }
@@ -1271,7 +1269,6 @@ class _CategoryRail extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.all(t.spacing.sm),
       children: [
-        _RailItem(label: 'Favourites', selected: selected == null, onTap: () => onSelect(null)),
         for (final c in menu.categories)
           _RailItem(
             key: ValueKey('pos-category-${c.id}'),

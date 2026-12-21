@@ -11,7 +11,6 @@ import 'package:pos_billing/core/realtime/realtime_client.dart';
 import 'package:pos_billing/features/pos/data/offline_queue.dart';
 import 'package:pos_billing/features/pos/data/pos_models.dart';
 import 'package:pos_billing/features/pos/data/pos_repository.dart';
-import 'package:pos_billing/features/pos/data/product_usage.dart';
 import 'package:pos_billing/features/pos/presentation/pos_screen.dart';
 import 'package:pos_billing/features/pos/presentation/pos_ticket_panel.dart';
 
@@ -104,8 +103,6 @@ Future<_FakePos> _pump(WidgetTester tester, {Size size = const Size(1180, 820), 
     }),
     overrides: [
       posRepositoryProvider.overrideWithValue(pos),
-      // No Hive in widget tests: no favourites, so Favourites shows the first 12.
-      productUsageProvider.overrideWith((ref) => Future<ProductUsage>.error('no hive')),
       offlinePendingCountProvider.overrideWith((ref) => Stream.value(0)),
       realtimeEventProvider.overrideWith((ref, event) => const Stream<RealtimeEvent>.empty()),
     ],
@@ -115,13 +112,20 @@ Future<_FakePos> _pump(WidgetTester tester, {Size size = const Size(1180, 820), 
   return pos;
 }
 
+/// The till opens on the first category (Spirits); most tests sell mains.
+Future<void> _openMains(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('pos-category-c-mains')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('tablet: small tiles, sizes tag, 86 tag and the one-row actions', (tester) async {
     await _pump(tester, items: [_item('i1', 'Chicken Wings (8 pc)')]);
 
-    expect(find.text('Chicken Biryani'), findsOneWidget);
     expect(find.text('from ₹180'), findsOneWidget);
     expect(find.text('3 sizes ›'), findsOneWidget);
+    await _openMains(tester);
+    expect(find.text('Chicken Biryani'), findsOneWidget);
     expect(find.text('86'), findsOneWidget);
     // Tiles are 96 px high (till rule).
     expect(tester.getSize(find.byKey(const ValueKey('pos-product-p-paneer'))).height, 96);
@@ -169,6 +173,7 @@ void main() {
 
   testWidgets('the qty row adds that many on the next tap, then goes back to 1', (tester) async {
     final pos = await _pump(tester);
+    await _openMains(tester);
     await tester.tap(find.byKey(const ValueKey('pos-qty-3')));
     await tester.pump();
     await tester.tap(find.text('Paneer Tikka'));
@@ -180,6 +185,7 @@ void main() {
 
   testWidgets("an 86'd tile cannot be tapped", (tester) async {
     final pos = await _pump(tester);
+    await _openMains(tester);
     await tester.tap(find.text('Chocolate Brownie'));
     await tester.pumpAndSettle();
     expect(pos.added, isEmpty);
@@ -216,10 +222,59 @@ void main() {
     expect(find.text('₹2,216'), findsOneWidget);
     expect(tester.getSize(find.byKey(const ValueKey('pos-phone-pay'))).height, 56);
     // Two tile columns on a phone.
+    await _openMains(tester);
     final a = tester.getTopLeft(find.byKey(const ValueKey('pos-product-p-biryani')));
     final b = tester.getTopLeft(find.byKey(const ValueKey('pos-product-p-paneer')));
     expect(a.dy, b.dy);
     expect(tester.takeException(), isNull);
+  });
+
+  group('no Favourites tab: the till opens on the first category', () {
+    testWidgets('tablet rail', (tester) async {
+      await _pump(tester);
+      expect(find.text('Favourites'), findsNothing);
+      // Spirits is first in the menu, so only its products show.
+      expect(find.text('House Whisky'), findsOneWidget);
+      expect(find.text('Chicken Biryani'), findsNothing);
+      // Picking another category still works.
+      await _openMains(tester);
+      expect(find.text('Chicken Biryani'), findsOneWidget);
+      expect(find.text('House Whisky'), findsNothing);
+    });
+
+    testWidgets('phone bar (Takeaway-sized screen)', (tester) async {
+      await _pump(tester, size: const Size(360, 780));
+      expect(find.text('Favourites'), findsNothing);
+      final bar = find.byKey(const ValueKey('pos-category-bar'));
+      final spirits = find.descendant(of: bar, matching: find.byKey(const ValueKey('pos-category-c-spirits')));
+      final mains = find.descendant(of: bar, matching: find.byKey(const ValueKey('pos-category-c-mains')));
+      // Spirits is the first segment, at the left of the bar.
+      expect(tester.getTopLeft(spirits).dx, lessThan(tester.getTopLeft(mains).dx));
+      expect(find.text('House Whisky'), findsOneWidget);
+      expect(find.text('Paneer Tikka'), findsNothing);
+      // Search still looks across every category.
+      await tester.enterText(find.byType(TextField).first, 'paneer');
+      await tester.pumpAndSettle();
+      expect(find.text('Paneer Tikka'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    test('posCategoryFor picks a sensible default', () {
+      final menu = PosMenu.fromJson({
+        'categories': [
+          {'id': 'c-a', 'name': 'A'},
+          {'id': 'c-b', 'name': 'B'},
+        ],
+        'products': <Map<String, dynamic>>[],
+      });
+      // Nothing picked yet (and no favourites any more): the first category.
+      expect(posCategoryFor(menu, null), 'c-a');
+      expect(posCategoryFor(menu, 'c-b'), 'c-b');
+      // A category removed from the menu falls back to the first one.
+      expect(posCategoryFor(menu, 'c-gone'), 'c-a');
+      // No categories at all: null, which shows every product.
+      expect(posCategoryFor(const PosMenu(), null), isNull);
+    });
   });
 
   test('groupLinesBySeat: seats in order, unseated lines last as Shared', () {
