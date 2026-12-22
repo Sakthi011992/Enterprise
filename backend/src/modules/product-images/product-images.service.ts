@@ -4,6 +4,13 @@ import sharp from 'sharp';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BlobStorageService } from '../../common/storage/blob-storage.service';
 import { UnsplashAdapter } from './adapters/unsplash.adapter';
+import { TenantContext } from '../../common/tenancy/tenant-context';
+
+/** Tenant folder for product images, so tenants never share (or delete) each other's blobs (Dec 2026). */
+function productFolder(): string {
+  const tenantId = TenantContext.get()?.tenantId;
+  return tenantId ? `products/${tenantId}` : 'products';
+}
 
 @Injectable()
 export class ProductImagesService {
@@ -24,7 +31,7 @@ export class ProductImagesService {
 
   async uploadImage(productId: string, file: Express.Multer.File) {
     const buffer = await this.normalizeImage(file.buffer);
-    const stored = await this.blobs.store(buffer, { mimeType: 'image/webp', folder: 'products' });
+    const stored = await this.blobs.store(buffer, { mimeType: 'image/webp', folder: productFolder() });
     const isFirst = (await this.prisma.productImage.count({ where: { productId } })) === 0;
     return this.prisma.productImage.create({
       data: {
@@ -56,7 +63,7 @@ export class ProductImagesService {
     await this.unsplash.pingDownload(opts.downloadLocation);
     const raw = await this.unsplash.downloadBytes(opts.imageUrl);
     const buffer = await this.normalizeImage(raw);
-    const stored = await this.blobs.store(buffer, { mimeType: 'image/webp', folder: 'products' });
+    const stored = await this.blobs.store(buffer, { mimeType: 'image/webp', folder: productFolder() });
     const isFirst = (await this.prisma.productImage.count({ where: { productId } })) === 0;
     return this.prisma.productImage.create({
       data: {
