@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import * as XLSX from 'xlsx';
+import * as ExcelJS from 'exceljs';
+import { parseXlsx } from '../ai/sheet-parser';
 
 @Injectable()
 export class LocalisationService {
@@ -52,16 +53,21 @@ export class LocalisationService {
       description: k.description ?? '',
       value: k.values[0]?.value ?? '',
     }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, locale);
-    return Buffer.from(XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }));
+    // exceljs instead of the unmaintained xlsx package (Dec 2026).
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet(locale.slice(0, 31) || 'Sheet1');
+    ws.columns = [
+      { header: 'key', key: 'key' },
+      { header: 'description', key: 'description' },
+      { header: 'value', key: 'value' },
+    ];
+    ws.addRows(rows);
+    return Buffer.from(await wb.xlsx.writeBuffer());
   }
 
+  /** Reads the first sheet: a "key" column and a "value" column (header names, any case). */
   async importExcel(buffer: Buffer, locale: string) {
-    const wb = XLSX.read(buffer, { type: 'buffer' });
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json<{ key: string; value: string }>(ws);
+    const rows = await readKeyValueRows(buffer);
     let created = 0;
     let updated = 0;
     for (const row of rows) {
@@ -82,4 +88,22 @@ export class LocalisationService {
       update: { locale },
     });
   }
+}
+
+/** Rows of { key, value } from the first sheet of an .xlsx file (exceljs; Dec 2026). */
+export async function readKeyValueRows(buffer: Buffer): Promise<{ key: string; value: string }[]> {
+  let sheets;
+  try {
+    sheets = await parseXlsx(buffer);
+  } catch {
+    throw new BadRequestException('That spreadsheet could not be read');
+  }
+  const sheet = sheets[0];
+  if (!sheet) return [];
+  const col = (name: string) => sheet.headers.findIndex((h) => String(h).trim().toLowerCase() === name);
+  const k = col('key');
+  const v = col('value');
+  if (k < 0) throw new BadRequestException('The first sheet needs a "key" column');
+  const text = (c: unknown) => (c === null || c === undefined ? '' : String(c));
+  return sheet.rows.map((r) => ({ key: text(r[k]).trim(), value: v < 0 ? '' : text(r[v]) }));
 }
