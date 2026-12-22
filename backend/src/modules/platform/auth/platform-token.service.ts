@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import { PlatformConfig } from '../platform-config';
 import {
   PLATFORM_AUD,
@@ -23,14 +23,14 @@ export class PlatformTokenService {
   signAccess(claims: Omit<PlatformTokenClaims, 'typ'>): Promise<string> {
     return this.jwt.signAsync(
       { ...claims, typ: 'access' },
-      { secret: this.config.jwtSecret(), audience: PLATFORM_AUD, expiresIn: this.config.get('PLATFORM_ACCESS_EXPIRES', '15m') },
+      { secret: this.config.jwtSecret(), audience: PLATFORM_AUD, expiresIn: this.config.get('PLATFORM_ACCESS_EXPIRES', '15m') as JwtSignOptions['expiresIn'] },
     );
   }
 
   signRefresh(claims: Omit<PlatformTokenClaims, 'typ'>): Promise<string> {
     return this.jwt.signAsync(
       { ...claims, typ: 'refresh' },
-      { secret: this.config.refreshSecret(), audience: PLATFORM_AUD, expiresIn: this.config.get('PLATFORM_REFRESH_EXPIRES', '12h') },
+      { secret: this.config.refreshSecret(), audience: PLATFORM_AUD, expiresIn: this.config.get('PLATFORM_REFRESH_EXPIRES', '12h') as JwtSignOptions['expiresIn'] },
     );
   }
 

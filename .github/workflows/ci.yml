@@ -46,11 +46,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - name: Install
         run: set -o pipefail; { echo "## npm ci"; npm ci; } 2>&1 | tee -a "$LOG"
+      - name: Dependency advisories (warning only)
+        # Lists known advisories in production dependencies at high or critical. Does not fail the
+        # build yet: the remaining ones need the NestJS upgrade (Dec 2026 security review).
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
       - name: Prisma generate + migrate
         run: set -o pipefail; { echo "## prisma"; npx prisma validate && npx prisma generate && npx prisma migrate deploy; } 2>&1 | tee -a "$LOG"
       - name: Schema matches migrations
@@ -100,7 +105,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Install + build
         run: set -o pipefail; { if [ -f package-lock.json ]; then npm ci; else npm install; fi && npm run build; } 2>&1 | tee -a "$LOG"
       - name: Report failure on PR

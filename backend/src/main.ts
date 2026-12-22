@@ -19,6 +19,8 @@ async function bootstrap() {
   app.useLogger(logger);
   app.use(requestLogMiddleware(logger));
   const config = app.get(ConfigService);
+  // Express 5 parses query strings "simple" by default; keep the nested form (a[b]=c) the app was built with.
+  app.getHttpAdapter().getInstance().set('query parser', 'extended');
 
   const apiPrefix = config.get<string>('API_PREFIX', 'api');
   const apiVersion = config.get<string>('API_VERSION', 'v1');

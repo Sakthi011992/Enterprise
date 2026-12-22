@@ -77,8 +77,10 @@ export class StockSearchController {
   }
 
   @Public()
-  @Get('serve/:blobPath(*)')
-  async serve(@Param('blobPath') blobPath: string, @Res() res: Response) {
+  @Get('serve/*blobPath')
+  async serve(@Param('blobPath') blobPath: string | string[], @Res() res: Response) {
+    // Express 5 gives the wildcard as path segments.
+    blobPath = Array.isArray(blobPath) ? blobPath.join('/') : blobPath;
     const buffer = await this.svc.serveImage(blobPath);
     res.setHeader('Content-Type', 'image/webp');
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
