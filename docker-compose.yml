@@ -23,7 +23,9 @@ services:
       db:
         condition: service_healthy
     environment:
-      NODE_ENV: production
+      # Local trial only. A real deploy sets NODE_ENV=production and its own secrets:
+      # the API refuses to start in production with example or missing secrets.
+      NODE_ENV: development
       PORT: 3000
       DATABASE_URL: postgresql://postgres:postgres@db:5432/pos_billing?schema=public
       JWT_ACCESS_SECRET: change-me-access-secret

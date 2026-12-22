@@ -11,14 +11,24 @@ import { JsonLogger } from './common/logging/json-logger';
 import { requestLogMiddleware } from './common/logging/request-log.middleware';
 import { DiagnosticsService } from './modules/diagnostics/diagnostics.service';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
+import { assertProductionSecrets } from './common/security/production-secrets';
 
 async function bootstrap() {
+  // Security hardening (Dec 2026): never start production with missing or example secrets.
+  assertProductionSecrets(process.env);
   // Raw body needed for Razorpay webhook signature verification — must come before JSON parser
   const logger = new JsonLogger();
   const app = await NestFactory.create(AppModule, { rawBody: true, logger });
   app.useLogger(logger);
   app.use(requestLogMiddleware(logger));
   const config = app.get(ConfigService);
+
+  // Behind a load balancer (Render), req.ip must be the caller, not the proxy: rate limits
+  // and the platform IP allow-list read it. TRUST_PROXY = number of proxy hops (Render: 1).
+  const trustProxy = Number(config.get<string>('TRUST_PROXY', '0'));
+  if (Number.isInteger(trustProxy) && trustProxy > 0) {
+    app.getHttpAdapter().getInstance().set('trust proxy', trustProxy);
+  }
 
   const apiPrefix = config.get<string>('API_PREFIX', 'api');
   const apiVersion = config.get<string>('API_VERSION', 'v1');

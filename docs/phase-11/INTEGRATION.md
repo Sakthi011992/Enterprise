@@ -19,7 +19,7 @@ Workstreams S-A … S-H were merged into `phase-11-saas-monitoring-ai`. Details 
 ## Auth layering
 - **Tenant JWT:** `jwt.strategy.ts` → `assertNotPlatformToken` rejects `aud: platform`.
 - **Platform routes:** marked `@Public()` + `PlatformAuthGuard`.
-- **View-as tokens:** `ImpersonationReadOnlyGuard` (an APP_GUARD from DiagnosticsModule) refuses non-GET requests for `imp` tokens with 403 `READ_ONLY_SESSION`.
+- **View-as tokens:** `ImpersonationReadOnlyGuard` (an APP_GUARD from DiagnosticsModule) refuses non-GET requests for `imp` tokens with 403 `READ_ONLY_SESSION`. Since Dec 2026 the token also carries the support session id (`sid`), and the staff JWT strategy refuses it with 401 `SUPPORT_SESSION_ENDED` once that session is no longer ACTIVE (checked at most 30 s late).
 - **Guard order** (app.module): Jwt → Permission → FranchiseScope → Roles → EntitlementGuard.
 
 ## Behaviour worth knowing
@@ -39,7 +39,7 @@ Workstreams S-A … S-H were merged into `phase-11-saas-monitoring-ai`. Details 
 ## New env (see `backend/.env.example`)
 | Area | Variables |
 |---|---|
-| Platform | `PLATFORM_JWT_SECRET`, `PLATFORM_ALLOWED_IPS`, `PLATFORM_LEGAL_NAME`, `PLATFORM_GSTIN`, `PLATFORM_STATE_CODE`, `PLATFORM_ADDRESS`, `PLATFORM_INTERNAL_TENANTS` |
+| Platform | `PLATFORM_JWT_SECRET` (required in production since Dec 2026), `TRUST_PROXY`, `PLATFORM_ALLOWED_IPS`, `PLATFORM_LEGAL_NAME`, `PLATFORM_GSTIN`, `PLATFORM_STATE_CODE`, `PLATFORM_ADDRESS`, `PLATFORM_INTERNAL_TENANTS` |
 | Pass-through costs | `COST_PER_WHATSAPP`, `COST_PER_AI_CREDIT` |
 | Monitoring | `ALERT_WEBHOOK_URL`, `METRICS_TOKEN`, `LOG_LEVEL` |
 | AI | `ANTHROPIC_API_KEY`, `AI_MODEL`, `AI_PROVIDER` |

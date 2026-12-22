@@ -78,7 +78,7 @@ describe('ActionsService.viewAs', () => {
     s.printersAdmin.target = target;
     const r: any = await s.svc.viewAs('pu1', 's1');
     const [claims, opts] = s.jwt.signAsync.mock.calls[0] as unknown as [any, any];
-    expect(claims).toEqual({ sub: 'u1', username: 'admin', tenantId: 't1', outletId: 'o1', personaId: 'p1', personaKey: 'admin', tokenVersion: 3, imp: 'pu1' });
+    expect(claims).toEqual({ sub: 'u1', username: 'admin', tenantId: 't1', outletId: 'o1', personaId: 'p1', personaKey: 'admin', tokenVersion: 3, imp: 'pu1', sid: 's1' });
     expect(opts).toEqual({ secret: 'secret', expiresIn: 1800 });
     expect(r).toMatchObject({ accessToken: 'signed.jwt.token', readOnly: true, tenantId: 't1', outletId: 'o1' });
     expect(s.actions[0]).toMatchObject({ action: 'VIEW_AS', platformUserId: 'pu1' });

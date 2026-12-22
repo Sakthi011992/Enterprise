@@ -6,6 +6,7 @@ import { CreatePlatformUserDto, PlatformLoginDto, PlatformRefreshDto, PlatformVe
 import { CurrentPlatformUser, PlatformRoles } from './platform.decorators';
 import { PlatformAuthGuard } from './platform-auth.guard';
 import { ClientInfo, PlatformAuthService } from './platform-auth.service';
+import { AuthRateLimit } from '../../../common/security/rate-limit';
 
 const clientOf = (req: { ip?: string; headers?: Record<string, string | string[] | undefined> }): ClientInfo => ({
   ip: req.ip,
@@ -19,6 +20,7 @@ const clientOf = (req: { ip?: string; headers?: Record<string, string | string[]
 export class PlatformAuthController {
   constructor(private readonly auth: PlatformAuthService) {}
 
+  @AuthRateLimit()
   @Post('login')
   @HttpCode(200)
   @ApiOperation({ summary: 'Step 1: e-mail + password. Returns a challenge (TOTP_REQUIRED / TOTP_ENROL) or tokens with a valid X-Platform-Trust header' })
@@ -26,6 +28,7 @@ export class PlatformAuthController {
     return this.auth.login(dto.email, dto.password, trust, clientOf(req));
   }
 
+  @AuthRateLimit()
   @Post('verify')
   @HttpCode(200)
   @ApiOperation({ summary: 'Step 2: the 6-digit authenticator code' })

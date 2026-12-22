@@ -14,6 +14,7 @@ import {
 import { Public } from '../../common/decorators/public.decorator';
 import { AuthUser, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { LoginMethodService } from '../login-method/login-method.service';
+import { AuthRateLimit } from '../../common/security/rate-limit';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -25,6 +26,7 @@ export class AuthController {
   ) {}
 
   @Public()
+  @AuthRateLimit()
   @Post('login')
   @ApiOperation({ summary: 'Password login. Returns a session, or needsOutlet when the user must choose an outlet' })
   async login(@Body() dto: LoginDto) {
@@ -34,6 +36,7 @@ export class AuthController {
   }
 
   @Public()
+  @AuthRateLimit()
   @Post('select-outlet')
   @ApiOperation({ summary: 'Finish login by choosing an outlet (uses the selectionToken)' })
   selectOutlet(@Body() dto: SelectOutletDto) {
@@ -69,6 +72,7 @@ export class AuthController {
   }
 
   @Public()
+  @AuthRateLimit()
   @Post('forgot-password')
   @ApiOperation({ summary: 'Request a password reset link. Always returns success' })
   forgotPassword(@Body() dto: ForgotPasswordDto) {
@@ -76,6 +80,7 @@ export class AuthController {
   }
 
   @Public()
+  @AuthRateLimit()
   @Post('reset-password')
   @ApiOperation({ summary: 'Set a new password with a reset token' })
   resetPassword(@Body() dto: ResetPasswordDto) {
@@ -92,6 +97,7 @@ export class AuthController {
   }
 
   @Public()
+  @AuthRateLimit()
   @Post('pin/login')
   @ApiHeader({ name: 'X-Device-Key', required: true })
   @ApiOperation({ summary: 'Sign in with a 4-digit PIN on a registered device' })
