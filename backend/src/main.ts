@@ -4,6 +4,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { join } from 'path';
 import * as express from 'express';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
@@ -11,6 +12,7 @@ import { JsonLogger } from './common/logging/json-logger';
 import { requestLogMiddleware } from './common/logging/request-log.middleware';
 import { DiagnosticsService } from './modules/diagnostics/diagnostics.service';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
+import { corsOptions, edgeWarnings, helmetOptions, swaggerEnabled } from './common/security/http-hardening';
 
 async function bootstrap() {
   // Raw body needed for Razorpay webhook signature verification — must come before JSON parser
@@ -24,7 +26,10 @@ async function bootstrap() {
   const apiVersion = config.get<string>('API_VERSION', 'v1');
   app.setGlobalPrefix(`${apiPrefix}/${apiVersion}`);
 
-  app.enableCors({ origin: config.get('CORS_ORIGIN', '*') });
+  // Security hardening (Dec 2026): security headers, CORS limited to the app origins.
+  app.use(helmet(helmetOptions(process.env)));
+  app.enableCors(corsOptions(process.env));
+  for (const warning of edgeWarnings(process.env)) logger.warn(warning, 'Security');
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -44,19 +49,22 @@ async function bootstrap() {
   // The blob store (invoices, AI uploads, logos, product images) is not served as a folder (Dec 2026):
   // each kind of file has its own route that checks what may be shown, and to whom.
 
-  // Swagger
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('POS Billing API')
-    .setDescription('Point of Sale billing system API')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup(`${apiPrefix}/docs`, app, document);
+  // Swagger: the API map is not published in production unless SWAGGER_ENABLED=true.
+  const docsOn = swaggerEnabled(process.env);
+  if (docsOn) {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('POS Billing API')
+      .setDescription('Point of Sale billing system API')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup(`${apiPrefix}/docs`, app, document);
+  }
 
   const port = config.get<number>('PORT', 3000);
   await app.listen(port);
   Logger.log(`API running on http://localhost:${port}/${apiPrefix}/${apiVersion}`, 'Bootstrap');
-  Logger.log(`Swagger docs at http://localhost:${port}/${apiPrefix}/docs`, 'Bootstrap');
+  if (docsOn) Logger.log(`Swagger docs at http://localhost:${port}/${apiPrefix}/docs`, 'Bootstrap');
 }
 bootstrap();

@@ -57,6 +57,7 @@ Workstreams S-A … S-H were merged into `phase-11-saas-monitoring-ai`. Details 
 | Skyline | Enterprise | `skyline` / `Demo@12345` |
 
 ## Known gaps / follow-ups
+- Closed Dec 2026: the entitlement guard now refuses signed-in routes that are in no route list (403 `ROUTE_NOT_CLASSIFIED`, logged as `entitlements.route_unclassified`); `feature-routes.spec.ts` scans every controller under `src/`.
 - AI translations (`propose_translations`) are not built.
 - Price-rule date ranges from AI are ignored (PriceRule has days/times only).
 - There is no cancel-subscription endpoint, so churn stays 0. There are also no create-flag or deactivate-coupon endpoints.

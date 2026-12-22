@@ -52,6 +52,15 @@ async function failure(p: Promise<unknown>): Promise<HttpException> {
 const body = (e: HttpException) => e.getResponse() as { code: string; details?: Record<string, unknown> };
 
 describe('EntitlementGuard: features', () => {
+  it('refuses a signed-in route that is in no list with 403 ROUTE_NOT_CLASSIFIED (fail closed)', async () => {
+    const { run } = setup({ planKey: 'enterprise' });
+    const e = await failure(run({ method: 'GET', path: 'something-new/items' }));
+    expect(e.getStatus()).toBe(403);
+    expect(body(e).code).toBe('ROUTE_NOT_CLASSIFIED');
+    // Not signed in: the auth guards decide, this guard does not.
+    await expect(run({ method: 'GET', path: 'something-new/items', user: null })).resolves.toBe(true);
+  });
+
   it('lets core routes through on any plan', async () => {
     const { run } = setup({ planKey: 'starter' });
     await expect(run({ method: 'POST', path: 'orders' })).resolves.toBe(true);

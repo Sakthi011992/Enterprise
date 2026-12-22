@@ -1,4 +1,4 @@
-import { CanActivate, ExecutionContext, Injectable, NotFoundException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from '../../common/decorators/public.decorator';
 import { apiError } from '../../common/filters/api-error';
@@ -30,14 +30,16 @@ interface GuardRequest {
  * Global guard (registered after the auth, permission, franchise and roles guards). In order:
  *   1. SKIP routes (auth, subscription, entitlements, platform, support, diagnostics, metrics, health, webhooks): pass.
  *   2. `@Public()` handlers: only the public-feature check (feature off for that tenant: 404), nothing else.
- *   3. Feature: the route's feature must be in the plan (403 FEATURE_NOT_IN_PLAN `{ feature }`) and on at the caller's
- *      outlet (403 FEATURE_OFF_AT_OUTLET `{ feature }`). Core and unlisted routes have no feature check.
+ *   3. Unlisted routes (`unknown`): refused with 403 ROUTE_NOT_CLASSIFIED (fail closed, Dec 2026).
+ *      Feature: the route's feature must be in the plan (403 FEATURE_NOT_IN_PLAN `{ feature }`) and on at the caller's
+ *      outlet (403 FEATURE_OFF_AT_OUTLET `{ feature }`). Core routes have no feature check.
  *   4. Mode: READ_ONLY refuses writes (402 SUBSCRIPTION_READ_ONLY) except READ_ONLY_ALLOWED; SUSPENDED refuses
  *      everything (402 SUBSCRIPTION_SUSPENDED) except SUSPENDED_ALLOWED.
  * Entitlements come from a 60 s in-memory cache, so a request normally costs no query.
  */
 @Injectable()
 export class EntitlementGuard implements CanActivate {
+  private readonly logger = new Logger('EntitlementGuard');
   private publicCache = new Map<string, { at: number; hit: { tenantId: string; outletId: string } | null }>();
 
   constructor(
@@ -60,6 +62,13 @@ export class EntitlementGuard implements CanActivate {
 
     const user = req.user;
     if (!user?.tenantId) return true; // not authenticated: the auth guards already decided
+
+    // Fail closed (Dec 2026): a signed-in route that is in no list (skip, core or feature) is refused,
+    // so a new controller cannot slip past the plan check. feature-routes.spec.ts keeps every route listed.
+    if (route.kind === 'unknown') {
+      this.logger.warn(JSON.stringify({ msg: 'entitlements.route_unclassified', path, method: req.method }));
+      throw apiError(403, 'ROUTE_NOT_CLASSIFIED', 'This action is not available on your plan.');
+    }
 
     const e = await this.entitlements.forTenant(user.tenantId);
     const outletId = user.outletId ?? null;

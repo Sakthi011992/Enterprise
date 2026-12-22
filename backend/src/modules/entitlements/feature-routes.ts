@@ -3,7 +3,7 @@
  * leading slash, and may contain `:param` segments (a `:param` segment in a prefix matches any one segment).
  *
  * Every `@Controller('...')` path (and, for controllers with an empty path, every method route) under
- * `src/modules/**` must be covered by FEATURE_ROUTES, CORE_ROUTES or SKIP_ROUTES (feature-routes.spec.ts reads the
+ * `src/**` must be covered by FEATURE_ROUTES, CORE_ROUTES or SKIP_ROUTES (feature-routes.spec.ts reads the
  * controllers with fs). A request is matched against the three lists together and the LONGEST matching prefix wins, so
  * a specific feature entry (`tables/qr-sheet`) beats a broader core entry (`tables`). The same prefix must not appear
  * in two lists.
@@ -75,6 +75,7 @@ export const FEATURE_ROUTES: readonly RouteEntry[] = [
 /** Core POS routes: always allowed by plan (the mode check still applies). */
 export const CORE_ROUTES: readonly string[] = [
   'orders',
+  'themes', // src/themes (app look; listed since the guard fails closed, Dec 2026)
   'payments',
   'invoices',
   'reports',
