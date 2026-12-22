@@ -6,6 +6,8 @@
 # Free tier limits: the service sleeps after 15 minutes idle (the first request then
 # takes about a minute), and the free database expires 30 days after it is created.
 # Demo data and logins come from backend/prisma/seed.ts, seeded once on first boot.
+# Platform console users are never seeded with fixed passwords: they come from
+# PLATFORM_ADMIN_EMAIL / PLATFORM_ADMIN_PASSWORD (see prisma/platform-accounts.ts).
 services:
   - type: web
     name: enterprise-pos-demo
@@ -31,6 +33,15 @@ services:
         generateValue: true
       - key: PLATFORM_JWT_SECRET
         generateValue: true
+      # This deploy is a public demo: allow the demo seed (staff with demo passwords).
+      - key: SEED_DEMO_DATA
+        value: "true"
+      # Platform console sign-in. Render asks for these when the Blueprint is applied;
+      # the password must be at least 12 characters. Created on boot if missing.
+      - key: PLATFORM_ADMIN_EMAIL
+        sync: false
+      - key: PLATFORM_ADMIN_PASSWORD
+        sync: false
       - key: CORS_ORIGIN
         value: "*"
       - key: STORAGE_DRIVER

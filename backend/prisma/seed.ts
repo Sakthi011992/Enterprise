@@ -31,6 +31,8 @@ import { AccountingSetupService } from '../src/modules/accounting-config/account
 import { DEFAULT_HR_CONFIG } from '../src/modules/hr-config/hr-config.types';
 import { leaveYearOf, mondayOf, shiftInstants, weekDates } from '../src/modules/hr/hr-math';
 import { DEFAULT_GUEST_CONFIG, DEFAULT_STATIC_OTP } from '../src/modules/guest-config/guest-config.types';
+import { ensurePlatformAccounts, platformAccountsFromEnv, randomPassword } from './platform-accounts';
+import { assertDemoSeedAllowed } from './seed-guard';
 import { adjustPrice } from '../src/modules/multi-outlet/multi-outlet-math';
 import { MULTI_OUTLET_DEFAULTS } from '../src/modules/multi-outlet/multi-outlet-config.types';
 import { DEFAULT_ADDONS, DEFAULT_PLANS, FEATURE_CATALOG, LIMIT_KEYS } from '../src/modules/saas/saas-catalog';
@@ -1631,19 +1633,26 @@ async function seedSaasCatalog(): Promise<Map<string, string>> {
   return planIdByKey;
 }
 
-async function seedPlatformUsers(): Promise<void> {
-  const users: { email: string; name: string; password: string; role: 'SUPER_ADMIN' | 'SUPPORT' }[] = [
-    { email: 'superadmin@platform.local', name: 'Super Admin', password: 'Platform@123', role: 'SUPER_ADMIN' },
-    { email: 'support@platform.local', name: 'Support', password: 'Support@123', role: 'SUPPORT' },
-  ];
-  for (const u of users) {
-    // TOTP is not enrolled: the first sign-in enrols it.
-    await prisma.platformUser.upsert({
-      where: { email: u.email },
-      update: {},
-      create: { email: u.email, name: u.name, passwordHash: await bcrypt.hash(u.password, 10), role: u.role },
-    });
+/**
+ * Platform console users come from the environment, never from this file (see
+ * prisma/platform-accounts.ts). Outside production, when no PLATFORM_ADMIN_* is
+ * set, a Super Admin with a random password is created and the password is
+ * printed once so a developer can sign in.
+ */
+async function seedPlatformUsers(): Promise<string | null> {
+  const accounts = platformAccountsFromEnv(process.env);
+  let devNote: string | null = null;
+  if (!accounts.some((a) => a.role === 'SUPER_ADMIN') && process.env.NODE_ENV !== 'production') {
+    const email = 'superadmin@platform.local';
+    const exists = await prisma.platformUser.findUnique({ where: { email } });
+    if (!exists) {
+      const password = randomPassword();
+      accounts.push({ email, password, role: 'SUPER_ADMIN', name: 'Super Admin' });
+      devNote = `platform ${email} / ${password} (random, local only; TOTP enrols at first sign-in)`;
+    }
   }
+  await ensurePlatformAccounts(prisma, accounts);
+  return devNote;
 }
 
 interface SeedTenantDef {
@@ -1742,9 +1751,12 @@ async function seedSubscription(
   });
 }
 
+/** Set by seedSaas; printed in the final summary. */
+let platformLoginNote: string | null = null;
+
 async function seedSaas(tenantId: string, outletId: string, adminRoleId: string): Promise<void> {
   const planId = await seedSaasCatalog();
-  await seedPlatformUsers();
+  platformLoginNote = await seedPlatformUsers();
   const today = businessDateFor(new Date(), 'Asia/Kolkata', '00:00');
   const monthStart = `${today.slice(0, 8)}01`;
   const plan = (key: string): string => {
@@ -1892,6 +1904,7 @@ async function seedDiagnosticsDemo(tenantId: string, outletId: string): Promise<
 }
 
 async function main() {
+  assertDemoSeedAllowed(process.env);
   // Roles (legacy, kept until Phase 2)
   const adminRole = await prisma.role.upsert({
     where: { name: 'ADMIN' },
@@ -2190,7 +2203,7 @@ async function main() {
   // Phase 4 guest QR ordering (docs/phase-4/PLAN.md 2.1, 2.2)
   await seedGuestOrdering(userRole.id);
 
-  console.log(`Seed complete. Admin login: ${username} / ${password}. Demo: bartender1 / Bartender@123, PIN 2580; manager1, cashier1, captain1, waiter1, chef1, storekeeper1, riya (accountant), kiosk1 (password <Persona>@123). Phase 9: karthik (storekeeper) / Store@123 PIN 7813 and selvi (chef) / Chef@123 PIN 7824 at CK; gopal (franchise admin, POL only) / Franchise@123 PIN 7835. Phase 11: platform superadmin@platform.local / Platform@123 and support@platform.local / Support@123 (TOTP enrols at first sign-in); Hop House admin hop / Hop@12345; platform-demo admins taproom, dosacorner, skyline / Demo@12345. Guest static OTP: ${DEFAULT_STATIC_OTP}.`);
+  console.log(`Seed complete. Admin login: ${username} / ${password}. Demo: bartender1 / Bartender@123, PIN 2580; manager1, cashier1, captain1, waiter1, chef1, storekeeper1, riya (accountant), kiosk1 (password <Persona>@123). Phase 9: karthik (storekeeper) / Store@123 PIN 7813 and selvi (chef) / Chef@123 PIN 7824 at CK; gopal (franchise admin, POL only) / Franchise@123 PIN 7835. Phase 11: ${platformLoginNote ?? 'platform console users from PLATFORM_ADMIN_* / PLATFORM_SUPPORT_*'}; Hop House admin hop / Hop@12345; platform-demo admins taproom, dosacorner, skyline / Demo@12345. Guest static OTP: ${DEFAULT_STATIC_OTP}.`);
 }
 
 // Runs only when started directly (npm run seed, demo-start.sh), not when demo-activity imports the day-relative demos.

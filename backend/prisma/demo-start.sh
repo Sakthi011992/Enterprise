@@ -1,7 +1,8 @@
 #!/bin/sh
 # Start command for the hosted demo (render.yaml). Lives in prisma/ because the
 # runtime image copies that folder. Applies migrations, seeds the demo data once
-# (only when the database has no users yet), then starts the API.
+# (only when the database has no users yet), secures the platform console
+# accounts, then starts the API.
 set -e
 
 # Render sets RENDER_EXTERNAL_URL to the service's public https address.
@@ -22,6 +23,10 @@ else
   echo "Empty database; seeding demo data."
   node dist/prisma/seed.js
 fi
+
+# Every boot: switch off console users that still use an old default password,
+# and create the console users named in PLATFORM_ADMIN_* / PLATFORM_SUPPORT_*.
+node dist/prisma/secure-platform-accounts.js
 
 # Themes added to prisma/themes after the first seed (for example Frosted Glass).
 node dist/prisma/sync-themes.js

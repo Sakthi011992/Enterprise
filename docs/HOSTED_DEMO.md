@@ -22,6 +22,15 @@ The seed's demo accounts, for example `admin` / `Admin@123`, `cashier1` / `Cashi
 `manager1` / `Manager@123`. The full list is printed in the Render logs at first boot.
 This is demo data with published passwords: do not put real business data in it.
 
+**Platform console** (`/platform`) has no published login. Set `PLATFORM_ADMIN_EMAIL` and
+`PLATFORM_ADMIN_PASSWORD` (at least 12 characters) in Render's Environment tab; the console user is
+created on the next boot and enrols an authenticator app at first sign-in. Optionally add
+`PLATFORM_SUPPORT_EMAIL` / `PLATFORM_SUPPORT_PASSWORD` for a Support user. Every boot also switches
+off console users that still use a password from older versions of the seed.
+
+The demo seed only runs in production because `render.yaml` sets `SEED_DEMO_DATA=true`. A real
+deploy must not set it.
+
 ## Free tier limits
 
 - The API sleeps after 15 minutes idle; the first request after that takes about a minute.
