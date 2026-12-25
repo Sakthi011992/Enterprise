@@ -18,3 +18,6 @@ steps short and use demo personas by role, never passwords.
 | R8 | Day close | Order before and after midnight; close the day | Each order on the right business day; totals match | Web | Starter |
 | R9 | Theme | Every touched screen in light and dark | Text readable on glass, nothing invisible | All | Starter |
 | R10 | Layout | Every touched screen at 390, 1024 and 1440 wide | No overflow, cut-off totals or unreachable buttons | All | Starter |
+| R11 | Takeaway | Cashier: takeaway, add an item, pay without tapping Send | Kitchen gets the KOT (or Pay is blocked until sent); no paid order with unsent items | Web, tablet | 2026-12-21 full E2E (B-1) |
+| R12 | Guest links | Scan a printed table QR; open a queue and a booking WhatsApp link on the hosted web app | Guest page opens, not a 404 | Phone | 2026-12-21 full E2E (B-2) |
+| R13 | Roles | Manager opens every Settings entry | Either the screen works or a plain no-access message; never raw error text | Tablet, web | 2026-12-21 full E2E (B-4) |
