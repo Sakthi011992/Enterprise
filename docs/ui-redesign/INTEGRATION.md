@@ -73,9 +73,8 @@ overflowing in tight rows.
 
 ### Known gaps / follow-ups
 
-- WhatsApp and printed receipts after payment are not built: there is no
-  receipt-print or WhatsApp receipt in the backend yet. This needs a decision
-  (WhatsApp provider, customer consent) before building.
+- WhatsApp bill after payment: built in Dec 2026 (`docs/WHATSAPP_SETUP.md`).
+  A printed receipt after payment is still not built.
 - "Show on customer screen" is hidden until the Display Control Center exists.
 - The QR is static: the app cannot see that the guest paid. A payment-gateway
   dynamic QR with automatic confirmation is phase 2.

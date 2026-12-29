@@ -839,6 +839,7 @@ model Invoice {
   currencyCode     String                @default("INR")
   blobPath         String?
   contentHash      String?
+  publicToken      String?               @unique // guest bill page /bill/<token>; set when the bill is first shared
   issuedAt         DateTime              @default(now())
   voidedAt         DateTime?
   replacedById     String?               @unique
@@ -2226,6 +2227,7 @@ enum QueueMessageKind {
   STAFF_ROSTER
   ONLINE_OTP
   ONLINE_UPDATE
+  BILL_SHARED
 }
 
 enum QueueMessageChannel {
@@ -2287,11 +2289,13 @@ model QueueMessage {
   entryId       String?
   entry         QueueEntry?         @relation(fields: [entryId], references: [id], onDelete: SetNull)
   reservationId String? // plain id, no FK: messages survive reservation deletion
+  orderId       String? // BILL_SHARED: the order whose bill was sent (plain id, no FK)
   direction     String // "OUT" | "IN"
   channel       QueueMessageChannel @default(WHATSAPP)
   kind          QueueMessageKind? // OUT only
   toE164        String? // OUT; blanked with the entry phone
   body          String // rendered text (IN: the guest's text)
+  vars          Json? // template variables for messages with no queue entry or booking to rebuild them from
   locale        String              @default("en")
   status        QueueMessageStatus  @default(QUEUED)
   providerId    String? // provider message id (status webhooks match on it)
@@ -2305,6 +2309,7 @@ model QueueMessage {
   @@index([providerId])
   @@index([tenantId, entryId])
   @@index([reservationId])
+  @@index([orderId])
   @@map("queue_messages")
 }
 

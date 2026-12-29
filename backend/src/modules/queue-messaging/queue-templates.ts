@@ -31,6 +31,8 @@ const EN: Record<QueueMessageKind, string> = {
   // per event, composed by modules/online/notifier/online-messages.ts.
   ONLINE_OTP: 'Your {outlet} ordering code is {code}. It is valid for 5 minutes. Please do not share it with anyone.',
   ONLINE_UPDATE: 'Order {number} at {outlet}: {message} Track your order: {statusUrl}',
+  // Bill sharing (Dec 2026). Variables: {outlet} {number} {amount} {billUrl}; no guest name, the number may be anyone's.
+  BILL_SHARED: 'Thank you for visiting {outlet}. Your bill {number} for {amount} is here: {billUrl} . Please keep this link for your records.',
 };
 
 export const QUEUE_TEMPLATES: Record<TemplateLocale, Record<QueueMessageKind, string>> = {
@@ -48,6 +50,8 @@ export const TEMPLATE_KINDS: ReadonlySet<QueueMessageKind> = new Set<QueueMessag
   // to us in the last 24 h). Cancel, no-show and ack are replies or follow-ups sent as plain text.
   'RES_CONFIRMED',
   'RES_REMINDER',
+  // A guest who asks for the bill has usually never written to us, so it can only go out as a template.
+  'BILL_SHARED',
 ]);
 
 /** Order of the body parameters ({{1}}, {{2}}, ...) of each approved Meta template. */
@@ -59,7 +63,22 @@ export const TEMPLATE_PARAMS: Partial<Record<QueueMessageKind, string[]>> = {
   RES_CONFIRMED: ['name', 'party', 'outlet', 'date', 'time', 'statusUrl'],
   // WHATSAPP_TPL_RES_REMINDER: {{1}} party, {{2}} outlet, {{3}} time
   RES_REMINDER: ['party', 'outlet', 'time'],
+  BILL_SHARED: ['outlet', 'number', 'amount', 'billUrl'],
+  // Optional templates (Dec 2026): used when the name is set, otherwise plain text, which Meta only delivers when
+  // the guest wrote to us in the last 24 h. ONLINE_OTP is Meta's authentication template: its one value is the code.
+  RES_CANCELLED: ['outlet', 'date', 'time'],
+  RES_NO_SHOW: ['outlet', 'time'],
+  ONLINE_OTP: ['code'],
+  ONLINE_UPDATE: ['number', 'outlet', 'message', 'statusUrl'],
 };
+
+/**
+ * Makes a value safe as a template parameter: Meta refuses line breaks, tabs, runs of spaces and empty values.
+ * Example: templateParam('Priya\n  R') === 'Priya R'; templateParam('') === '-'.
+ */
+export function templateParam(value: string | undefined): string {
+  return (value ?? '').replace(/\s+/g, ' ').trim() || '-';
+}
 
 export function asLocale(locale: string | undefined): TemplateLocale {
   return locale === 'ta' || locale === 'hi' ? locale : 'en';

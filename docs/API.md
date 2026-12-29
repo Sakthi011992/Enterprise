@@ -347,3 +347,15 @@ Quantities are base units (ML, G, PC) as strings with 3 dp; money is a string wi
 ```
 
 `code` is always present: a stable machine-readable value, or a default derived from the status (for example `FORBIDDEN`). `details` is present only when the error carries extra data. Codes used in Phase 1: `INVALID_CREDENTIALS`, `NO_OUTLET_ACCESS`, `SELECTION_EXPIRED`, `RESET_TOKEN_INVALID`, `DEVICE_INVALID`, `PIN_INVALID`, `PIN_LOCKED`, `PIN_TOO_SIMPLE`, `PERMISSION_DENIED`, `LIMIT_EXCEEDED` (Phase 2), `LIMIT_NOT_SUPPORTED`, `UNKNOWN_PERMISSION`, `PERSONA_SYSTEM`, `PERSONA_IN_USE`, `OUTLET_CODE_TAKEN`, `DUPLICATE_OUTLET`, `DEFAULT_OUTLET_INVALID`, `INVALID_REFERENCE`.
+
+## Bill on WhatsApp (Dec 2026)
+
+| Endpoint | Access | Body | Returns |
+| --- | --- | --- | --- |
+| `POST /orders/:id/bill-link` | `sales.payments.take` EDIT | none | `{live, url, text, customerPhoneMasked, lastMessage}`; creates the guest link on first use. `live` is false while `WHATSAPP_DRIVER` is not `meta` |
+| `POST /orders/:id/whatsapp-bill` | `sales.payments.take` EDIT | `{phone?, consent: true}` | `{messageId, phoneMasked, status, createdAt, live}`; without `phone` the order's customer gets it |
+| `GET /public/bills/:publicToken` | public, 120/min per IP | none | the bill: seller, items, taxes, totals, payment methods |
+
+Errors: `CONSENT_REQUIRED`, `PHONE_REQUIRED`, `PHONE_INVALID` (400), `BILL_NOT_FOUND` (404), `BILL_NOT_PAID`, `BILL_NOT_OURS`
+(Swiggy / Zomato orders), `INVOICE_MISSING` (409), `BILL_SEND_LIMIT` (429, 5 sends per bill). The same bill to the same
+number within 60 seconds returns the first message instead of sending again.

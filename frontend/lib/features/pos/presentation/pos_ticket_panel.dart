@@ -5,6 +5,7 @@ import '../../../core/auth/permission_keys.dart';
 import '../../../core/auth/permissions.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/ui/ui.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../crm/presentation/pos_customer_chip.dart';
 import '../data/pos_models.dart';
 import 'dialogs/dialog_frame.dart';
@@ -26,6 +27,7 @@ class PosTicketActions {
     required this.onPrintBill,
     required this.onPay,
     required this.onCloseTable,
+    required this.onShareBill,
   });
 
   /// A line was tapped: the screen opens the line panel for it.
@@ -39,6 +41,7 @@ class PosTicketActions {
   final VoidCallback onPrintBill;
   final VoidCallback onPay;
   final VoidCallback onCloseTable;
+  final VoidCallback onShareBill;
 }
 
 /// The ticket (Dec 2026 redesign, pos-order-screen HANDOFF): header with the
@@ -92,6 +95,8 @@ class PosTicketPanel extends ConsumerWidget {
         _MenuAction('pos-menu-void', 'Void item', Icons.block, actions.onVoid),
       if (canEdit && order.type == OrderTypes.dineIn && order.status == OrderStatuses.paid)
         _MenuAction('pos-menu-close', 'Close table', Icons.check_circle_outline, actions.onCloseTable),
+      if (canPay && order.isPaid && order.invoiceNumber != null)
+        _MenuAction('pos-menu-share-bill', AppLocalizations.of(context).bill_action, Icons.send_to_mobile, actions.onShareBill),
     ];
 
     final showSend = canEdit && editable;

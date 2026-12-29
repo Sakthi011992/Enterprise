@@ -94,6 +94,7 @@ describe('OnlineNotifierService', () => {
       kind: 'ONLINE_UPDATE',
       toE164: '+919876543210',
       locale: 'en',
+      vars: expect.objectContaining({ number: 'W-0012', message: 'We have accepted your order. It will be ready by 8:40 pm.' }),
       body: expect.stringContaining('Order W-0012 at Pegs & Bottles: We have accepted your order. It will be ready by 8:40 pm.'),
     });
     expect((repo.createMessage.mock.calls[0] as any)[0].body).toContain(onlineStatusUrl('tok123'));

@@ -1,15 +1,22 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { forwardRef, Logger, Module } from '@nestjs/common';
 import { QUEUE_INBOUND } from '../queue/queue.types';
 import { QueueConfigModule } from '../queue-config/queue-config.module';
 import { QueueModule } from '../queue/queue.module';
 import { LogMessageProvider } from './providers/log.provider';
-import { MessageProvider, QUEUE_SMS_PROVIDER, QUEUE_WHATSAPP_PROVIDER } from './providers/message-provider';
+import { MessageProvider, whatsappIsLive, QUEUE_SMS_PROVIDER, QUEUE_WHATSAPP_PROVIDER } from './providers/message-provider';
 import { MetaWhatsAppProvider } from './providers/meta.provider';
 import { QueueInboundService } from './queue-inbound.service';
 import { QueueMessagingRepository } from './queue-messaging.repository';
 import { QueueMessagingService } from './queue-messaging.service';
 import { QueueSenderService } from './queue-sender.service';
 import { WhatsAppWebhookController } from './whatsapp-webhook.controller';
+
+function metaProvider(): MetaWhatsAppProvider {
+  const meta = new MetaWhatsAppProvider();
+  const missing = meta.missingConfig();
+  if (missing.length) new Logger('MetaWhatsApp').warn(`WhatsApp is on but not fully set up. Empty: ${missing.join(', ')}`);
+  return meta;
+}
 
 /**
  * Walk-in queue messaging (PLAN 2.5): outbox, drivers, sender job, WhatsApp webhook, inbound replies.
@@ -29,9 +36,7 @@ import { WhatsAppWebhookController } from './whatsapp-webhook.controller';
       provide: QUEUE_WHATSAPP_PROVIDER,
       inject: [QueueMessagingRepository],
       useFactory: (repo: QueueMessagingRepository): MessageProvider =>
-        (process.env.WHATSAPP_DRIVER ?? 'log') === 'meta'
-          ? new MetaWhatsAppProvider()
-          : new LogMessageProvider('WHATSAPP', repo),
+        whatsappIsLive() ? metaProvider() : new LogMessageProvider('WHATSAPP', repo),
     },
     {
       provide: QUEUE_SMS_PROVIDER,

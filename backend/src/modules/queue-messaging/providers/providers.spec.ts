@@ -1,4 +1,5 @@
 import { LogMessageProvider } from './log.provider';
+import { PermanentSendError } from './message-provider';
 import { MetaWhatsAppProvider } from './meta.provider';
 
 describe('LogMessageProvider', () => {
@@ -33,6 +34,7 @@ describe('MetaWhatsAppProvider', () => {
     WHATSAPP_TPL_NO_SHOW: 'queue_noshow',
     WHATSAPP_TPL_RES_CONFIRMED: 'res_confirmed',
     WHATSAPP_TPL_RES_REMINDER: 'res_reminder',
+    WHATSAPP_TPL_LANGS: 'en,hi',
   } as NodeJS.ProcessEnv;
   let fetchMock: jest.Mock;
   const realFetch = global.fetch;
@@ -53,7 +55,7 @@ describe('MetaWhatsAppProvider', () => {
     });
     expect(r).toEqual({ providerId: 'wamid.1' });
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('https://graph.facebook.com/v20.0/123/messages');
+    expect(url).toBe('https://graph.facebook.com/v25.0/123/messages');
     expect(init.method).toBe('POST');
     expect(init.headers.Authorization).toBe('Bearer tok');
     expect(JSON.parse(init.body)).toEqual({
@@ -122,5 +124,60 @@ describe('MetaWhatsAppProvider', () => {
     await expect(new MetaWhatsAppProvider({} as NodeJS.ProcessEnv).send('+91', 'x', { kind: 'HELP', locale: 'en', vars: {} })).rejects.toThrow(
       /not set/,
     );
+  });
+
+  const lastBody = () => JSON.parse(fetchMock.mock.calls[fetchMock.mock.calls.length - 1][1].body);
+
+  it('sends BILL_SHARED as its template, and never as text when the template is missing', async () => {
+    const vars = { outlet: 'P&B', number: 'INV-1', amount: '₹540.00', billUrl: 'https://x/#/bill/t' };
+    await new MetaWhatsAppProvider({ ...env, WHATSAPP_TPL_BILL: 'bill_ready' }).send('+91', 'x', { kind: 'BILL_SHARED', locale: 'en', vars });
+    expect(lastBody().template.name).toBe('bill_ready');
+    expect(lastBody().template.components[0].parameters.map((x: any) => x.text)).toEqual(['P&B', 'INV-1', '₹540.00', 'https://x/#/bill/t']);
+    await expect(new MetaWhatsAppProvider(env).send('+91', 'x', { kind: 'BILL_SHARED', locale: 'en', vars })).rejects.toThrow(/WHATSAPP_TPL_BILL is not set/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts an OTP in the body and the copy button of the authentication template; text without one', async () => {
+    const opts = { kind: 'ONLINE_OTP' as const, locale: 'en', vars: { outlet: 'P&B', code: '482913' } };
+    await new MetaWhatsAppProvider({ ...env, WHATSAPP_TPL_ONLINE_OTP: 'otp' }).send('+91', 'x', opts);
+    const code = [{ type: 'text', text: '482913' }];
+    expect(lastBody().template.components).toEqual([
+      { type: 'body', parameters: code },
+      { type: 'button', sub_type: 'url', index: '0', parameters: code },
+    ]);
+    await new MetaWhatsAppProvider(env).send('+91', 'x', opts);
+    expect(lastBody().type).toBe('text');
+  });
+
+  it('uses a cancel template when one is set', async () => {
+    const vars = { outlet: 'P&B', date: 'Sat, 5 Dec', time: '21:30' };
+    await new MetaWhatsAppProvider({ ...env, WHATSAPP_TPL_RES_CANCELLED: 'res_cancelled' }).send('+91', 'x', { kind: 'RES_CANCELLED', locale: 'en', vars });
+    expect(lastBody().template.components[0].parameters.map((x: any) => x.text)).toEqual(['P&B', 'Sat, 5 Dec', '21:30']);
+  });
+
+  it('falls back to an approved language, and cleans values Meta would refuse', async () => {
+    const p = new MetaWhatsAppProvider({ ...env, WHATSAPP_TPL_LANGS: undefined });
+    await p.send('+91', 'x', { kind: 'NO_SHOW', locale: 'ta', vars: { token: 'W\n\t 1', outlet: ' ' } });
+    expect(lastBody().template.language.code).toBe('en');
+    expect(lastBody().template.components[0].parameters.map((x: any) => x.text)).toEqual(['W 1', '-']);
+  });
+
+  it('gives up at once on errors a retry cannot fix, and retries the rest', async () => {
+    const p = new MetaWhatsAppProvider(env);
+    const fail = async (status: number, body: string) => {
+      fetchMock.mockResolvedValueOnce({ ok: false, status, text: async () => body });
+      return p.send('+91', 'x', { kind: 'HELP', locale: 'en', vars: {} }).catch((e) => e);
+    };
+    const coded = (code: number) => JSON.stringify({ error: { code, message: 'm' } });
+    for (const code of [190, 131026, 132001]) expect(await fail(400, coded(code))).toBeInstanceOf(PermanentSendError);
+    for (const e of [await fail(400, coded(131056)), await fail(503, coded(190)), await fail(502, '<html>')]) {
+      expect(e).toBeInstanceOf(Error);
+      expect(e).not.toBeInstanceOf(PermanentSendError);
+    }
+  });
+
+  it('lists what is still missing from the setup', () => {
+    expect(new MetaWhatsAppProvider(env).missingConfig()).toEqual(expect.arrayContaining(['WHATSAPP_APP_SECRET', 'WHATSAPP_TPL_BILL']));
+    expect(new MetaWhatsAppProvider(env).missingConfig()).not.toContain('WHATSAPP_TOKEN');
   });
 });

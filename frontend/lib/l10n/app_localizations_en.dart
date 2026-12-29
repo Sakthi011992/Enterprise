@@ -11347,4 +11347,134 @@ class AppLocalizationsEn extends AppLocalizations {
   String plt_banner_ends_in(String time) {
     return 'Ends in $time · everything is logged';
   }
+
+  @override
+  String get bill_action => 'WhatsApp bill';
+
+  @override
+  String get bill_title => 'Send bill on WhatsApp';
+
+  @override
+  String get bill_phone => 'Guest\'s mobile number';
+
+  @override
+  String bill_phone_on_file(String phone) {
+    return 'Leave empty to use the customer\'s number, $phone';
+  }
+
+  @override
+  String get bill_consent => 'The guest asked for the bill on WhatsApp';
+
+  @override
+  String get bill_send => 'Send';
+
+  @override
+  String get bill_close => 'Close';
+
+  @override
+  String get bill_open_whatsapp => 'Open WhatsApp';
+
+  @override
+  String get bill_not_live =>
+      'The venue\'s WhatsApp number is not connected yet. Open WhatsApp sends the bill from this device instead.';
+
+  @override
+  String get bill_open_failed => 'Could not open WhatsApp on this device.';
+
+  @override
+  String bill_sent(String phone) {
+    return 'Sending the bill to $phone';
+  }
+
+  @override
+  String bill_last(String phone, String status) {
+    return 'Last sent to $phone: $status';
+  }
+
+  @override
+  String get bill_status_queued => 'sending';
+
+  @override
+  String get bill_status_sent => 'sent';
+
+  @override
+  String get bill_status_delivered => 'delivered';
+
+  @override
+  String get bill_status_read => 'read';
+
+  @override
+  String get bill_status_failed => 'not delivered';
+
+  @override
+  String bill_pub_invoice(String number) {
+    return 'Invoice $number';
+  }
+
+  @override
+  String bill_pub_order(String number) {
+    return 'Order $number';
+  }
+
+  @override
+  String bill_pub_table(String name) {
+    return 'Table $name';
+  }
+
+  @override
+  String get bill_pub_paid => 'Paid';
+
+  @override
+  String get bill_pub_refunded => 'Refunded';
+
+  @override
+  String get bill_pub_cancelled => 'Cancelled';
+
+  @override
+  String get bill_pub_subtotal => 'Subtotal';
+
+  @override
+  String get bill_pub_discount => 'Discount';
+
+  @override
+  String get bill_pub_service => 'Service charge';
+
+  @override
+  String get bill_pub_round_off => 'Round off';
+
+  @override
+  String get bill_pub_total => 'Total';
+
+  @override
+  String get bill_pub_tip => 'Tip';
+
+  @override
+  String bill_pub_paid_by(String method) {
+    return 'Paid by $method';
+  }
+
+  @override
+  String get bill_pub_refund => 'Refund';
+
+  @override
+  String get bill_pub_cash => 'cash';
+
+  @override
+  String get bill_pub_card => 'card';
+
+  @override
+  String get bill_pub_other => 'other';
+
+  @override
+  String get bill_pub_not_found => 'Bill not found';
+
+  @override
+  String get bill_pub_not_found_body =>
+      'Check the link in your WhatsApp message, or ask the venue to send it again.';
+
+  @override
+  String get bill_pub_error => 'Could not load the bill';
+
+  @override
+  String get bill_pub_retry => 'Try again';
 }
