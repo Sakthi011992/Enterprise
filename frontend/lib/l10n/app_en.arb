@@ -7058,5 +7058,95 @@
         "type": "String"
       }
     }
-  }
+  },
+  "bill_action": "WhatsApp bill",
+  "bill_title": "Send bill on WhatsApp",
+  "bill_phone": "Guest's mobile number",
+  "bill_phone_on_file": "Leave empty to use the customer's number, {phone}",
+  "@bill_phone_on_file": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "bill_consent": "The guest asked for the bill on WhatsApp",
+  "bill_send": "Send",
+  "bill_close": "Close",
+  "bill_open_whatsapp": "Open WhatsApp",
+  "bill_not_live": "The venue's WhatsApp number is not connected yet. Open WhatsApp sends the bill from this device instead.",
+  "bill_open_failed": "Could not open WhatsApp on this device.",
+  "bill_sent": "Sending the bill to {phone}",
+  "@bill_sent": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "bill_last": "Last sent to {phone}: {status}",
+  "@bill_last": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "bill_status_queued": "sending",
+  "bill_status_sent": "sent",
+  "bill_status_delivered": "delivered",
+  "bill_status_read": "read",
+  "bill_status_failed": "not delivered",
+  "bill_pub_invoice": "Invoice {number}",
+  "@bill_pub_invoice": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "bill_pub_order": "Order {number}",
+  "@bill_pub_order": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "bill_pub_table": "Table {name}",
+  "@bill_pub_table": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bill_pub_paid": "Paid",
+  "bill_pub_refunded": "Refunded",
+  "bill_pub_cancelled": "Cancelled",
+  "bill_pub_subtotal": "Subtotal",
+  "bill_pub_discount": "Discount",
+  "bill_pub_service": "Service charge",
+  "bill_pub_round_off": "Round off",
+  "bill_pub_total": "Total",
+  "bill_pub_tip": "Tip",
+  "bill_pub_paid_by": "Paid by {method}",
+  "@bill_pub_paid_by": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bill_pub_refund": "Refund",
+  "bill_pub_cash": "cash",
+  "bill_pub_card": "card",
+  "bill_pub_other": "other",
+  "bill_pub_not_found": "Bill not found",
+  "bill_pub_not_found_body": "Check the link in your WhatsApp message, or ask the venue to send it again.",
+  "bill_pub_error": "Could not load the bill",
+  "bill_pub_retry": "Try again"
 }

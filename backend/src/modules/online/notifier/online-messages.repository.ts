@@ -8,8 +8,8 @@ import { PrismaService } from '../../../prisma/prisma.service';
 export class OnlineMessagesRepository {
   constructor(private prisma: PrismaService) {}
 
-  /** A QUEUED outbox row; the Phase 5 sender delivers it as a session text (neither entry nor booking). */
-  createMessage(data: { tenantId: string; kind: QueueMessageKind; toE164: string; body: string; locale: string }) {
+  /** A QUEUED outbox row; the Phase 5 sender rebuilds the template from `vars` (neither entry nor booking). */
+  createMessage(data: { tenantId: string; kind: QueueMessageKind; toE164: string; body: string; locale: string; vars: Record<string, string> }) {
     return this.prisma.queueMessage.create({
       data: { ...data, entryId: null, reservationId: null, channel: 'WHATSAPP', direction: 'OUT', status: 'QUEUED' },
     });

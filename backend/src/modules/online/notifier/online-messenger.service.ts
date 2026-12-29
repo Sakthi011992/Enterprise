@@ -9,7 +9,7 @@ export class OnlineMessenger {
 
   /** ONLINE_OTP: variables {outlet} {code}. */
   async sendOtp(tenantId: string, toE164: string, vars: { outlet: string; code: string }): Promise<void> {
-    await this.repo.createMessage({ tenantId, kind: 'ONLINE_OTP', toE164, body: renderTemplate('ONLINE_OTP', 'en', vars), locale: 'en' });
+    await this.repo.createMessage({ tenantId, kind: 'ONLINE_OTP', toE164, body: renderTemplate('ONLINE_OTP', 'en', vars), locale: 'en', vars });
   }
 
   /** ONLINE_UPDATE: variables {number} {outlet} {message} {statusUrl}. */
@@ -18,6 +18,6 @@ export class OnlineMessenger {
     toE164: string,
     vars: { number: string; outlet: string; message: string; statusUrl: string },
   ): Promise<void> {
-    await this.repo.createMessage({ tenantId, kind: 'ONLINE_UPDATE', toE164, body: renderTemplate('ONLINE_UPDATE', 'en', vars), locale: 'en' });
+    await this.repo.createMessage({ tenantId, kind: 'ONLINE_UPDATE', toE164, body: renderTemplate('ONLINE_UPDATE', 'en', vars), locale: 'en', vars });
   }
 }

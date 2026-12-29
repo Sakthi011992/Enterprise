@@ -21,6 +21,10 @@ void showAppToast(
   messenger.showSnackBar(
     SnackBar(
       behavior: SnackBarBehavior.floating,
+      // Flutter keeps a snack bar with an action open until it is tapped, which would cover the till's buttons after
+      // every payment. It closes by itself here, with a little more time to reach the action.
+      persist: false,
+      duration: Duration(seconds: actionLabel == null ? 4 : 8),
       backgroundColor: t.color.background.inverse,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(t.radius.md)),
       content: Text(

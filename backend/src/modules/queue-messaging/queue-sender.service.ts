@@ -10,7 +10,7 @@ import { QueueService } from '../queue/queue.service';
 import { reservationVars } from '../reservations/reservation-vars';
 import { QueueMessagingRepository } from './queue-messaging.repository';
 import { statusUrlFor } from './queue-messaging.service';
-import { MessageProvider, QUEUE_SMS_PROVIDER, QUEUE_WHATSAPP_PROVIDER } from './providers/message-provider';
+import { MessageProvider, PermanentSendError, QUEUE_SMS_PROVIDER, QUEUE_WHATSAPP_PROVIDER } from './providers/message-provider';
 
 export const SENDER_INTERVAL_MS = 5_000;
 export const SENDER_BATCH = 20;
@@ -79,7 +79,7 @@ export class QueueSenderService implements OnModuleInit, OnModuleDestroy {
       if (row.channel !== 'SMS') metered = await this.meterWhatsapp(row.tenantId); // Phase 11 S-C
       const entry = row.entryId ? await this.repo.findEntry(row.entryId) : null;
       const reservation = !entry && row.reservationId ? await this.repo.findReservation(row.reservationId) : null;
-      const vars = entry ? await this.varsFor(row, entry) : reservation ? await this.reservationVarsFor(reservation) : {};
+      const vars = entry ? await this.varsFor(row, entry) : reservation ? await this.reservationVarsFor(reservation) : storedVars(row.vars);
       const provider = row.channel === 'SMS' ? this.sms : this.whatsapp;
       const { providerId } = await provider.send(row.toE164, row.body, { kind: row.kind, locale: row.locale, vars });
       await this.repo.markSent(row.id, providerId);
@@ -87,7 +87,7 @@ export class QueueSenderService implements OnModuleInit, OnModuleDestroy {
     } catch (e) {
       if (metered) await this.limits?.refund(row.tenantId, 'whatsapp_messages', 1).catch(() => undefined);
       const msg = ((e as Error).message ?? 'send failed').slice(0, 300);
-      if (e instanceof NonRetryable || attempts >= MAX_ATTEMPTS) {
+      if (e instanceof NonRetryable || e instanceof PermanentSendError || attempts >= MAX_ATTEMPTS) {
         await this.repo.markFailed(row.id, msg);
         this.logger.warn(`Queue message ${row.id} failed for good after ${attempts} attempt(s): ${msg}`);
         if (row.channel === 'WHATSAPP') void this.diagnostics?.record({ tenantId: row.tenantId, source: 'WHATSAPP', severity: 'ERROR', code: 'WHATSAPP_SEND_FAILED', message: `WhatsApp message failed after ${attempts} attempt(s): ${msg}` });
@@ -171,3 +171,9 @@ export class QueueSenderService implements OnModuleInit, OnModuleDestroy {
 }
 
 class NonRetryable extends Error {}
+
+/** Variables saved with the message (bills, online orders). Anything that is not a plain text map is ignored. */
+function storedVars(json: unknown): Record<string, string> {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return {};
+  return Object.fromEntries(Object.entries(json).filter((e): e is [string, string] => typeof e[1] === 'string'));
+}

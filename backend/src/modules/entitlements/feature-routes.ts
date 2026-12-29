@@ -77,6 +77,7 @@ export const CORE_ROUTES: readonly string[] = [
   'orders',
   'payments',
   'invoices',
+  'public/bills', // guest bill page (WhatsApp bill sharing)
   'reports',
   'day-close',
   'cash-drawer',

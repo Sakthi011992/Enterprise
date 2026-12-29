@@ -1,5 +1,6 @@
 jest.mock('../queue/queue.service', () => ({ QueueService: class {} }), { virtual: true });
 import { BACKOFF_MS, QueueSenderService, STUCK_AFTER_MS } from './queue-sender.service';
+import { PermanentSendError } from './providers/message-provider';
 import { DEFAULT_QUEUE_CONFIG } from '../queue-config/queue-config.types';
 
 const now = new Date('2026-11-30T15:00:00Z');
@@ -188,5 +189,20 @@ describe('QueueSenderService staff roster rows', () => {
     await s.svc.runOnce(now);
     expect(s.repo.markFailed).toHaveBeenCalled();
     expect(s.repo.createMessage).not.toHaveBeenCalled();
+  });
+
+  it('passes stored variables for a message with no entry or booking (a bill)', async () => {
+    const vars = { outlet: 'P&B', number: 'INV-1', amount: '₹540.00', billUrl: 'u' };
+    const s = setup([row({ entryId: null, reservationId: null, kind: 'BILL_SHARED', vars })]);
+    await s.svc.runOnce(now);
+    expect(s.wa.send).toHaveBeenCalledWith('+919876543210', 'hello', { kind: 'BILL_SHARED', locale: 'en', vars });
+  });
+
+  it('does not retry a permanent provider error', async () => {
+    const s = setup([row()]);
+    s.wa.send.mockRejectedValueOnce(new PermanentSendError('Meta HTTP 400 (code 131026)'));
+    await s.svc.runOnce(now);
+    expect(s.repo.markFailed).toHaveBeenCalledWith('m1', expect.stringContaining('131026'));
+    expect(s.repo.markRetry).not.toHaveBeenCalled();
   });
 });

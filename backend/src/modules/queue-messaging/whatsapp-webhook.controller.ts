@@ -1,4 +1,4 @@
-import { Controller, Get, Headers, Logger, Post, Query, Req, Res, RawBodyRequest } from '@nestjs/common';
+import { Controller, Get, Headers, HttpCode, Logger, Post, Query, Req, Res, RawBodyRequest } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { Public } from '../../common/decorators/public.decorator';
 import { apiError } from '../../common/filters/api-error';
@@ -10,7 +10,7 @@ import { verifyWhatsAppSignature } from './whatsapp-signature';
 interface MetaStatus {
   id?: string;
   status?: string;
-  errors?: { title?: string; message?: string }[];
+  errors?: { code?: number; title?: string; message?: string }[];
 }
 interface MetaMessage {
   from?: string;
@@ -48,6 +48,7 @@ export class WhatsAppWebhookController {
   }
 
   @Post()
+  @HttpCode(200) // Meta's webhook docs ask for 200; Nest answers a POST with 201 by default
   async receive(
     @Req() req: RawBodyRequest<Request>,
     @Headers('x-hub-signature-256') signature: string | undefined,
@@ -88,7 +89,10 @@ export class WhatsAppWebhookController {
     else if (st.status === 'read') await this.repo.advanceStatus(st.id, 'READ');
     else if (st.status === 'failed') {
       const err = st.errors?.[0];
-      await this.repo.advanceStatus(st.id, 'FAILED', err?.title ?? err?.message ?? 'Delivery failed');
+      // The code is what Meta's help pages are indexed by (131026 = not on WhatsApp, 131042 = no payment method).
+      const reason = `${err?.code ? `Meta ${err.code}: ` : ''}${err?.title ?? err?.message ?? 'Delivery failed'}`;
+      this.logger.warn(`WhatsApp could not deliver message ${st.id}: ${reason}`);
+      await this.repo.advanceStatus(st.id, 'FAILED', reason);
     }
   }
 }

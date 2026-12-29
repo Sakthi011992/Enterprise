@@ -117,8 +117,8 @@ and replies go to `POST /api/v1/queue/dev/inbound {phone, text}`.
 
 ## Known gaps
 
-- **No real WhatsApp send yet.** The Meta driver is tested only against a mocked `fetch`. Switch to
-  `WHATSAPP_DRIVER=meta` once the account and templates exist (PLAN Q-1). SMS fallback is log-only.
+- **No real WhatsApp send yet.** The Meta driver was brought up to date in Dec 2026 but is still tested only against
+  a stand-in for Meta. To go live follow `docs/WHATSAPP_SETUP.md`. SMS fallback is log-only.
 - Seating a party with a linked tab isn't atomic: the tab move commits in its own transaction before the entry is
   marked Seated.
 - Seating without a tab only marks the table OCCUPIED. Covers are set when the POS opens the order.

@@ -62,6 +62,7 @@ import { ExpensesModule } from './modules/accounting/expenses/expenses.module'; 
 import { CashModule } from './modules/accounting/cash/cash.module'; // Phase 7 A-C
 import { ReceivablesModule } from './modules/accounting/receivables/receivables.module'; // Phase 7 A-C
 import { QueueConfigModule } from './modules/queue-config/queue-config.module';
+import { BillShareModule } from './modules/bill-share/bill-share.module';
 import { QueueMessagingModule } from './modules/queue-messaging/queue-messaging.module';
 import { QueueModule } from './modules/queue/queue.module';
 import { GuestAuthModule } from './modules/guest-auth/guest-auth.module';
@@ -142,6 +143,7 @@ import { SubscriptionModule } from './modules/subscription/subscription.module';
     QueueConfigModule,
     QueueMessagingModule,
     QueueModule,
+    BillShareModule, // Dec 2026: bill on WhatsApp + guest bill page
     // Phase 6. Config modules first: literal `config` paths must register before `:id` routes.
     CrmConfigModule,
     ReservationConfigModule,

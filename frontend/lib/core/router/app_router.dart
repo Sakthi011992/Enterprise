@@ -8,6 +8,7 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/outlet_picker_screen.dart';
 import '../../features/auth/presentation/pin_login_screen.dart';
 import '../../features/auth/presentation/reset_password_screen.dart';
+import '../../features/bill_share/presentation/public_bill_screen.dart';
 import '../../features/branding/presentation/branding_screen.dart';
 import '../../features/dev/component_gallery_screen.dart';
 import '../../features/floor/presentation/floor_plan_screen.dart';
@@ -144,6 +145,9 @@ bool isBookingPublicPath(String path) =>
 bool isOrderPublicPath(String path) =>
     RegExp(r'^/o/s/[^/]+/?$').hasMatch(path) || RegExp(r'^/o/[^/]+/?$').hasMatch(path);
 
+/// Guest bill page from the WhatsApp message (Dec 2026): `/bill/:publicToken`, no login.
+bool isBillPublicPath(String path) => RegExp(r'^/bill/[^/]+/?$').hasMatch(path);
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.onDispose(refresh.dispose);
@@ -176,6 +180,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     if (isBookingPublicPath(path)) return null;
     // phase 10 N-G: own online ordering and tracking pages.
     if (isOrderPublicPath(path)) return null;
+    if (isBillPublicPath(path)) return null;
     // phase 11 S-F: Platform console pages use their own session, not the venue one.
     if (isPlatformPath(path)) {
       final platform = ref.read(platformSessionProvider.notifier);
@@ -265,6 +270,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/book/:outletCode',
         builder: (_, state) => PublicBookingScreen(outletCode: state.pathParameters['outletCode']!),
+      ),
+      GoRoute(
+        path: '/bill/:publicToken',
+        builder: (_, state) => PublicBillScreen(publicToken: state.pathParameters['publicToken']!),
       ),
       // phase 10 N-G: own online ordering, public, outside the shell. Longer path first.
       GoRoute(

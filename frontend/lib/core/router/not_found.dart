@@ -7,11 +7,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 /// Public pages a guest reaches from a link we sent: table QR, queue and
-/// booking status, online order tracking, password reset. At most one stray
+/// booking status, online order tracking, a shared bill, password reset. At most one stray
 /// segment may come first (the repository name, `index.html`), so staff routes
 /// are never mistaken for these.
 final _publicRoutes = [
-  RegExp(r'^(?:/[^/]+)?(/(?:t|q/s|book/s|o/s)/[^/]+)$'),
+  RegExp(r'^(?:/[^/]+)?(/(?:t|q/s|book/s|o/s|bill)/[^/]+)$'),
   RegExp(r'^(?:/[^/]+)?(/(?:q|book|o)/[^/]+)$'),
   RegExp(r'^(?:/[^/]+)?(/(?:reset-password|forgot-password))$'),
 ];

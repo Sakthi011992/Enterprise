@@ -8,6 +8,8 @@ import '../../../core/auth/permission_keys.dart';
 import '../../../core/auth/permissions.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/ui/ui.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../bill_share/presentation/share_bill_dialog.dart';
 import '../../crm/data/crm_providers.dart';
 import '../../crm/domain/pay_extras.dart';
 import '../../crm/presentation/crm_l10n.dart';
@@ -353,14 +355,17 @@ class _PayScreenState extends ConsumerState<PayScreen> {
       });
       final change = result.changeValue;
       final changeText = change > 0 ? ' Change ${formatWire(result.change, alwaysPaise: true)}.' : '';
+      // The guest asks for the bill right after paying, so offer it here.
+      final shareBill = result.order.invoiceNumber == null ? null : shareBillAction(context, widget.orderId);
+      final shareLabel = shareBill == null ? null : AppLocalizations.of(context).bill_action;
       if (result.order.status == OrderStatuses.closed) {
         // QA U-1: a takeaway is finished once paid, so the till is ready for
         // the next customer straight away.
-        showAppToast(context, 'Paid.$changeText Ready for the next order.');
+        showAppToast(context, 'Paid.$changeText Ready for the next order.', actionLabel: shareLabel, onAction: shareBill);
         context.go('/pos');
       } else if (result.order.isPaid) {
         // Dine-in: the table still has to be closed from the order screen.
-        showAppToast(context, 'Paid.$changeText');
+        showAppToast(context, 'Paid.$changeText', actionLabel: shareLabel, onAction: shareBill);
         context.go('/pos/${widget.orderId}');
       } else {
         showAppToast(context, '${share.label} paid.$changeText');

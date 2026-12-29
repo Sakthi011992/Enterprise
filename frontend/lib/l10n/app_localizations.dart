@@ -19609,6 +19609,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ends in {time} · everything is logged'**
   String plt_banner_ends_in(String time);
+
+  /// No description provided for @bill_action.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp bill'**
+  String get bill_action;
+
+  /// No description provided for @bill_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Send bill on WhatsApp'**
+  String get bill_title;
+
+  /// No description provided for @bill_phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest\'s mobile number'**
+  String get bill_phone;
+
+  /// No description provided for @bill_phone_on_file.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to use the customer\'s number, {phone}'**
+  String bill_phone_on_file(String phone);
+
+  /// No description provided for @bill_consent.
+  ///
+  /// In en, this message translates to:
+  /// **'The guest asked for the bill on WhatsApp'**
+  String get bill_consent;
+
+  /// No description provided for @bill_send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get bill_send;
+
+  /// No description provided for @bill_close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get bill_close;
+
+  /// No description provided for @bill_open_whatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open WhatsApp'**
+  String get bill_open_whatsapp;
+
+  /// No description provided for @bill_not_live.
+  ///
+  /// In en, this message translates to:
+  /// **'The venue\'s WhatsApp number is not connected yet. Open WhatsApp sends the bill from this device instead.'**
+  String get bill_not_live;
+
+  /// No description provided for @bill_open_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open WhatsApp on this device.'**
+  String get bill_open_failed;
+
+  /// No description provided for @bill_sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending the bill to {phone}'**
+  String bill_sent(String phone);
+
+  /// No description provided for @bill_last.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sent to {phone}: {status}'**
+  String bill_last(String phone, String status);
+
+  /// No description provided for @bill_status_queued.
+  ///
+  /// In en, this message translates to:
+  /// **'sending'**
+  String get bill_status_queued;
+
+  /// No description provided for @bill_status_sent.
+  ///
+  /// In en, this message translates to:
+  /// **'sent'**
+  String get bill_status_sent;
+
+  /// No description provided for @bill_status_delivered.
+  ///
+  /// In en, this message translates to:
+  /// **'delivered'**
+  String get bill_status_delivered;
+
+  /// No description provided for @bill_status_read.
+  ///
+  /// In en, this message translates to:
+  /// **'read'**
+  String get bill_status_read;
+
+  /// No description provided for @bill_status_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'not delivered'**
+  String get bill_status_failed;
+
+  /// No description provided for @bill_pub_invoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice {number}'**
+  String bill_pub_invoice(String number);
+
+  /// No description provided for @bill_pub_order.
+  ///
+  /// In en, this message translates to:
+  /// **'Order {number}'**
+  String bill_pub_order(String number);
+
+  /// No description provided for @bill_pub_table.
+  ///
+  /// In en, this message translates to:
+  /// **'Table {name}'**
+  String bill_pub_table(String name);
+
+  /// No description provided for @bill_pub_paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get bill_pub_paid;
+
+  /// No description provided for @bill_pub_refunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get bill_pub_refunded;
+
+  /// No description provided for @bill_pub_cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get bill_pub_cancelled;
+
+  /// No description provided for @bill_pub_subtotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotal'**
+  String get bill_pub_subtotal;
+
+  /// No description provided for @bill_pub_discount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount'**
+  String get bill_pub_discount;
+
+  /// No description provided for @bill_pub_service.
+  ///
+  /// In en, this message translates to:
+  /// **'Service charge'**
+  String get bill_pub_service;
+
+  /// No description provided for @bill_pub_round_off.
+  ///
+  /// In en, this message translates to:
+  /// **'Round off'**
+  String get bill_pub_round_off;
+
+  /// No description provided for @bill_pub_total.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get bill_pub_total;
+
+  /// No description provided for @bill_pub_tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip'**
+  String get bill_pub_tip;
+
+  /// No description provided for @bill_pub_paid_by.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by {method}'**
+  String bill_pub_paid_by(String method);
+
+  /// No description provided for @bill_pub_refund.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund'**
+  String get bill_pub_refund;
+
+  /// No description provided for @bill_pub_cash.
+  ///
+  /// In en, this message translates to:
+  /// **'cash'**
+  String get bill_pub_cash;
+
+  /// No description provided for @bill_pub_card.
+  ///
+  /// In en, this message translates to:
+  /// **'card'**
+  String get bill_pub_card;
+
+  /// No description provided for @bill_pub_other.
+  ///
+  /// In en, this message translates to:
+  /// **'other'**
+  String get bill_pub_other;
+
+  /// No description provided for @bill_pub_not_found.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill not found'**
+  String get bill_pub_not_found;
+
+  /// No description provided for @bill_pub_not_found_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the link in your WhatsApp message, or ask the venue to send it again.'**
+  String get bill_pub_not_found_body;
+
+  /// No description provided for @bill_pub_error.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the bill'**
+  String get bill_pub_error;
+
+  /// No description provided for @bill_pub_retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get bill_pub_retry;
 }
 
 class _AppLocalizationsDelegate

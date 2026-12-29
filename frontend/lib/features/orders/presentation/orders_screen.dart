@@ -7,6 +7,8 @@ import '../../../core/auth/permission_keys.dart';
 import '../../../core/auth/permissions.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/ui/ui.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../bill_share/presentation/share_bill_dialog.dart';
 import '../../online/presentation/order_channel_badge.dart';
 import '../../pos/presentation/dialogs/manager_pin_dialog.dart';
 import '../../pos/presentation/pos_format.dart';
@@ -598,6 +600,13 @@ class _OrderDrawerState extends ConsumerState<_OrderDrawer> {
                   icon: Icons.print_outlined,
                   onPressed: _busy ? null : _reprint,
                 ),
+                if (canRefund && order.invoiceNumber != null && (order.status == 'PAID' || order.status == 'CLOSED'))
+                  AppButton(
+                    key: const ValueKey('order-share-bill'),
+                    label: AppLocalizations.of(context).bill_action,
+                    icon: Icons.send_to_mobile,
+                    onPressed: _busy ? null : () => showShareBillDialog(context, orderId: order.id),
+                  ),
                 if (canRefundNow)
                   AppButton(
                     label: 'Refund',

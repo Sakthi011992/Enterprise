@@ -20,6 +20,7 @@ import '../../hr/presentation/clock/clock_dialog.dart';
 import '../../hr/presentation/me/hr_me_l10n.dart';
 import '../../tabs/presentation/open_tab_dialog.dart';
 import '../data/offline_queue.dart';
+import '../../bill_share/presentation/share_bill_dialog.dart';
 import '../data/pos_models.dart';
 import '../data/pos_repository.dart';
 import 'dialogs/dialog_frame.dart';
@@ -967,6 +968,7 @@ class _OrderWorkspaceState extends ConsumerState<_OrderWorkspace> {
         onPrintBill: _bill,
         onPay: () => context.go('/pos/${widget.orderId}/pay'),
         onCloseTable: _closeTable,
+        onShareBill: () => showShareBillDialog(context, orderId: widget.orderId),
       );
 
   void _openTicketSheet() {
